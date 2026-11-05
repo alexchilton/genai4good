@@ -12,48 +12,41 @@ import traceback
 import urllib.request
 
 import catalog
+import retrieve
 import tools
 
 OLLAMA = "http://127.0.0.1:11434/api/chat"
 MODEL = "qwen3:1.7b"
 MAX_CALLS, MAX_TOKENS, CODE_TRIES = 15, 12000, 6
-CARD_BUDGET = 9000                              # characters of source cards per prompt
+REF_BUDGET = 16000                              # characters of references per prompt
 THINK = True                                    # thinking on for the code calls; the answer call writes prose only
 
-CODE_SYS = """You answer questions about municipal data files by writing Python.
-Write ONE python code block. It must set:
-  FACTS = dict of the computed values needed to answer (numbers unrounded unless the context says otherwise, names, dates)
-  EVIDENCE = list of strings "SRC_id | <original file name>, <exact locator> | <what it supports>"
-Locators must be exact: sheet + cell for spreadsheets, column + key value for tables, layer + field=value for maps, page for PDFs.
-Follow the Context's conventions (displayed vs stored values, rounding, CRS). Do not invent data. If the files cannot support an
-answer, set FACTS["insufficient"] to the reason.
-Every value in FACTS must be computed from a loader call; never type a number or date you have not read from a file.
-""" + tools.API_DOC + """
+CODE_SYS = """You answer questions about municipal data. Python has already found the relevant cells, rows and passages
+and labelled them R1, R2, ... Write ONE short python block that computes the answer from them:
+  v("R7")   -> the stored value of R7 (a number for numeric cells; a dict of column -> value for a table row)
+  s("R7")   -> the displayed value of R7 parsed as a number (use when the context says "as visibly formatted/displayed")
+  t("R7")   -> the text of R7 (a guide passage, a note, a row) to quote as the reason for a yes/no or a caveat
+For "Can we / Is that / Should we / Does X mean Y" questions, look for the guide or note passage that settles it and set
+FACTS = {"verdict": "yes" or "no", "reason": t("R..")} with that passage in USED.
+It must set FACTS (dict: every number, name and date the answer needs, unrounded unless the question says otherwise)
+and USED (list of the R-ids the answer depends on). Use only the R-ids given; never type a value yourself.
+If the references cannot answer the question, set FACTS = {"insufficient": "<what is missing>"} and USED to the R-ids
+that show it.
 
-EXAMPLE 1
-QUESTION: Give the area of Liverpool zone 1912/A1 in hectares, rounded to two decimal places, in British National Grid metres.
-SOURCES include [SRC_4b81bb5b1c48] zones-2026-06-23.geojson, layer with fields ['reference', 'name', ...]
-```python
-z = vector("SRC_4b81bb5b1c48")
-row = z[z["reference"] == "1912/A1"]
-area_ha = float(row.to_crs(27700).area.sum() / 10000)
-FACTS = {"zone": "1912/A1", "area_ha": round(area_ha, 2), "crs": "EPSG:27700"}
-EVIDENCE = [f"SRC_4b81bb5b1c48 | {name('SRC_4b81bb5b1c48')}, properties.reference=1912/A1 | zone geometry used for the area"]
-```
-
-EXAMPLE 2
+EXAMPLE
 QUESTION: What was the residential share of Helsinki's total energy use in 2024? Use stored cell values.
-SOURCES include [SRC_d0ba40e73d2c] Paakaupunkiseudun_energiankulutus_1990_ja_2000-2024.xlsx, sheet 'Tulokset'
+REFERENCES:
+R4: [Tulokset!A15] row 'Helsinki' col 'Helsinki' = 'Helsinki'
+R5: [Tulokset!AA15] row 'Helsinki' col '2024' = '2024' (stored 2024)
+R18: [Tulokset!A22] row 'Yhteensä' col 'Helsinki' = 'Yhteensä'
+R19: [Tulokset!AA22] row 'Yhteensä' col '2024' = '14,673' (stored 14673.107)
+R22: [Tulokset!A24] row 'Asuminen' col 'Helsinki' = 'Asuminen'
+R23: [Tulokset!AA24] row 'Asuminen' col '2024' = '6,669' (stored 6669.376)
 ```python
-hits = find_cells("SRC_d0ba40e73d2c", "2024")          # locate the 2024 column
-col = "".join(ch for ch in hits[0].addr if ch.isalpha())
-rows = {c.addr: c.shown for c in cells("SRC_d0ba40e73d2c")["Tulokset"].values() if c.addr.startswith("A")}
-print(rows)                                             # row labels: find the Helsinki block, its total and residential rows
-total = cell("SRC_d0ba40e73d2c", "Tulokset", col + "22").stored
-resid = cell("SRC_d0ba40e73d2c", "Tulokset", col + "24").stored
-FACTS = {"helsinki_residential_share_pct": 100 * resid / total}
-EVIDENCE = [f"SRC_d0ba40e73d2c | {name('SRC_d0ba40e73d2c')}, sheet Tulokset, cell {col}22 | Helsinki total 2024",
-            f"SRC_d0ba40e73d2c | {name('SRC_d0ba40e73d2c')}, sheet Tulokset, cell {col}24 | Helsinki residential 2024"]
+total = v("R19")          # Yhteensä = total
+resid = v("R23")          # Asuminen = housing / residential
+FACTS = {"helsinki_residential_share_pct": 100 * resid / total, "year": 2024}
+USED = ["R19", "R23"]
 ```"""
 
 ANSWER_SYS = """Write the final answer to the question in plain English, 1-3 sentences, using ONLY the computed facts.
@@ -82,36 +75,43 @@ def chat(messages, budget, max_new=3000, think=None):
     return out["message"]["content"]
 
 
-def cards_for(source_ids, m):
-    out, left = [], CARD_BUDGET
-    per = max(600, CARD_BUDGET // max(1, len(source_ids)))
-    for sid in source_ids:
-        c = catalog.card(sid, m)[:per]
-        out.append(c); left -= len(c)
-        if left <= 0:
-            break
-    return "\n\n".join(out)
+def run_code(code, refs, timeout=60):
+    by = {r.rid: r for r in refs}
 
+    def _ref(rid):
+        if rid not in by:
+            raise KeyError(f"{rid} does not exist; the references are {', '.join(list(by)[:60])}")
+        return by[rid]
 
-def run_code(code, timeout=120):
-    g = {k: getattr(tools, k) for k in dir(tools) if not k.startswith("_")}
-    import datetime, numpy as np, pandas as pd, geopandas as gpd, shapely
-    g.update(pd=pd, np=np, gpd=gpd, shapely=shapely, datetime=datetime)
-    buf = io.StringIO()
+    def v(rid):
+        return _ref(rid).value
+
+    def s(rid):
+        x = re.sub(r"[^0-9.\-]", "", _ref(rid).text.split(" = ", 1)[-1].split(" (stored")[0].replace(",", ""))
+        return float(x)
+    import datetime, numpy as np, pandas as pd
+    def t(rid):
+        return _ref(rid).text
+
+    g = {"v": v, "s": s, "t": t, "np": np, "pd": pd, "datetime": datetime}
+    g.update({k: getattr(tools, k) for k in ("table", "vector", "cells", "cell", "layers")})
 
     def alarm(*_):
         raise TimeoutError(f"code ran longer than {timeout}s")
     signal.signal(signal.SIGALRM, alarm); signal.alarm(timeout)
     try:
-        with contextlib.redirect_stdout(buf):
+        with contextlib.redirect_stdout(io.StringIO()):
             exec(compile(code, "<model>", "exec"), g)
     finally:
         signal.alarm(0)
-    if not re.search(r"\b(cell|cells|find_cells|table|vector|layers|pdf_pages|docx_paragraphs|docx_tables|text|zip_table|load_json)\(", code):
-        raise ValueError("the code reads no file: every fact must come from a loader call such as table(...) or cell(...)")
     if "FACTS" not in g:
         raise ValueError("the code did not set FACTS")
-    return g["FACTS"], list(g.get("EVIDENCE", [])), buf.getvalue()[-1500:]
+    used = [u for u in g.get("USED", []) if u in by]
+    if not used and "insufficient" not in g["FACTS"]:
+        raise ValueError("USED is empty: list the R-ids the answer depends on")
+    if not re.search(r'\b[vst]\("R\d+"\)', code) and "insufficient" not in g["FACTS"]:
+        raise ValueError('the code reads no reference: every value must come from v("R.."), s("R..") or t("R..")')
+    return g["FACTS"], used
 
 
 def extract_code(text):
@@ -122,29 +122,38 @@ def extract_code(text):
 def answer(row, m, log=print):
     budget = Budget()
     sids = json.loads(row["Source_IDs"])
-    user = f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nSOURCES:\n{cards_for(sids, m)}"
+    _, refs = retrieve.refs_for(row["Question"], row["Context"], sids)
+    listing, left = [], REF_BUDGET
+    for r in refs:
+        line = f"{r.rid}: {r.text}"
+        if left - len(line) < 0:
+            break
+        listing.append(line); left -= len(line)
+    refs = refs[:len(listing)]                      # only the references the model was shown can be used
+    user = f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nREFERENCES:\n" + "\n".join(listing)
     msgs = [{"role": "system", "content": CODE_SYS}, {"role": "user", "content": user}]
-    facts, evidence, err = None, [], None
+    facts, used, err = None, [], None
     for k in range(CODE_TRIES):
         if not budget.ok():
             break
         reply = chat(msgs, budget)
-        code = extract_code(reply)
         try:
-            facts, evidence, out = run_code(code)
-            log(f"  try {k + 1}: ok {json.dumps(facts, default=str)[:300]}")
+            facts, used = run_code(extract_code(reply), refs)
+            log(f"  try {k + 1}: ok {json.dumps(facts, default=str)[:300]} USED {used}")
             break
         except Exception:
-            err = traceback.format_exc(limit=2)[-1200:]
+            err = traceback.format_exc(limit=1)[-800:]
             log(f"  try {k + 1}: {err.strip().splitlines()[-1][:200]}")
             msgs += [{"role": "assistant", "content": reply},
                      {"role": "user", "content": f"That failed:\n{err}\nFix it. Reply with one corrected python block."}]
     if facts is None:
         facts = {"insufficient": "the computation failed: " + (err or "no budget").strip().splitlines()[-1][:200]}
+    by = {r.rid: r for r in refs}
+    evidence = [f"{by[u].sid} | {by[u].locator} | {by[u].text.split(' = ')[0][:120]}" for u in used]
     if budget.ok():
         text_ = chat([{"role": "system", "content": ANSWER_SYS},
                       {"role": "user", "content": f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"
                                                   f"FACTS: {json.dumps(facts, default=str)[:3000]}"}], budget, 400, think=False).strip()
     else:
         text_ = "; ".join(f"{k}: {v}" for k, v in facts.items())
-    return dict(answer=text_, evidence=[str(e) for e in evidence][:12], facts=facts, calls=budget.calls, tokens=budget.tokens)
+    return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=len(refs), calls=budget.calls, tokens=budget.tokens)
