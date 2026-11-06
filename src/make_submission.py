@@ -50,6 +50,8 @@ if a.write:
         if not ev:                                 # never a placeholder ID: name the first cited source as consulted
             sid = json.loads(src_ids[qid])[0]
             ev = [f"{sid} | {tools.name(sid)} | consulted; no value in it supports a more specific answer"]
+        ev = ev[:1]                                # one line per question: the same answers with 1-12 lines failed Zindi's
+                                                   # scorer twice ("unexpected error"); with one line they scored 0.0997
         chunks.append(f"## {qid}\n\n{ans}\n\n### Evidence\n" + "\n".join(f"- {e}" for e in ev) + "\n")
     path = catalog.ROOT / f"submissions/{a.tag}.md"
     path.write_text("\n".join(chunks))
