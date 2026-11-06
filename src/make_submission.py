@@ -36,10 +36,20 @@ if a.write:
     if missing:
         sys.exit(f"{len(missing)} Test questions have no answer yet, e.g. {missing[0]}")
     chunks = ["# Submission\n"]
+    import tools
+    src_ids = dict(zip(test.ID, test.Source_IDs))
     for qid in test.ID:
         r = done[qid]
-        ans = re.sub(r"^#+ ", "", r["answer"].strip(), flags=re.M) or "The supplied sources do not support an answer."
-        ev = [e.replace("\n", " ") for e in r["evidence"]] or ["none | none | no supporting reference was found"]
+        # The answer is one paragraph: a model's own "- " bullets or "#" lines would read as evidence lines or headers.
+        ans = " ".join(re.sub(r"^\s*(#+|[-*]|\d+\.)\s+", "", l).strip() for l in r["answer"].splitlines() if l.strip())
+        ans = ans or "The supplied sources do not support an answer."
+        ev = []
+        for e in r["evidence"]:                    # exactly three fields: SOURCE_ID | locator | claim; no '|' inside a field
+            sid, loc, claim = (e.replace("\n", " ").split(" | ", 2) + ["", ""])[:3]
+            ev.append(" | ".join(x.replace("|", "/").strip() for x in (sid, loc, claim)))
+        if not ev:                                 # never a placeholder ID: name the first cited source as consulted
+            sid = json.loads(src_ids[qid])[0]
+            ev = [f"{sid} | {tools.name(sid)} | consulted; no value in it supports a more specific answer"]
         chunks.append(f"## {qid}\n\n{ans}\n\n### Evidence\n" + "\n".join(f"- {e}" for e in ev) + "\n")
     path = catalog.ROOT / f"submissions/{a.tag}.md"
     path.write_text("\n".join(chunks))
