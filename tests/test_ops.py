@@ -65,3 +65,45 @@ def test_value_must_match_a_whole_word():
     # "the groups CSV" must not filter on the value 'group' (a plural noun in the question is not a category).
     t = tables(); t[0].df.loc[0, "genus"] = "group"
     assert not any("'group'" in x for x in ops.candidate_predicates(t, "How many references are in the groups CSV?")[1])
+
+
+def _files(tmp_path, monkeypatch, files):
+    """Synthetic sources: {source_id: (file name, bytes)}; tools.path / tools.name read them instead of the manifest."""
+    import tools
+    paths = {}
+    for sid, (name, data) in files.items():
+        p = tmp_path / name; p.write_bytes(data); paths[sid] = (p, name)
+    monkeypatch.setattr(tools, "path", lambda sid: paths[sid][0])
+    monkeypatch.setattr(tools, "name", lambda sid: paths[sid][1])
+
+
+def test_record_list_json_becomes_a_table(tmp_path, monkeypatch):
+    # DLR.json / DCC.json (16k records each) were dropped by the GIS reader: 84 Test questions cite such a file.
+    import json
+    recs = [{"id": 1, "addr": {"town": "Dublin"}, "tags": ["a"]}, {"id": 2, "addr": {"town": "Cork"}, "tags": []},
+            {"id": 3, "addr": {"town": "Dublin"}, "tags": ["b", "c"]}]
+    _files(tmp_path, monkeypatch, {"SRC_r": ("records.json", json.dumps(recs).encode())})
+    t = ops.case_tables(["SRC_r"])
+    assert len(t) == 1 and len(t[0].df) == 3 and "addr.town" in t[0].df.columns
+    assert ops.execute({"op": "count", "table": t[0].tid, "field": "none", "where": [f"{t[0].tid}.addr.town == 'Dublin'"]}, t)["value"] == 2
+
+
+def test_metadata_dict_json_is_not_a_table(tmp_path, monkeypatch):
+    # A metadata dict (CKAN result, DatasetMetadata) made into a one-row table would offer fields that are not data.
+    import json
+    _files(tmp_path, monkeypatch, {"SRC_m": ("metadata.json", json.dumps({"help": "x", "result": {"name": "y"}}).encode())})
+    assert ops.records_json("SRC_m") is None
+
+
+def test_gtfs_zip_members_become_tables(tmp_path, monkeypatch):
+    # The GTFS zips (22 Test questions) were never opened: no trip, stop or route could be counted.
+    import io, zipfile
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("trips.txt", "route_id,trip_id,bikes_allowed\nR1,T1,1\nR1,T2,2\nR2,T3,2\n")
+        z.writestr("stops.txt", "stop_id,stop_name\nS1,A\nS2,B\n")
+    _files(tmp_path, monkeypatch, {"SRC_g": ("feed.zip", b.getvalue())})
+    t = {x.where: x for x in ops.case_tables(["SRC_g"])}
+    assert set(t) == {"member trips.txt", "member stops.txt"} and len(t["member trips.txt"].df) == 3
+    tr = t["member trips.txt"]
+    assert ops.execute({"op": "count", "table": tr.tid, "field": "none", "where": [f"{tr.tid}.bikes_allowed == '2'"]}, list(t.values()))["value"] == 2

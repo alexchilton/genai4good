@@ -136,6 +136,22 @@ def _sheet_score(t, words):
     return sum(1 for w in words if w in text)
 
 
+def records_json(sid):
+    """A JSON file that is a list of records -> a table (nested fields flattened one level, lists and dicts as text);
+    None for anything else (metadata dicts, GeoJSON). pyogrio rejects these files, so they were dropped before."""
+    try:
+        d = json.loads(open(tools.path(sid), encoding="utf-8").read())
+    except Exception:
+        return None
+    if not (isinstance(d, list) and len(d) >= 1 and all(isinstance(x, dict) for x in d[:50])):
+        return None
+    df = pd.json_normalize(d, max_level=1)
+    for c in df.columns:
+        if df[c].map(lambda v: isinstance(v, (list, dict))).any():
+            df[c] = df[c].map(lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v)
+    return df
+
+
 def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8):
     out, blocks = [], []
     for sid in sids:
@@ -147,6 +163,17 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8):
             if f.endswith((".csv", ".tsv")) or (f.endswith(".txt") and not f.startswith(("readme", "source"))
                                                and "," in tools.text(sid)[:300].splitlines()[0]):
                 out.append(Table("", sid, "", tools.table(sid)))
+            elif f.endswith(".zip"):                     # GTFS feeds and other zipped tables: one table per text member
+                import zipfile
+                with zipfile.ZipFile(tools.path(sid)) as z:
+                    members = [m for m in z.namelist() if m.lower().endswith((".txt", ".csv")) and not m.endswith("/")]
+                for mem in members:
+                    try:
+                        out.append(Table("", sid, f"member {mem}", tools.zip_table(sid, mem)))
+                    except Exception:
+                        continue
+            elif f.endswith(".json") and not f.endswith(".geojson") and records_json(sid) is not None:
+                out.append(Table("", sid, "", records_json(sid)))   # a list of records (DLR.json, records.json, ...)
             elif f.endswith((".geojson", ".gpkg", ".gml", ".json")) and not f.endswith("pagemap.json"):
                 for layer in tools.layers(sid):
                     g = tools.vector(sid, layer)
