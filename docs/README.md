@@ -1,7 +1,7 @@
 # docs/ index
 
 - `README.md` (repo root) — the board, the model decision, how it works, what failed and why.
-- `docs/ideas/fable_ideas_2026-11-05.md` — Fable's ranked plan of 2026-11-05 (Train and Test have different shapes; guides settle the trap questions). Its items 1-3 became `src/guides.py` and `src/ops.py`.
+- `docs/ideas/fable_ideas_2026-11-05.md` — Fable's ranked plan of 2026-11-05 (Train and Test have different shapes; guides settle the trap questions). `src/guides.py` follows its section 0 (568 of 600 Test questions cite a guide).
 
 ## Board history
 - 2026-11-06 ~14:40 CET: v1 (`submissions/v1.md`, qwen3:1.7b, deterministic row retrieval + model code, 260 of 600 answers insufficient or failed) **0.0997**. Top: 0.3598.
