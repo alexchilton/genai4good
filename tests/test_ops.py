@@ -107,3 +107,14 @@ def test_gtfs_zip_members_become_tables(tmp_path, monkeypatch):
     assert set(t) == {"member trips.txt", "member stops.txt"} and len(t["member trips.txt"].df) == 3
     tr = t["member trips.txt"]
     assert ops.execute({"op": "count", "table": tr.tid, "field": "none", "where": [f"{tr.tid}.bikes_allowed == '2'"]}, list(t.values()))["value"] == 2
+
+
+def test_one_character_value_only_next_to_its_column():
+    # 'ward C' was never offered (values under 2 characters were skipped), so the plan summed every ward (syn16);
+    # a lone 'c' or '1' elsewhere in the question must still not become a filter.
+    d = pd.DataFrame({"ward": ["A", "C", "C"], "n": ["1", "2", "1"]})
+    t = [ops.Table("T1", "SRC_w", "", d)]
+    _, p = ops.candidate_predicates(t, "What is the total area of permits in ward C?")
+    assert "T1.ward == 'C'" in p and not any("T1.n ==" in x for x in p)
+    _, p = ops.candidate_predicates(t, "Give 1 total for plan C.")
+    assert not any("== 'C'" in x or "== '1'" in x for x in p)

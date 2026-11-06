@@ -220,7 +220,13 @@ def candidate_predicates(tables, question, limit=40):
                 continue
             for v in s.dropna().astype(str).unique():
                 lv = v.strip().lower()
-                if len(lv) < 2 or lv in {"nan", "none", "true", "false"}:
+                if lv in {"nan", "none", "true", "false", ""}:
+                    continue
+                if len(lv) < 2:                  # 'ward C', 'bikes_allowed equal to 1': a one-character value counts
+                    names = {str(c).lower(), str(c).lower().replace("_", " "), str(c).lower().split(".")[-1]}   # only next to its column's name
+                    if any(re.search(r"(?<![\w])" + re.escape(n) + r"\s*(?:equal to|equals|=|is|of)?\s*['\"]?" + re.escape(lv) + r"(?![\w])", q)
+                           for n in names):
+                        cands.append((1, f"{t.tid}.{c} == {v.strip()!r}"))
                     continue
                 if lv in toks or (len(lv) >= 4 and re.search(r"(?<![\w])" + re.escape(lv) + r"(?![\w])", q)):   # whole words: 'groups' is not 'group' 
                     cands.append((len(lv), f"{t.tid}.{c} == {v.strip()!r}"))
@@ -531,6 +537,14 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     for o in ops:
         o["where"] = [p for p in o.get("where", []) if p != "none"]
         o["where2"] = [p for p in o.get("where2", []) if p != "none"]
+    extra = []                                   # the plan dropped a filter the question names (syn13 'Approved', dev09n
+    for o in ops:                                # 'Woodland'): the same operation again with it, so the facts carry both
+        have = {(_parse_pred(p) or ("", "", ""))[1] for p in o.get("where", [])}
+        for p in shown:
+            pp = _parse_pred(p)
+            if pp and pp[0] == o.get("table") and pp[1] not in have and pp[1] != "row_label":
+                extra.append(dict(o, where=o.get("where", []) + [p]))
+    ops += [e for i, e in enumerate(extra) if e not in ops and e not in extra[:i]][:4]
     if len(tables) >= 2 and KEY_CHECK.search(row["Question"]):     # a join check needs both directions; add it
         key = next((o.get("field") for o in ops if o.get("field") not in (None, "none")), None)
         two = [t for t in tables if key in t.df.columns][:2]
