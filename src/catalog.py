@@ -16,7 +16,12 @@ MAX = 2500                                      # characters per card
 
 
 def manifest():
-    return pd.read_csv(RAW / "SourceManifest.csv", keep_default_na=False).set_index("Source_ID")
+    m = pd.read_csv(RAW / "SourceManifest.csv", keep_default_na=False)
+    syn = ROOT / "dev/synth/manifest.csv"              # synthetic sources for formats no Train/Dev question uses
+    if syn.exists():
+        s = pd.read_csv(syn, keep_default_na=False); s["File"] = [str(ROOT / f) for f in s.File]
+        m = pd.concat([m, s], ignore_index=True)
+    return m.set_index("Source_ID")
 
 
 def _sheet_card(path):

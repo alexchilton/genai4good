@@ -1,0 +1,5 @@
+Source_ID,File,Original_File
+SRC_synth01,dev/synth/files/ruritania_gtfs.zip,ruritania_gtfs.zip
+SRC_synth02,dev/synth/files/permits.json,permits.json
+SRC_synth03,dev/synth/files/permits_metadata.json,permits_metadata.json
+SRC_synth04,dev/synth/files/README.txt,README.txt

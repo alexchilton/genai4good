@@ -1,0 +1,3302 @@
+[
+ {
+  "permit_id": "P-2023-0000",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 133.88,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-06-15"
+ },
+ {
+  "permit_id": "P-2024-0001",
+  "ward": "E",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 84.59,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0002",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 95.97,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0003",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 29.95,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0004",
+  "ward": "A",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 44.09,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0005",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 196.19,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-10-15"
+ },
+ {
+  "permit_id": "P-2023-0006",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 60.17,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0007",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 128.17,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-05-15"
+ },
+ {
+  "permit_id": "P-2025-0008",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 258.05,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0009",
+  "ward": "C",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 56.38,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0010",
+  "ward": "B",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 93.29,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0011",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 51.89,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-03-15"
+ },
+ {
+  "permit_id": "P-2023-0012",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 75.66,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0013",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 121.25,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0014",
+  "ward": "E",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 98.58,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-12-15"
+ },
+ {
+  "permit_id": "P-2023-0015",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 80.53,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0016",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 56.68,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0017",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 102.9,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-09-15"
+ },
+ {
+  "permit_id": "P-2023-0018",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 79.73,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0019",
+  "ward": "B",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 86.79,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0020",
+  "ward": "D",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 38.22,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-04-15"
+ },
+ {
+  "permit_id": "P-2023-0021",
+  "ward": "B",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 105.89,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0022",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 57.13,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-05-15"
+ },
+ {
+  "permit_id": "P-2025-0023",
+  "ward": "A",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 130.41,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-01-15"
+ },
+ {
+  "permit_id": "P-2023-0024",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 208.83,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-07-15"
+ },
+ {
+  "permit_id": "P-2024-0025",
+  "ward": "E",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 57.09,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-05-15"
+ },
+ {
+  "permit_id": "P-2025-0026",
+  "ward": "A",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 131.1,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0027",
+  "ward": "B",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 64.19,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0028",
+  "ward": "D",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 25.9,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0029",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 71.15,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-09-15"
+ },
+ {
+  "permit_id": "P-2023-0030",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 204.85,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-12-15"
+ },
+ {
+  "permit_id": "P-2024-0031",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 196.68,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-08-15"
+ },
+ {
+  "permit_id": "P-2025-0032",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 38.26,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-01-15"
+ },
+ {
+  "permit_id": "P-2023-0033",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 70.06,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-01-15"
+ },
+ {
+  "permit_id": "P-2024-0034",
+  "ward": "A",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 224.11,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0035",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 116.07,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-11-15"
+ },
+ {
+  "permit_id": "P-2023-0036",
+  "ward": "F",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 113.99,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-01-15"
+ },
+ {
+  "permit_id": "P-2024-0037",
+  "ward": "B",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 139.3,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-04-15"
+ },
+ {
+  "permit_id": "P-2025-0038",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 51.11,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-04-15"
+ },
+ {
+  "permit_id": "P-2023-0039",
+  "ward": "F",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 41.4,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0040",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 15.97,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0041",
+  "ward": "D",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 101.87,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-03-15"
+ },
+ {
+  "permit_id": "P-2023-0042",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 227.96,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-10-15"
+ },
+ {
+  "permit_id": "P-2024-0043",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 64.19,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0044",
+  "ward": "D",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 90.67,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0045",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 46.6,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0046",
+  "ward": "F",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 118.62,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-07-15"
+ },
+ {
+  "permit_id": "P-2025-0047",
+  "ward": "E",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 82.4,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0048",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 149.91,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-09-15"
+ },
+ {
+  "permit_id": "P-2024-0049",
+  "ward": "B",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 131.98,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0050",
+  "ward": "A",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 88.46,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-04-15"
+ },
+ {
+  "permit_id": "P-2023-0051",
+  "ward": "B",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 107.39,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-12-15"
+ },
+ {
+  "permit_id": "P-2024-0052",
+  "ward": "E",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 122.62,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-07-15"
+ },
+ {
+  "permit_id": "P-2025-0053",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 99.88,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-06-15"
+ },
+ {
+  "permit_id": "P-2023-0054",
+  "ward": "C",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 43.1,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0055",
+  "ward": "B",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 180.11,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0056",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 151.14,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-09-15"
+ },
+ {
+  "permit_id": "P-2023-0057",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 15.46,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-04-15"
+ },
+ {
+  "permit_id": "P-2024-0058",
+  "ward": "E",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 125.0,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0059",
+  "ward": "C",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 91.68,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0060",
+  "ward": "B",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 197.23,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-04-15"
+ },
+ {
+  "permit_id": "P-2024-0061",
+  "ward": "C",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 77.09,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0062",
+  "ward": "D",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 71.54,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0063",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 103.2,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-11-15"
+ },
+ {
+  "permit_id": "P-2024-0064",
+  "ward": "E",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 127.92,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-08-15"
+ },
+ {
+  "permit_id": "P-2025-0065",
+  "ward": "A",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 53.7,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-06-15"
+ },
+ {
+  "permit_id": "P-2023-0066",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 211.47,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-05-15"
+ },
+ {
+  "permit_id": "P-2024-0067",
+  "ward": "C",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 85.46,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0068",
+  "ward": "C",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 239.49,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0069",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 142.17,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-11-15"
+ },
+ {
+  "permit_id": "P-2024-0070",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 96.46,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0071",
+  "ward": "D",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 126.63,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-06-15"
+ },
+ {
+  "permit_id": "P-2023-0072",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 243.02,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0073",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 77.33,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0074",
+  "ward": "A",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 67.97,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0075",
+  "ward": "F",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 109.57,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0076",
+  "ward": "E",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 106.93,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-10-15"
+ },
+ {
+  "permit_id": "P-2025-0077",
+  "ward": "A",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 100.95,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0078",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 113.17,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-10-15"
+ },
+ {
+  "permit_id": "P-2024-0079",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 84.52,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0080",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 75.16,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-12-15"
+ },
+ {
+  "permit_id": "P-2023-0081",
+  "ward": "E",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 102.08,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0082",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 217.19,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-04-15"
+ },
+ {
+  "permit_id": "P-2025-0083",
+  "ward": "A",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 184.03,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-03-15"
+ },
+ {
+  "permit_id": "P-2023-0084",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 106.74,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0085",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 47.85,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0086",
+  "ward": "A",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 117.16,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0087",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 113.41,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0088",
+  "ward": "F",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 79.84,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0089",
+  "ward": "E",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 145.07,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-11-15"
+ },
+ {
+  "permit_id": "P-2023-0090",
+  "ward": "C",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 90.86,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0091",
+  "ward": "D",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 68.94,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-02-15"
+ },
+ {
+  "permit_id": "P-2025-0092",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 110.68,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-11-15"
+ },
+ {
+  "permit_id": "P-2023-0093",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 39.39,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-01-15"
+ },
+ {
+  "permit_id": "P-2024-0094",
+  "ward": "C",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 84.61,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0095",
+  "ward": "D",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 191.16,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-06-15"
+ },
+ {
+  "permit_id": "P-2023-0096",
+  "ward": "E",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 44.04,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-12-15"
+ },
+ {
+  "permit_id": "P-2024-0097",
+  "ward": "E",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 98.66,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0098",
+  "ward": "C",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 150.32,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-01-15"
+ },
+ {
+  "permit_id": "P-2023-0099",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 111.81,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-04-15"
+ },
+ {
+  "permit_id": "P-2024-0100",
+  "ward": "F",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 207.21,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-07-15"
+ },
+ {
+  "permit_id": "P-2025-0101",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 92.55,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0102",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 74.24,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-01-15"
+ },
+ {
+  "permit_id": "P-2024-0103",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 201.95,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2024-10-15"
+ },
+ {
+  "permit_id": "P-2025-0104",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 192.61,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0105",
+  "ward": "F",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 154.55,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-10-15"
+ },
+ {
+  "permit_id": "P-2024-0106",
+  "ward": "F",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 125.81,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0107",
+  "ward": "D",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 67.07,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-04-15"
+ },
+ {
+  "permit_id": "P-2023-0108",
+  "ward": "F",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 151.68,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-11-15"
+ },
+ {
+  "permit_id": "P-2024-0109",
+  "ward": "A",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 173.01,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0110",
+  "ward": "A",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 214.24,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-08-15"
+ },
+ {
+  "permit_id": "P-2023-0111",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 67.78,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2023-08-15"
+ },
+ {
+  "permit_id": "P-2024-0112",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 91.28,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0113",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 95.5,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2025-12-15"
+ },
+ {
+  "permit_id": "P-2023-0114",
+  "ward": "C",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 280.71,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0115",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 38.37,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0116",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 70.98,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0117",
+  "ward": "C",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 174.6,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0118",
+  "ward": "D",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 38.58,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-05-15"
+ },
+ {
+  "permit_id": "P-2025-0119",
+  "ward": "D",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 123.92,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0120",
+  "ward": "F",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 24.32,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-04-15"
+ },
+ {
+  "permit_id": "P-2024-0121",
+  "ward": "D",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 174.87,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0122",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 335.42,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-01-15"
+ },
+ {
+  "permit_id": "P-2023-0123",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 61.93,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-09-15"
+ },
+ {
+  "permit_id": "P-2024-0124",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 98.39,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0125",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 66.22,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-01-15"
+ },
+ {
+  "permit_id": "P-2023-0126",
+  "ward": "A",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 205.7,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0127",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 81.1,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-02-15"
+ },
+ {
+  "permit_id": "P-2025-0128",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 154.68,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2025-11-15"
+ },
+ {
+  "permit_id": "P-2023-0129",
+  "ward": "D",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 83.99,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0130",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 54.29,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-02-15"
+ },
+ {
+  "permit_id": "P-2025-0131",
+  "ward": "B",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 204.4,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0132",
+  "ward": "D",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 50.48,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0133",
+  "ward": "A",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 51.19,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0134",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 88.23,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-08-15"
+ },
+ {
+  "permit_id": "P-2023-0135",
+  "ward": "F",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 154.72,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0136",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 118.28,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0137",
+  "ward": "D",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 219.74,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-01-15"
+ },
+ {
+  "permit_id": "P-2023-0138",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 198.39,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2023-07-15"
+ },
+ {
+  "permit_id": "P-2024-0139",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 118.52,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0140",
+  "ward": "A",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 122.53,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0141",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 198.89,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-08-15"
+ },
+ {
+  "permit_id": "P-2024-0142",
+  "ward": "F",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 72.9,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0143",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 182.12,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0144",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 170.29,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-04-15"
+ },
+ {
+  "permit_id": "P-2024-0145",
+  "ward": "A",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 89.4,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0146",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 346.03,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-10-15"
+ },
+ {
+  "permit_id": "P-2023-0147",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 41.08,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-12-15"
+ },
+ {
+  "permit_id": "P-2024-0148",
+  "ward": "E",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 86.65,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0149",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 418.71,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-09-15"
+ },
+ {
+  "permit_id": "P-2023-0150",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 83.56,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-11-15"
+ },
+ {
+  "permit_id": "P-2024-0151",
+  "ward": "E",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 121.24,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-10-15"
+ },
+ {
+  "permit_id": "P-2025-0152",
+  "ward": "F",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 39.25,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-04-15"
+ },
+ {
+  "permit_id": "P-2023-0153",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 118.37,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-07-15"
+ },
+ {
+  "permit_id": "P-2024-0154",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 82.9,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0155",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 169.15,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0156",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 177.48,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-04-15"
+ },
+ {
+  "permit_id": "P-2024-0157",
+  "ward": "D",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 76.49,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0158",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 133.9,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-12-15"
+ },
+ {
+  "permit_id": "P-2023-0159",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 109.64,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-11-15"
+ },
+ {
+  "permit_id": "P-2024-0160",
+  "ward": "E",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 90.67,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0161",
+  "ward": "F",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 364.76,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-04-15"
+ },
+ {
+  "permit_id": "P-2023-0162",
+  "ward": "C",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 66.85,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0163",
+  "ward": "E",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 93.02,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-05-15"
+ },
+ {
+  "permit_id": "P-2025-0164",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 40.41,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2025-03-15"
+ },
+ {
+  "permit_id": "P-2023-0165",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 204.18,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-08-15"
+ },
+ {
+  "permit_id": "P-2024-0166",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 124.45,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0167",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 68.53,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-10-15"
+ },
+ {
+  "permit_id": "P-2023-0168",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 158.23,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0169",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 189.72,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0170",
+  "ward": "B",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 72.46,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0171",
+  "ward": "B",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 37.16,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-04-15"
+ },
+ {
+  "permit_id": "P-2024-0172",
+  "ward": "D",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 133.69,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0173",
+  "ward": "F",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 108.81,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-08-15"
+ },
+ {
+  "permit_id": "P-2023-0174",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 107.55,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-09-15"
+ },
+ {
+  "permit_id": "P-2024-0175",
+  "ward": "D",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 139.63,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0176",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 181.12,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0177",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 113.87,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-08-15"
+ },
+ {
+  "permit_id": "P-2024-0178",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 142.59,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0179",
+  "ward": "E",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 16.92,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-03-15"
+ },
+ {
+  "permit_id": "P-2023-0180",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 137.05,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2023-12-15"
+ },
+ {
+  "permit_id": "P-2024-0181",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 137.76,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0182",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 160.11,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0183",
+  "ward": "C",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 130.36,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-10-15"
+ },
+ {
+  "permit_id": "P-2024-0184",
+  "ward": "D",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 111.43,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0185",
+  "ward": "A",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 122.3,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0186",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 40.91,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2023-06-15"
+ },
+ {
+  "permit_id": "P-2024-0187",
+  "ward": "F",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 179.26,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-05-15"
+ },
+ {
+  "permit_id": "P-2025-0188",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 87.72,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2025-09-15"
+ },
+ {
+  "permit_id": "P-2023-0189",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 241.1,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-12-15"
+ },
+ {
+  "permit_id": "P-2024-0190",
+  "ward": "E",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 133.51,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-08-15"
+ },
+ {
+  "permit_id": "P-2025-0191",
+  "ward": "C",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 216.68,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0192",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 186.32,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2023-10-15"
+ },
+ {
+  "permit_id": "P-2024-0193",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 103.69,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0194",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 41.12,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-06-15"
+ },
+ {
+  "permit_id": "P-2023-0195",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 82.37,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-09-15"
+ },
+ {
+  "permit_id": "P-2024-0196",
+  "ward": "C",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 151.68,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0197",
+  "ward": "A",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 116.13,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0198",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 196.36,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-06-15"
+ },
+ {
+  "permit_id": "P-2024-0199",
+  "ward": "F",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 44.11,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0200",
+  "ward": "E",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 108.96,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0201",
+  "ward": "F",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 126.31,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0202",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 123.06,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0203",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 168.45,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-12-15"
+ },
+ {
+  "permit_id": "P-2023-0204",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 147.87,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-08-15"
+ },
+ {
+  "permit_id": "P-2024-0205",
+  "ward": "D",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 39.12,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-05-15"
+ },
+ {
+  "permit_id": "P-2025-0206",
+  "ward": "B",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 67.73,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0207",
+  "ward": "B",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 133.17,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-07-15"
+ },
+ {
+  "permit_id": "P-2024-0208",
+  "ward": "E",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 143.57,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0209",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 176.18,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-10-15"
+ },
+ {
+  "permit_id": "P-2023-0210",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 61.36,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-06-15"
+ },
+ {
+  "permit_id": "P-2024-0211",
+  "ward": "B",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 69.92,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0212",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 75.52,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-06-15"
+ },
+ {
+  "permit_id": "P-2023-0213",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 38.23,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0214",
+  "ward": "F",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 190.47,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-07-15"
+ },
+ {
+  "permit_id": "P-2025-0215",
+  "ward": "D",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 93.23,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-03-15"
+ },
+ {
+  "permit_id": "P-2023-0216",
+  "ward": "A",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 163.43,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-04-15"
+ },
+ {
+  "permit_id": "P-2024-0217",
+  "ward": "F",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 77.34,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0218",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 72.85,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-11-15"
+ },
+ {
+  "permit_id": "P-2023-0219",
+  "ward": "E",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 117.44,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0220",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 62.59,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-04-15"
+ },
+ {
+  "permit_id": "P-2025-0221",
+  "ward": "E",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 251.17,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0222",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 146.37,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-08-15"
+ },
+ {
+  "permit_id": "P-2024-0223",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 86.49,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0224",
+  "ward": "A",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 34.0,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-01-15"
+ },
+ {
+  "permit_id": "P-2023-0225",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 146.92,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0226",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 55.69,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-02-15"
+ },
+ {
+  "permit_id": "P-2025-0227",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 100.25,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-08-15"
+ },
+ {
+  "permit_id": "P-2023-0228",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 109.35,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-05-15"
+ },
+ {
+  "permit_id": "P-2024-0229",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 237.5,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0230",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 150.98,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0231",
+  "ward": "C",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 52.01,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0232",
+  "ward": "F",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 141.35,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-12-15"
+ },
+ {
+  "permit_id": "P-2025-0233",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 32.88,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0234",
+  "ward": "B",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 185.18,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-01-15"
+ },
+ {
+  "permit_id": "P-2024-0235",
+  "ward": "E",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 69.3,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0236",
+  "ward": "A",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 37.21,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-03-15"
+ },
+ {
+  "permit_id": "P-2023-0237",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 67.15,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-10-15"
+ },
+ {
+  "permit_id": "P-2024-0238",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 169.41,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0239",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 65.71,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2025-01-15"
+ },
+ {
+  "permit_id": "P-2023-0240",
+  "ward": "A",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 46.79,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0241",
+  "ward": "E",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 70.62,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-10-15"
+ },
+ {
+  "permit_id": "P-2025-0242",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 42.64,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-11-15"
+ },
+ {
+  "permit_id": "P-2023-0243",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 84.2,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0244",
+  "ward": "A",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 86.62,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0245",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 262.6,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-04-15"
+ },
+ {
+  "permit_id": "P-2023-0246",
+  "ward": "F",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 145.65,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-10-15"
+ },
+ {
+  "permit_id": "P-2024-0247",
+  "ward": "C",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 24.51,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0248",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 94.43,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-11-15"
+ },
+ {
+  "permit_id": "P-2023-0249",
+  "ward": "F",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 72.15,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0250",
+  "ward": "E",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 100.52,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-01-15"
+ },
+ {
+  "permit_id": "P-2025-0251",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 65.23,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2025-10-15"
+ },
+ {
+  "permit_id": "P-2023-0252",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 67.5,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0253",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 230.71,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-08-15"
+ },
+ {
+  "permit_id": "P-2025-0254",
+  "ward": "E",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 131.74,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-05-15"
+ },
+ {
+  "permit_id": "P-2023-0255",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 185.87,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0256",
+  "ward": "C",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 202.23,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0257",
+  "ward": "D",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 111.76,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-03-15"
+ },
+ {
+  "permit_id": "P-2023-0258",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 103.83,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-02-15"
+ },
+ {
+  "permit_id": "P-2024-0259",
+  "ward": "C",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 180.4,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-02-15"
+ },
+ {
+  "permit_id": "P-2025-0260",
+  "ward": "A",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 134.12,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-08-15"
+ },
+ {
+  "permit_id": "P-2023-0261",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 223.22,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0262",
+  "ward": "F",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 89.42,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0263",
+  "ward": "C",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 45.58,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0264",
+  "ward": "A",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 102.25,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0265",
+  "ward": "C",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 36.37,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-12-15"
+ },
+ {
+  "permit_id": "P-2025-0266",
+  "ward": "F",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 150.51,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0267",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 42.25,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-12-15"
+ },
+ {
+  "permit_id": "P-2024-0268",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 46.93,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-06-15"
+ },
+ {
+  "permit_id": "P-2025-0269",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 84.72,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-11-15"
+ },
+ {
+  "permit_id": "P-2023-0270",
+  "ward": "B",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 91.21,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-01-15"
+ },
+ {
+  "permit_id": "P-2024-0271",
+  "ward": "D",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 61.21,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0272",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 37.07,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-06-15"
+ },
+ {
+  "permit_id": "P-2023-0273",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 150.58,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-12-15"
+ },
+ {
+  "permit_id": "P-2024-0274",
+  "ward": "D",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 48.38,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-02-15"
+ },
+ {
+  "permit_id": "P-2025-0275",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 179.94,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-10-15"
+ },
+ {
+  "permit_id": "P-2023-0276",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 165.78,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-05-15"
+ },
+ {
+  "permit_id": "P-2024-0277",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 225.94,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-07-15"
+ },
+ {
+  "permit_id": "P-2025-0278",
+  "ward": "D",
+  "year": 2025,
+  "status": "Pending",
+  "floor_area_m2": 105.43,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0279",
+  "ward": "A",
+  "year": 2023,
+  "status": "Pending",
+  "floor_area_m2": 112.5,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0280",
+  "ward": "A",
+  "year": 2024,
+  "status": "Refused",
+  "floor_area_m2": 155.82,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0281",
+  "ward": "E",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 97.66,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0282",
+  "ward": "D",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 196.01,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2024-0283",
+  "ward": "C",
+  "year": 2024,
+  "status": "Pending",
+  "floor_area_m2": 118.23,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2025-0284",
+  "ward": "B",
+  "year": 2025,
+  "status": "Refused",
+  "floor_area_m2": 17.1,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-06-15"
+ },
+ {
+  "permit_id": "P-2023-0285",
+  "ward": "C",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 84.19,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-05-15"
+ },
+ {
+  "permit_id": "P-2024-0286",
+  "ward": "F",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 153.75,
+  "applicant": {
+   "type": "Council"
+  },
+  "decision_date": "2024-04-15"
+ },
+ {
+  "permit_id": "P-2025-0287",
+  "ward": "C",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 169.42,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": null
+ },
+ {
+  "permit_id": "P-2023-0288",
+  "ward": "B",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 83.92,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0289",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 107.27,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-09-15"
+ },
+ {
+  "permit_id": "P-2025-0290",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 77.28,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-08-15"
+ },
+ {
+  "permit_id": "P-2023-0291",
+  "ward": "A",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 118.74,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-11-15"
+ },
+ {
+  "permit_id": "P-2024-0292",
+  "ward": "A",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 85.75,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2024-11-15"
+ },
+ {
+  "permit_id": "P-2025-0293",
+  "ward": "F",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 158.78,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-12-15"
+ },
+ {
+  "permit_id": "P-2023-0294",
+  "ward": "E",
+  "year": 2023,
+  "status": "Approved",
+  "floor_area_m2": 39.37,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2023-10-15"
+ },
+ {
+  "permit_id": "P-2024-0295",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 108.74,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-03-15"
+ },
+ {
+  "permit_id": "P-2025-0296",
+  "ward": "B",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 71.79,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-02-15"
+ },
+ {
+  "permit_id": "P-2023-0297",
+  "ward": "D",
+  "year": 2023,
+  "status": "Refused",
+  "floor_area_m2": 160.92,
+  "applicant": {
+   "type": "Company"
+  },
+  "decision_date": "2023-03-15"
+ },
+ {
+  "permit_id": "P-2024-0298",
+  "ward": "B",
+  "year": 2024,
+  "status": "Approved",
+  "floor_area_m2": 216.29,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2024-05-15"
+ },
+ {
+  "permit_id": "P-2025-0299",
+  "ward": "D",
+  "year": 2025,
+  "status": "Approved",
+  "floor_area_m2": 175.36,
+  "applicant": {
+   "type": "Private"
+  },
+  "decision_date": "2025-11-15"
+ }
+]

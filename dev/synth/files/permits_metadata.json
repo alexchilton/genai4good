@@ -1,0 +1,8 @@
+{
+ "help": "dataset metadata",
+ "result": {
+  "title": "Building permits",
+  "licence": "CC BY 4.0",
+  "records": 300
+ }
+}
