@@ -1,4 +1,8 @@
+# docs/ index
 
-## Board
-- 2026-11-06 ~14:40 CET: v1 (`submissions/v1_one_evidence.md`, qwen3:1.7b, deterministic row retrieval + model code, 260 of 600 answers insufficient or failed) **0.0997**, rank 8 of 10. Top: 0.3598.
-  The same answers with 1-12 evidence lines per question (`v1.md`) failed twice with "An unexpected error has occurred during scoring"; the one-evidence file scored. Write exactly one evidence line per question.
+- `README.md` (repo root) — the board, the model decision, how it works, what failed and why.
+- `docs/ideas/fable_ideas_2026-11-05.md` — Fable's ranked plan of 2026-11-05 (Train and Test have different shapes; guides settle the trap questions). Its items 1-3 became `src/guides.py` and `src/ops.py`.
+
+## Board history
+- 2026-11-06 ~14:40 CET: v1 (`submissions/v1.md`, qwen3:1.7b, deterministic row retrieval + model code, 260 of 600 answers insufficient or failed) **0.0997**. Top: 0.3598.
+  The same answers with 1-12 evidence lines per question failed twice ("An unexpected error has occurred during scoring"); the one-evidence file scored.
