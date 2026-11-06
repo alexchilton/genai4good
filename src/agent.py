@@ -12,6 +12,7 @@ import traceback
 import urllib.request
 
 import catalog
+import guides
 import retrieve
 import tools
 
@@ -19,11 +20,15 @@ OLLAMA = "http://127.0.0.1:11434/api/chat"
 MODEL = "qwen3:1.7b"
 MAX_CALLS, MAX_TOKENS, CODE_TRIES = 15, 12000, 6
 REF_BUDGET = 16000                              # characters of references per prompt
-THINK = True                                    # thinking on for the code calls; the answer call writes prose only
+RESERVE = 1200                                  # tokens kept for the guide check and the answer after the code calls
+THINK = True                                    # code calls think (Train 2026-11-06: off scored 0/8, on 2/8); guide and answer calls do not
 
 CODE_SYS = """You answer questions about municipal data. Python has already found the relevant cells, rows and passages
 and labelled them R1, R2, ... Write ONE short python block that computes the answer from them:
-  v("R7")   -> the stored value of R7 (a number for numeric cells; a dict of column -> value for a table row)
+  v("R7")   -> the stored value of R7 (a number for numeric cells; a dict of column -> value for a table row or a
+               feature, which also holds area_m2 / area_ha / area_km2 / length_m when it has a geometry; for a
+               "column" reference a dict with n_rows, n_distinct, n_null, n_blank_or_null, counts {value: n} and,
+               for numbers, sum / mean / min / max)
   s("R7")   -> the displayed value of R7 parsed as a number (use when the context says "as visibly formatted/displayed")
   t("R7")   -> the text of R7 (a guide passage, a note, a row) to quote as the reason for a yes/no or a caveat
 For "Can we / Is that / Should we / Does X mean Y" questions, look for the guide or note passage that settles it and set
@@ -49,10 +54,21 @@ FACTS = {"helsinki_residential_share_pct": 100 * resid / total, "year": 2024}
 USED = ["R19", "R23"]
 ```"""
 
-ANSWER_SYS = """Write the final answer to the question in plain English, 1-3 sentences, using ONLY the computed facts.
+GUIDE_SYS = """You check a question about municipal data against the guide passages that come with the data.
+Many questions carry a premise or a plan ("Can we...", "Is that enough...", "Does X mean Y...", "A colleague says...").
+The guide often says why it is wrong, what the data does not establish, or which rule applies.
+Return JSON with:
+  verdict: "yes", "no", "partly", "cannot_determine" (the supplied data and guides do not contain what is needed),
+           or "numbers_only" (the question only asks for values, with no yes/no or judgement part)
+  passage: the id of the passage that settles it, or "none" if no passage applies
+  reason:  one sentence that states the rule or caveat in the passage's own words"""
+
+ANSWER_SYS = """Write the final answer to the question in plain English: 1-4 plain sentences, no lists, no numbering.
+Use ONLY the computed facts and the guide check; never introduce a number that is not in the computed facts.
+If the user message says LEAD WITH, start with exactly that word, then the numbers, then the reason from the guide.
 Give every number the question asks for, with its unit and the rounding the question or context asks for.
-Answer yes/no questions explicitly. If the facts say the data is insufficient, say what is missing.
-Do not mention Python, code or the facts dictionary."""
+If something the question needs is missing from both, say exactly what is missing.
+Do not mention Python, code, references, passages or the facts dictionary."""
 
 
 class Budget:
@@ -63,10 +79,12 @@ class Budget:
         return self.calls < MAX_CALLS and self.tokens < MAX_TOKENS
 
 
-def chat(messages, budget, max_new=3000, think=None):
-    max_new = min(max_new, MAX_TOKENS - budget.tokens)
+def chat(messages, budget, max_new=3000, think=None, fmt=None):
+    max_new = max(1, min(max_new, MAX_TOKENS - budget.tokens))
     body = {"model": MODEL, "messages": messages, "think": THINK if think is None else think, "stream": False,
             "options": {"temperature": 0, "seed": 0, "num_ctx": 16384, "num_predict": max_new}}
+    if fmt is not None:
+        body["format"] = fmt
     req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
         out = json.load(r)
@@ -83,8 +101,9 @@ def run_code(code, refs, timeout=60):
             raise KeyError(f"{rid} does not exist; the references are {', '.join(list(by)[:60])}")
         return by[rid]
 
-    def v(rid):
-        return _ref(rid).value
+    def v(rid):                                   # a passage or a column list has no value: its text instead
+        r = _ref(rid)
+        return r.text if r.value is None else r.value
 
     def s(rid):
         x = re.sub(r"[^0-9.\-]", "", _ref(rid).text.split(" = ", 1)[-1].split(" (stored")[0].replace(",", ""))
@@ -109,7 +128,7 @@ def run_code(code, refs, timeout=60):
     used = [u for u in g.get("USED", []) if u in by]
     if not used and "insufficient" not in g["FACTS"]:
         raise ValueError("USED is empty: list the R-ids the answer depends on")
-    if not re.search(r'\b[vst]\("R\d+"\)', code) and "insufficient" not in g["FACTS"]:
+    if not re.search(r"""\b[vst]\(\s*["']R\d+["']\s*\)""", code) and "insufficient" not in g["FACTS"]:
         raise ValueError('the code reads no reference: every value must come from v("R.."), s("R..") or t("R..")')
     return g["FACTS"], used
 
@@ -134,9 +153,9 @@ def answer(row, m, log=print):
     msgs = [{"role": "system", "content": CODE_SYS}, {"role": "user", "content": user}]
     facts, used, err = None, [], None
     for k in range(CODE_TRIES):
-        if not budget.ok():
+        if budget.calls >= MAX_CALLS - 2 or budget.tokens >= MAX_TOKENS - RESERVE:
             break
-        reply = chat(msgs, budget)
+        reply = chat(msgs, budget, max_new=min(3000, MAX_TOKENS - RESERVE - budget.tokens))
         try:
             facts, used = run_code(extract_code(reply), refs)
             log(f"  try {k + 1}: ok {json.dumps(facts, default=str)[:300]} USED {used}")
@@ -146,14 +165,71 @@ def answer(row, m, log=print):
             log(f"  try {k + 1}: {err.strip().splitlines()[-1][:200]}")
             msgs += [{"role": "assistant", "content": reply},
                      {"role": "user", "content": f"That failed:\n{err}\nFix it. Reply with one corrected python block."}]
-    if facts is None:
-        facts = {"insufficient": "the computation failed: " + (err or "no budget").strip().splitlines()[-1][:200]}
+    failed = facts is None
+    if failed:                                      # no computed facts: the answer rests on the guide check alone
+        facts, used = {}, []
     by = {r.rid: r for r in refs}
     evidence = [f"{by[u].sid} | {by[u].locator} | {by[u].text.split(' = ')[0][:120]}" for u in used]
-    if budget.ok():
+    check = guide_check(row, sids, facts, budget, log)
+    if check.get("passage_obj") is not None:
+        p = check["passage_obj"]
+        evidence.append(f"{p.sid} | {p.locator} | {p.text[:120]}")
+    guide_txt = (f"verdict {check.get('verdict')}; reason: {check.get('reason', '')}"
+                 + (f"; passage: {check['passage_obj'].text[:600]}" if check.get("passage_obj") is not None else ""))
+    VERDICT = {"yes": "Yes.", "no": "No.", "partly": "Partly.", "cannot_determine": "The supplied data cannot settle this."}
+    yes_no = bool(YES_NO.search(row["Question"]))
+    lead = VERDICT.get(check.get("verdict"), "") if yes_no else ""
+    if not facts:                                   # nothing computed: the guide check is the answer, written by Python
+        text_ = " ".join(x for x in (lead, str(check.get("reason", "")).strip()) if x)
+        text_ = text_ or "The supplied sources do not contain what this question needs."
+    elif budget.ok():
         text_ = chat([{"role": "system", "content": ANSWER_SYS},
                       {"role": "user", "content": f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"
-                                                  f"FACTS: {json.dumps(facts, default=str)[:3000]}"}], budget, 400, think=False).strip()
+                                                  f"COMPUTED FACTS: {json.dumps(slim(facts), default=str)[:3000]}\n"
+                                                  f"GUIDE CHECK: {guide_txt}" + (f"\nLEAD WITH: {lead}" if lead else "")}],
+                     budget, 400, think=False).strip()
     else:
-        text_ = "; ".join(f"{k}: {v}" for k, v in facts.items())
-    return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=len(refs), calls=budget.calls, tokens=budget.tokens)
+        text_ = "; ".join(f"{k}: {v}" for k, v in facts.items()) or check.get("reason", "")
+    check.pop("passage_obj", None)
+    return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=len(refs), code_failed=failed,
+                guide=check, calls=budget.calls, tokens=budget.tokens)
+
+
+YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b[^?]*\?", re.I)
+
+
+def slim(x, depth=0):
+    """Facts for a prompt: long strings cut, big dicts and lists shortened, so the numbers stay inside the budget."""
+    if isinstance(x, dict):
+        items = list(x.items())[:40]
+        return {k: slim(v, depth + 1) for k, v in items if not (isinstance(v, str) and len(v) > 300)}
+    if isinstance(x, (list, tuple)):
+        return [slim(v, depth + 1) for v in list(x)[:30]]
+    if isinstance(x, str):
+        return x[:200]
+    return x
+
+
+def guide_check(row, sids, facts, budget, log=print):
+    """One JSON call: verdict, the settling guide passage (an enum of the passage ids) and a one-sentence reason."""
+    ps = guides.passages(row["Question"], row["Context"], sids)
+    if not ps or not budget.ok():
+        return {"verdict": "numbers_only" if facts else "cannot_determine", "reason": "", "passage": "none", "n_passages": len(ps)}
+    schema = {"type": "object", "properties": {
+        "verdict": {"type": "string", "enum": ["yes", "no", "partly", "cannot_determine", "numbers_only"]},
+        "passage": {"type": "string", "enum": [p.pid for p in ps] + ["none"]},
+        "reason": {"type": "string"}}, "required": ["verdict", "passage", "reason"]}
+    user = (f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"
+            f"COMPUTED FACTS: {json.dumps(facts, default=str)[:1500] if facts else 'none'}\nGUIDE PASSAGES:\n"
+            + "\n".join(f"{p.pid} [{p.locator}]: {p.text}" for p in ps))
+    try:
+        out = json.loads(chat([{"role": "system", "content": GUIDE_SYS}, {"role": "user", "content": user}], budget, 300,
+                              think=False, fmt=schema))
+    except Exception as e:
+        log(f"  guide check failed: {type(e).__name__}: {str(e)[:120]}")
+        return {"verdict": "cannot_determine", "reason": "", "passage": "none", "n_passages": len(ps)}
+    by = {p.pid: p for p in ps}
+    out["passage_obj"] = by.get(out.get("passage"))
+    out["n_passages"] = len(ps)
+    log(f"  guide: {out.get('verdict')} {out.get('passage')} {str(out.get('reason'))[:160]}")
+    return out

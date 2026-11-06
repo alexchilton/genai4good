@@ -5,6 +5,7 @@ string arithmetic). So retrieval is deterministic: pull the question's identifyi
 content words), score every row / paragraph of every cited source against them, and return the best few as
 references R1..Rn, each holding a value and the exact locator the evidence line needs.
 """
+import json
 import re
 from dataclasses import dataclass
 
@@ -136,24 +137,102 @@ def select_blocks(cands, t, nblocks=6, limit=220):
     return out[:limit]
 
 
+NAMED_CRS = {"british national grid": 27700, "osgb": 27700, "lambert-93": 2154, "lambert 93": 2154, "rgf93": 2154,
+             "lv95": 2056, "ch1903+": 2056, "swiss grid": 2056, "etrs89 / utm zone 33n": 25833, "utm zone 33n": 25833,
+             "utm zone 32n": 25832, "web mercator": 3857}
+
+
+def metric_crs(text):
+    """The metric CRS a question or its Context names (EPSG code or a named grid), else None."""
+    import re as _re
+    m = _re.search(r"EPSG[:\s]*(\d{4,5})", text, _re.I)
+    if m:
+        return int(m.group(1))
+    low = text.lower()
+    return next((code for name, code in NAMED_CRS.items() if name in low), None)
+
+
+def _geom_facts(geom, crs, measured=None):
+    """Planar measures, unrepaired (the guides say: published geometry as is). `measured` is the same geometry in a
+    metric CRS when the layer's own CRS is geographic."""
+    if geom is None or geom.is_empty:
+        return {}
+    f = {"geom_type": geom.geom_type, "crs": str(crs)}  # measures only: a polygon's text would swamp every prompt
+    projected = crs is not None and crs.is_projected
+    if not projected and measured is not None:
+        geom, projected = measured[0], True
+        f["measured_in"] = str(measured[1])
+    if projected and geom.geom_type in ("Polygon", "MultiPolygon"):
+        f.update(area_m2=float(geom.area), area_ha=float(geom.area) / 1e4, area_km2=float(geom.area) / 1e6)
+    if projected and geom.geom_type in ("LineString", "MultiLineString"):
+        f.update(length_m=float(geom.length))
+    return f
+
+
+def _geom_text(f):
+    keys = [k for k in ("area_m2", "area_ha", "area_km2", "length_m") if k in f]
+    via = f" (measured in {f['measured_in']})" if "measured_in" in f else ""
+    return f"; geometry {f.get('geom_type')}, crs {f.get('crs')}{via}" + "".join(f", {k}={f[k]!r}" for k in keys)
+
+
 def vector_refs(sid, t, limit=20):
     out = []
+    target = t.get("crs")
     for layer in tools.layers(sid):
         try:
             g = tools.vector(sid, layer)
         except Exception:
             continue
         d = g.drop(columns="geometry")
+        out += column_refs(sid, d, t, f"layer {layer}")
         hit = _exact_rows(d, t)
-        for i in hit[:limit]:
+        gm = None
+        if hit and g.crs is not None and not g.crs.is_projected:
+            try:
+                to = target or g.estimate_utm_crs()
+                gm = (g.geometry.iloc[hit[:limit]].to_crs(to), to)
+            except Exception:
+                gm = None
+        for j, i in enumerate(hit[:limit]):
             row = d.loc[i]
             kv = next(((k, v) for k, v in row.items() if str(v) in t["ids"]), (d.columns[0], row[d.columns[0]]))
+            gf = _geom_facts(g.geometry.iloc[i], g.crs, (gm[0].iloc[j], f"EPSG:{gm[1]}" if isinstance(gm[1], int) else gm[1]) if gm else None)
             out.append(Ref("", sid, f"{tools.name(sid)}, layer {layer}, {kv[0]}={kv[1]}",
-                           f"layer {layer} feature {i}: " + "; ".join(f"{k}={v}" for k, v in row.items())[:500]
-                           + f"; geometry {g.geometry.iloc[i].geom_type}, crs {g.crs}", dict(row)))
-        if not hit:
-            out.append(Ref("", sid, f"{tools.name(sid)}, layer {layer}",
-                           f"layer {layer}: {len(g)} features, crs {g.crs}, fields {list(d.columns)[:30]}", None))
+                           f"layer {layer} feature {i}: " + "; ".join(f"{k}={v}" for k, v in row.items())[:500] + _geom_text(gf),
+                           {**dict(row), **gf}))
+    return out
+
+
+def column_refs(sid, d, t, where="", limit=6):
+    """A summary of the table plus value counts of the columns the question points at (by column name or by a value),
+    so counts, distinct values, shares and the most common value come from Python, not from the model."""
+    words = {w[:6] for w in t["words"]} | {n.lower() for n in t["names"]} | {i.lower() for i in t["ids"]}
+    out = [Ref("", sid, f"{tools.name(sid)}{', ' + where if where else ''}, all rows",
+               f"{tools.name(sid)} {where}: {len(d)} rows; columns {list(d.columns)[:40]}",
+               {"n_rows": len(d), "columns": list(d.columns)})]
+    picked = []
+    for c in d.columns:
+        cl = str(c).lower().replace("_", " ")
+        if any(w in cl for w in words if len(w) >= 4):
+            picked.append(c)
+    for c in d.columns:
+        if c in picked or len(picked) >= limit:
+            continue
+        vals = d[c].dropna().astype(str).str.lower()
+        if vals.nunique() <= 5000 and any(vals.str.contains(re.escape(w), regex=True).any() for w in words if len(w) >= 4):
+            picked.append(c)
+    for c in picked[:limit]:
+        col = d[c]
+        vc = col.astype(str).where(col.notna(), None).value_counts(dropna=False)
+        top = {str(k): int(v) for k, v in vc.head(12).items()}
+        blank = int(col.isna().sum() + (col.astype(str).str.strip() == "").sum() - (col.isna() & (col.astype(str).str.strip() == "")).sum())
+        num = pd.to_numeric(col, errors="coerce")
+        stats = {"n_rows": len(d), "n_null": int(col.isna().sum()), "n_blank_or_null": blank, "n_distinct": int(col.nunique(dropna=True)),
+                 "counts": top}
+        if num.notna().sum() > 0.5 * col.notna().sum() and num.notna().any():
+            stats.update(sum=float(num.sum()), mean=float(num.mean()), min=float(num.min()), max=float(num.max()), n_numeric=int(num.notna().sum()))
+        out.append(Ref("", sid, f"{tools.name(sid)}{', ' + where if where else ''}, column {c}",
+                       f"column {c!r} of {tools.name(sid)} {where}: " + json.dumps({k: v for k, v in stats.items()}, default=str)[:700], stats))
     return out
 
 
@@ -174,15 +253,13 @@ def table_refs(sid, t, limit=20):
         d = tools.table(sid)
     except Exception:
         return []
-    out = []
+    out = column_refs(sid, d, t)
     for i in _exact_rows(d, t)[:limit]:
         row = d.loc[i]
         kv = next(((k, v) for k, v in row.items() if str(v) in t["ids"]), (d.columns[0], row[d.columns[0]]))
         out.append(Ref("", sid, f"{tools.name(sid)}, row {i + 2} ({kv[0]}={kv[1]})",
                        f"row {i + 2}: " + "; ".join(f"{k}={v}" for k, v in row.items() if 'wkt' not in str(k).lower())[:500],
                        dict(row)))
-    if not out:                                  # no ID hit: give the schema so the model can pick a tool
-        out.append(Ref("", sid, f"{tools.name(sid)}, columns", f"{len(d)} rows; columns {list(d.columns)[:40]}", None))
     return out
 
 
@@ -214,6 +291,7 @@ def named_files(question, context, sids):
 
 def refs_for(question, context, sids):
     t = terms(question, context)
+    t["crs"] = metric_crs(question + " " + context)
     t["ids"] = {i for i in t["ids"] if not re.search(r"\.(csv|geojson|gpkg|xlsx|ods|json|pdf|txt)$", i, re.I)}
     out, blocks = [], []
     for sid in named_files(question, context, sids):
