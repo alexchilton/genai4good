@@ -21,7 +21,7 @@ m = catalog.manifest()
 train = pd.read_csv(catalog.RAW / "Train.csv", keep_default_na=False)
 out = catalog.ROOT / f"logs/train_{a.tag}.jsonl"
 with open(out, "w") as f:
-    HELD = ("06ffb5b9", "3d9a1704")              # the two prompt examples; not scored
+    HELD = ("3d9a1704",)                      # the prompt example; not scored
     for _, row in train.iterrows():
         if row.ID.startswith(HELD):
             continue

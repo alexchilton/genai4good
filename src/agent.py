@@ -6,6 +6,7 @@ Loop: call 1..k writes code (retries see the traceback), the last call writes th
 import contextlib
 import io
 import json
+import os
 import re
 import signal
 import traceback
@@ -13,11 +14,12 @@ import urllib.request
 
 import catalog
 import guides
+import ops
 import retrieve
 import tools
 
 OLLAMA = "http://127.0.0.1:11434/api/chat"
-MODEL = "qwen3:1.7b"
+MODEL = os.getenv("MUNICIPAL_QA_MODEL", "qwen3:1.7b")      # one generative checkpoint, <= 3B total parameters
 MAX_CALLS, MAX_TOKENS, CODE_TRIES = 15, 12000, 6
 REF_BUDGET = 16000                              # characters of references per prompt
 RESERVE = 1200                                  # tokens kept for the guide check and the answer after the code calls
@@ -79,9 +81,20 @@ class Budget:
         return self.calls < MAX_CALLS and self.tokens < MAX_TOKENS
 
 
+def _can_think():
+    """Whether the model has a thinking mode (Ollama's capabilities); a model without one gets no think flag."""
+    req = urllib.request.Request(OLLAMA.replace("/api/chat", "/api/show"), json.dumps({"model": MODEL}).encode(),
+                                 {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return "thinking" in json.load(r).get("capabilities", [])
+
+
+CAN_THINK = _can_think()
+
+
 def chat(messages, budget, max_new=3000, think=None, fmt=None):
     max_new = max(1, min(max_new, MAX_TOKENS - budget.tokens))
-    body = {"model": MODEL, "messages": messages, "think": THINK if think is None else think, "stream": False,
+    body = {"model": MODEL, "messages": messages, "think": CAN_THINK and (THINK if think is None else think), "stream": False,
             "options": {"temperature": 0, "seed": 0, "num_ctx": 16384, "num_predict": max_new}}
     if fmt is not None:
         body["format"] = fmt
@@ -152,7 +165,10 @@ def answer(row, m, log=print):
     user = f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nREFERENCES:\n" + "\n".join(listing)
     msgs = [{"role": "system", "content": CODE_SYS}, {"role": "user", "content": user}]
     facts, used, err = None, [], None
-    for k in range(CODE_TRIES):
+    op_facts, op_evidence, _ = ops.plan_and_run(row, sids, chat, budget, guides.passages(row["Question"], row["Context"], sids), log)
+    if op_facts:                                    # typed operations answered: no free-form code for this question
+        facts = op_facts
+    for k in range(0 if op_facts else CODE_TRIES):
         if budget.calls >= MAX_CALLS - 2 or budget.tokens >= MAX_TOKENS - RESERVE:
             break
         reply = chat(msgs, budget, max_new=min(3000, MAX_TOKENS - RESERVE - budget.tokens))
@@ -169,7 +185,7 @@ def answer(row, m, log=print):
     if failed:                                      # no computed facts: the answer rests on the guide check alone
         facts, used = {}, []
     by = {r.rid: r for r in refs}
-    evidence = [f"{by[u].sid} | {by[u].locator} | {by[u].text.split(' = ')[0][:120]}" for u in used]
+    evidence = list(op_evidence) + [f"{by[u].sid} | {by[u].locator} | {by[u].text.split(' = ')[0][:120]}" for u in used]
     check = guide_check(row, sids, facts, budget, log)
     if check.get("passage_obj") is not None:
         p = check["passage_obj"]
@@ -185,7 +201,7 @@ def answer(row, m, log=print):
     elif budget.ok():
         text_ = chat([{"role": "system", "content": ANSWER_SYS},
                       {"role": "user", "content": f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"
-                                                  f"COMPUTED FACTS: {json.dumps(slim(facts), default=str)[:3000]}\n"
+                                                  f"COMPUTED FACTS:\n{facts_text(facts)[:3500]}\n"
                                                   f"GUIDE CHECK: {guide_txt}" + (f"\nLEAD WITH: {lead}" if lead else "")}],
                      budget, 400, think=False).strip()
     else:
@@ -196,6 +212,13 @@ def answer(row, m, log=print):
 
 
 YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b[^?]*\?", re.I)
+
+
+def facts_text(facts):
+    """Typed-operation facts as Python-written sentences; free-code facts as slimmed JSON."""
+    if any(k.startswith("result_") or k == "changes_between_the_cells_read" for k in facts):
+        return "\n".join(ops.fact_lines(facts))
+    return json.dumps(slim(facts), default=str)
 
 
 def slim(x, depth=0):

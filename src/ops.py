@@ -1,0 +1,601 @@
+"""Typed record operations over every table a question cites. Python executes; the model only fills slots from enums.
+
+Free-form code from the 1.7B model invents columns and counts header names ('gattung', 838 trees, 100% on Test v2),
+so the model never writes code here: it picks an operation, a table, a field and predicates from lists Python built
+for this case (fields that exist; predicates whose value occurs in the field AND matches the question text).
+Every result carries its provenance, which becomes the evidence line.
+
+Tables: CSV/TSV files, every layer of a GeoJSON / GeoPackage (with _area_m2 / _length_m measured in a metric CRS), and
+every table of a SQLite file. Blank means empty after trimming spaces, or null (the guides' trim-aware rule).
+"""
+import json
+import re
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+import retrieve
+import tools
+
+OPS = ["count", "count_distinct", "most_common", "share", "sum", "mean", "min", "max", "list_values", "lookup",
+       "count_blank", "count_duplicates", "only_in_first", "date_diff_days", "change"]
+OP_DOC = """count            rows that satisfy every predicate
+count_distinct   distinct non-blank values of `field` among those rows
+most_common      the most frequent values of `field` among those rows, with counts and shares
+share            percentage of the table's rows that satisfy every predicate
+sum/mean/min/max of the numeric `field` among those rows
+list_values      the distinct values of `field` among those rows (up to 25)
+lookup           the full rows that satisfy every predicate (up to 5)
+count_blank      rows whose `field` is null or empty after trimming spaces
+count_duplicates values of `field` that occur more than once, and the rows they cover
+only_in_first    distinct values of `field` in `table` that are absent from the same-named field of `table2`, and the reverse
+date_diff_days   calendar days from `field` to `field2` in the matching row(s) (the later date minus the earlier)
+change           from one cell to another: `field` -> `field2` in the matching row (e.g. 2023 -> 2024 across), or `field`
+                 in the `where` row -> the `where2` row (e.g. row 2019 -> row 2025 down); difference, percent, ratio"""
+MAX_DISTINCT = 20000
+
+
+@dataclass
+class Table:
+    tid: str
+    sid: str
+    where: str            # "", "layer x", "table y"
+    df: pd.DataFrame
+    numeric: list = field(default_factory=list)
+    shown: pd.DataFrame = None          # sheet blocks: the displayed text of each cell
+    addr: pd.DataFrame = None           # sheet blocks: Sheet!A1 of each cell
+    title: str = ""
+    notes: dict = field(default_factory=dict)   # sheet blocks: row_label -> what Python found it to be
+
+    @property
+    def locator(self):
+        try:
+            name = tools.name(self.sid)
+        except KeyError:                          # a synthetic table (tests) has no manifest row
+            name = self.sid
+        return name + (f", {self.where}" if self.where else "")
+
+
+def _blank(s):
+    return s.isna() | (s.astype(str).str.strip() == "")
+
+
+def _col_index(addr):
+    col = "".join(ch for ch in addr if ch.isalpha())
+    n = 0
+    for ch in col:
+        n = n * 26 + ord(ch.upper()) - 64
+    return n, int(addr[len(col):])
+
+
+def sheet_tables(sid):
+    """Every block of every sheet as a table: a header row (>= 3 text cells, or >= 2 year cells) and the rows below it
+    up to the next header row. Columns: row_label (the first cell) + the header texts; values are the stored cell
+    values, with the displayed text and the cell address kept beside them for 'as displayed' rules and evidence."""
+    out = []
+    for sheet, cells in tools.cells(sid).items():
+        rows = {}
+        for c in cells.values():
+            ci, r = _col_index(c.addr)
+            rows.setdefault(r, {})[ci] = c
+        order = sorted(rows)
+        def is_head(r):
+            v = rows[r].values()
+            return (sum(not isinstance(c.stored, (int, float)) and bool(str(c.shown).strip()) for c in v) >= 3
+                    or sum(bool(re.fullmatch(r"\d{4}", str(c.shown).strip())) for c in v) >= 2)
+        heads = [r for r in order if is_head(r)]
+        for i, hr in enumerate(heads):
+            end = heads[i + 1] if i + 1 < len(heads) else order[-1] + 1
+            body = [r for r in order if hr < r < end and len(rows[r]) >= 2]
+            if len(body) < 2:
+                continue
+            first = min(rows[hr])
+            names, seen = {}, set()
+            for ci, c in sorted(rows[hr].items()):
+                if ci == first:
+                    continue
+                n = str(c.shown).strip() or f"col{ci}"
+                n = n if n not in seen else f"{n} ({ci})"
+                seen.add(n); names[ci] = n
+            if len(names) < 2:
+                continue
+            rec, shw, adr = [], [], []
+            for r in body:
+                lab = rows[r].get(min(rows[r]))
+                lab = str(lab.shown).strip() if lab is not None and min(rows[r]) == first else ""
+                rec.append({"row_label": lab, **{n: rows[r][ci].stored if ci in rows[r] else None for ci, n in names.items()}})
+                shw.append({"row_label": lab, **{n: rows[r][ci].shown if ci in rows[r] else None for ci, n in names.items()}})
+                adr.append({"row_label": f"{sheet}!A{r}", **{n: f"{sheet}!{rows[r][ci].addr}" if ci in rows[r] else None for ci, n in names.items()}})
+            above = [r for r in order if r < hr][-3:]
+            title = " / ".join(str(rows[r][min(rows[r])].shown).strip()[:80] for r in above)
+            label = str(rows[hr][first].shown).strip()[:40]
+            t = Table("", sid, f"sheet {sheet}, block '{label}' (header row {hr})", pd.DataFrame(rec),
+                      shown=pd.DataFrame(shw), addr=pd.DataFrame(adr), title=title)
+            t.notes = total_rows(t.df)
+            out.append(t)
+    return out
+
+
+def total_rows(df):
+    """{row_label: note} for rows whose numbers equal the sum of the other rows (within 0.5% in most columns):
+    a total row, whatever language its label is in (Yhteensä, Insgesamt, Total)."""
+    x = df.drop(columns="row_label").apply(pd.to_numeric, errors="coerce")
+    notes = {}
+    for i in x.index:
+        others = x.drop(index=i)
+        s_, v = others.sum(min_count=1), x.loc[i]
+        ok = (v.notna() & s_.notna() & (s_.abs() > 0))
+        if ok.sum() >= 2 and ((v[ok] - s_[ok]).abs() <= 0.005 * s_[ok].abs()).mean() >= 0.8:
+            notes[str(df.loc[i, "row_label"])] = "= sum of the other rows: a total"
+    return notes
+
+
+def _sheet_score(t, words):
+    text = (t.where + " " + t.title + " " + " ".join(map(str, t.df.columns)) + " " + " ".join(t.df["row_label"].astype(str))).lower()
+    return sum(1 for w in words if w in text)
+
+
+def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8):
+    out, blocks = [], []
+    for sid in sids:
+        f = tools.name(sid).lower()
+        try:
+            if f.endswith((".xlsx", ".xls", ".ods")):
+                blocks += sheet_tables(sid)
+                continue
+            if f.endswith((".csv", ".tsv")) or (f.endswith(".txt") and not f.startswith(("readme", "source"))
+                                               and "," in tools.text(sid)[:300].splitlines()[0]):
+                out.append(Table("", sid, "", tools.table(sid)))
+            elif f.endswith((".geojson", ".gpkg", ".gml", ".json")) and not f.endswith("pagemap.json"):
+                for layer in tools.layers(sid):
+                    g = tools.vector(sid, layer)
+                    d = pd.DataFrame(g.drop(columns="geometry"))
+                    try:
+                        gm = g.geometry if (g.crs is not None and g.crs.is_projected) else g.geometry.to_crs(crs_hint or g.estimate_utm_crs())
+                        kinds = set(g.geom_type.dropna())
+                        if kinds & {"Polygon", "MultiPolygon"}:
+                            d["_area_m2"] = gm.area.values
+                            d["_area_ha"] = gm.area.values / 1e4
+                        if kinds & {"LineString", "MultiLineString"}:
+                            d["_length_m"] = gm.length.values
+                    except Exception:
+                        pass
+                    out.append(Table("", sid, f"layer {layer}", d))
+            elif f.endswith((".sqlite", ".db", ".gpkg3")):
+                import sqlite3
+                con = sqlite3.connect(tools.path(sid))
+                for (name,) in con.execute("select name from sqlite_master where type='table'"):
+                    if not name.startswith(("sqlite_", "gpkg_", "rtree_")):
+                        out.append(Table("", sid, f"table {name}", pd.read_sql(f'select * from "{name}"', con)))
+        except Exception:
+            continue
+    if blocks:                                   # many sheets x blocks: keep the ones the question's words point at
+        words = {w for w in re.findall(r"[a-zà-ÿ0-9]{4,}", question.lower())}
+        blocks = sorted(blocks, key=lambda t: -_sheet_score(t, words))[:max_sheet_blocks]
+        out += blocks
+    for i, t in enumerate(out):
+        t.tid = f"T{i + 1}"
+        t.numeric = [c for c in t.df.columns if pd.to_numeric(t.df[c], errors="coerce").notna().mean() > 0.6]
+    return out
+
+
+def candidate_predicates(tables, question, limit=40):
+    """`T1.field == 'value'` for values that occur in a field and match the question text (whole value inside the
+    question, or a question token equal to the value), longest first; the model can only filter on these."""
+    q = re.sub(r"[\w.-]+\.(csv|tsv|txt|geojson|gpkg|json|xlsx|ods|sqlite|db|pdf|md|zip|tif|laz|ifc)\b", " ", question.lower())
+    toks = {w for w in re.findall(r"[\w/.-]+", q) if len(w) >= 2}   # file names removed: tpo-groups.csv is not value 'group' 
+    cands = []
+    for t in tables:
+        for c in t.df.columns:
+            s = t.df[c]
+            if s.dtype.kind in "fc" or s.nunique(dropna=True) > MAX_DISTINCT:
+                continue
+            for v in s.dropna().astype(str).unique():
+                lv = v.strip().lower()
+                if len(lv) < 2 or lv in {"nan", "none", "true", "false"}:
+                    continue
+                if lv in toks or (len(lv) >= 4 and re.search(r"(?<![\w])" + re.escape(lv) + r"(?![\w])", q)):   # whole words: 'groups' is not 'group' 
+                    cands.append((len(lv), f"{t.tid}.{c} == {v.strip()!r}"))
+    for t in tables:                             # a sheet block's rows are named in the sheet's language (Yhteensä =
+        if t.shown is not None:                  # total): offer every row label, the model maps the meaning
+            for v in t.df["row_label"].astype(str).unique()[:40]:
+                if v.strip():
+                    cands.append((0, f"{t.tid}.row_label == {v.strip()!r}"))
+    cands = sorted(set(cands), key=lambda x: -x[0])
+    keep = [c for n, c in cands if n > 0][:limit]
+    return keep + [c for n, c in cands if n == 0 and c not in keep][:120]
+
+
+def numbers(question):
+    return sorted({float(x.replace(",", "")) for x in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])", question)
+                   if x.replace(",", "").replace(".", "", 1).isdigit()})
+
+
+def _parse_pred(p):
+    m = re.match(r"(T\d+)\.(.+?) == (['\"])(.*)\3$", p)
+    return (m.group(1), m.group(2), m.group(4)) if m else None
+
+
+def _mask(t, preds, num_preds):
+    m = pd.Series(True, index=t.df.index)
+    desc = []
+    for p in preds:
+        pp = _parse_pred(p)
+        if not pp or pp[0] != t.tid or pp[1] not in t.df.columns:
+            continue
+        m &= t.df[pp[1]].astype(str).str.strip() == pp[2]
+        desc.append(f"{pp[1]} = {pp[2]!r}")
+    for npd in num_preds:
+        c, cmp, v = npd.get("field"), npd.get("cmp"), npd.get("value")
+        if c not in t.df.columns or cmp not in (">=", ">", "<=", "<", "=="):
+            continue
+        x = pd.to_numeric(t.df[c], errors="coerce")
+        m &= {">=": x >= v, ">": x > v, "<=": x <= v, "<": x < v, "==": x == v}[cmp]
+        desc.append(f"{c} {cmp} {v:g}")
+    return m, desc
+
+
+def execute(op, tables):
+    """One operation -> {"what", "value", "rows", "provenance"} or {"error"}; never raises."""
+    by = {t.tid: t for t in tables}
+    t = by.get(op.get("table"))
+    fld = op.get("field")
+    if t is not None and fld not in (None, "none") and fld not in t.df.columns:   # the field names the table
+        t = next((x for x in tables if fld in x.df.columns), t)
+    if t is None:
+        return {"error": "no such table"}
+    kind = op.get("op")
+    m, desc = _mask(t, op.get("where", []), op.get("numeric_where", []))
+    rows = t.df[m]
+    cond = " and ".join(desc) or "all rows"
+    prov = f"{t.locator}, rows where {cond}"
+    need_field = kind not in ("count", "share", "lookup")
+    if need_field and fld not in t.df.columns:
+        return {"error": f"{kind} needs a field of {t.tid}", "also": context_stats(t, rows, fld), "provenance": prov, "sid": t.sid,
+                "what": f"rows of {t.tid} where {cond}"}
+    col = rows[fld] if need_field else None
+    try:
+        if kind == "count":
+            val = int(len(rows))
+        elif kind == "share":
+            val = {"matching_rows": int(len(rows)), "table_rows": int(len(t.df)), "percent": 100.0 * len(rows) / max(len(t.df), 1)}
+        elif kind == "count_distinct":
+            val = int(col[~_blank(col)].astype(str).str.strip().nunique())
+        elif kind == "most_common":
+            vc = col[~_blank(col)].astype(str).str.strip().value_counts()
+            val = {"top": [{"value": k, "count": int(n), "percent_of_rows": 100.0 * n / max(len(rows), 1)} for k, n in vc.head(5).items()],
+                   "rows": int(len(rows)), "distinct": int(len(vc))}
+        elif kind in ("sum", "mean", "min", "max"):
+            x = pd.to_numeric(col, errors="coerce").dropna()
+            if x.empty:
+                return {"error": f"{fld} has no numeric values in those rows"}
+            val = {"value": float(getattr(x, kind)()), "n_numeric": int(len(x)), "rows": int(len(rows))}
+        elif kind == "list_values":
+            u = col[~_blank(col)].astype(str).str.strip().unique()
+            val = {"values": sorted(u.tolist())[:25], "distinct": int(len(u))}
+        elif kind == "lookup":
+            val = {"rows": rows.head(5).replace({np.nan: None}).to_dict("records"), "matching_rows": int(len(rows))}
+        elif kind == "count_blank":
+            val = {"blank_or_null": int(_blank(col).sum()), "null": int(col.isna().sum()), "rows": int(len(rows))}
+        elif kind == "count_duplicates":
+            s = col[~_blank(col)].astype(str).str.strip()
+            vc = s.value_counts(); d = vc[vc > 1]
+            val = {"duplicated_values": int(len(d)), "rows_in_duplicates": int(d.sum()), "examples": {k: int(v) for k, v in d.head(5).items()}}
+        elif kind == "only_in_first":
+            t2 = by.get(op.get("table2"))
+            f2 = op.get("field2") if op.get("field2") not in (None, "none") else fld
+            if t2 is None or f2 not in t2.df.columns:
+                return {"error": "only_in_first needs table2 with that field"}
+            a = set(col[~_blank(col)].astype(str).str.strip()); b = set(t2.df[f2][~_blank(t2.df[f2])].astype(str).str.strip())
+            val = {"only_in_first": len(a - b), "only_in_second": len(b - a), "in_both": len(a & b),
+                   "examples_first": sorted(a - b)[:5], "examples_second": sorted(b - a)[:5]}
+            prov += f"; compared with {t2.locator}, field {f2}"
+        elif kind == "change":
+            f2 = op.get("field2") if op.get("field2") not in (None, "none") else None
+            if f2 is not None and f2 in t.df.columns and len(rows):
+                a_i = b_i = rows.index[0]; fa, fb = fld, f2
+            else:
+                m2, d2 = _mask(t, op.get("where2", []), [])
+                rows2 = t.df[m2]
+                if not len(rows) or not len(rows2) or not op.get("where2"):
+                    return {"error": "change needs field2, or where and where2 rows", "also": context_stats(t, rows, fld),
+                            "provenance": prov, "sid": t.sid, "what": f"rows of {t.tid} where {cond}"}
+                a_i, b_i, fa, fb = rows.index[0], rows2.index[0], fld, fld
+                prov += f" -> rows where {' and '.join(d2)}"
+            def num(df, i, c):
+                return pd.to_numeric(pd.Series([df.loc[i, c]]).astype(str).str.replace(",", "").str.strip(), errors="coerce").iloc[0]
+            val = {}
+            for kind_v, df in (("stored", t.df), ("displayed", t.shown)):
+                if df is None:
+                    continue
+                x, y = num(df, a_i, fa), num(df, b_i, fb)
+                if pd.notna(x) and pd.notna(y):
+                    val[kind_v] = {"from": float(x), "to": float(y), "difference": float(y - x),
+                                   "percent_change": float(100 * (y - x) / x) if x else None, "ratio": float(y / x) if x else None}
+            if not val:
+                return {"error": "the two cells are not numbers"}
+            if t.addr is not None:
+                val["cells"] = [t.addr.loc[a_i, fa], t.addr.loc[b_i, fb]]
+                prov = f"{tools.name(t.sid)}, {val['cells'][0]} -> {val['cells'][1]}"
+        elif kind == "date_diff_days":
+            f2 = op.get("field2")
+            if f2 not in t.df.columns:                # the matched rows still carry every date pair (context_stats)
+                return {"error": "date_diff_days needs field2", "also": context_stats(t, rows, fld), "provenance": prov,
+                        "sid": t.sid, "what": f"rows of {t.tid} where {cond}"}
+            a = pd.to_datetime(rows[fld], errors="coerce", dayfirst=True); b = pd.to_datetime(rows[f2], errors="coerce", dayfirst=True)
+            d = (b - a).dt.days.dropna()
+            val = {"days": [int(x) for x in d.head(5)], "from": [str(x.date()) for x in a.dropna().head(5)],
+                   "to": [str(x.date()) for x in b.dropna().head(5)], "rows": int(len(rows))}
+        else:
+            return {"error": f"unknown op {kind}"}
+    except Exception as e:
+        return {"error": f"{type(e).__name__}: {str(e)[:120]}", "also": context_stats(t, rows, fld), "provenance": prov,
+                "sid": t.sid, "what": f"rows of {t.tid} where {cond}"}
+    what = f"{kind} of {fld} in {t.tid}" if need_field else f"{kind} in {t.tid}"
+    return {"what": what + f" where {cond}", "value": val, "also": context_stats(t, rows, fld), "rows": int(len(rows)),
+            "provenance": prov, "sid": t.sid, "field": fld if need_field else None}
+
+
+def _dates(s):
+    if s.dtype.kind in "biufc":
+        return None
+    d = pd.to_datetime(s, errors="coerce", dayfirst=True)
+    return d if d.notna().sum() >= max(1, 0.6 * s.notna().sum()) else None
+
+
+def context_stats(t, rows, fld):
+    """Everything about these rows and this field that a question could want, so a near-miss op still carries the
+    answer: counts (records, blank, non-blank, distinct), numeric summary, areas in m2/ha/km2, and for up to five rows
+    the rows themselves with the day difference between every pair of date fields."""
+    out = {"records": int(len(rows)), "table_records": int(len(t.df)), "percent_of_table": 100.0 * len(rows) / max(len(t.df), 1)}
+    if fld in t.df.columns:
+        col = rows[fld]; b = _blank(col)
+        vals = col[~b].astype(str).str.strip()
+        out.update(blank_or_null=int(b.sum()), non_blank=int((~b).sum()), distinct=int(vals.nunique()),
+                   top_values={k: int(n) for k, n in vals.value_counts().head(3).items()})
+        x = pd.to_numeric(col, errors="coerce").dropna()
+        if len(x):
+            out.update(sum=float(x.sum()), mean=float(x.mean()), min=float(x.min()), max=float(x.max()), n_numeric=int(len(x)))
+            if fld == "_area_m2":
+                out.update(sum_ha=float(x.sum()) / 1e4, sum_km2=float(x.sum()) / 1e6, mean_ha=float(x.mean()) / 1e4)
+    if 0 < len(rows) <= 5:
+        out["rows"] = rows.replace({np.nan: None}).to_dict("records")
+        dcols = [(c, _dates(rows[c])) for c in rows.columns]
+        dcols = [(c, d) for c, d in dcols if d is not None]
+        diffs = {}
+        for i, (c1, d1) in enumerate(dcols):
+            for c2, d2 in dcols[i + 1:]:
+                dd = (d2 - d1).dt.days.dropna()
+                if len(dd):
+                    diffs[f"{c1} -> {c2}"] = [int(v) for v in dd]
+        if diffs:
+            out["days_between_dates"] = diffs
+    return out
+
+
+def describe(tables, max_cols=40):
+    lines = []
+    for t in tables:
+        cols = []
+        for c in list(t.df.columns)[:max_cols]:
+            ex = t.df[c].dropna().astype(str).str.strip()
+            ex = [e[:24] for e in ex[ex != ""].unique()[:3]]
+            cols.append(f"{c} (e.g. {', '.join(ex)})" if ex else f"{c} (always blank)")
+        if t.shown is not None:                  # a sheet block: its title, rows and columns are what the model needs
+            labs = [f"{x} ({t.notes[x]})" if x in t.notes else x for x in t.df["row_label"].astype(str)][:40]
+            lines.append(f"{t.tid} = {t.locator} [{t.title[:120]}]: rows {labs}; "
+                         f"columns {[c for c in t.df.columns if c != 'row_label'][:40]}")
+            continue
+        lines.append(f"{t.tid} = {t.locator}: {len(t.df)} rows; fields: " + "; ".join(cols))
+    return "\n".join(lines)
+
+
+SYS = """You plan record operations that answer a question about municipal data. You do not compute anything: Python
+runs the operations you choose on the tables listed. Choose 1-4 operations; each picks a table, an op and, where needed,
+a field and predicates. Use only predicates from the PREDICATES list (they are the values that really occur in the
+data), and numeric conditions only on numbers that appear in the question. Follow the guide's definitions (which
+values a rule selects, records vs distinct keys). If the question has no record part (only a yes/no about meaning,
+rights or method), return an empty list.
+OPERATIONS:
+""" + OP_DOC
+
+
+def plan_schema(tables, preds, nums):
+    tids = [t.tid for t in tables]
+    fields = sorted({str(c) for t in tables for c in t.df.columns}) + ["none"]
+    numeric = sorted({str(c) for t in tables for c in t.numeric}) or ["none"]
+    op = {"type": "object", "properties": {
+        "op": {"type": "string", "enum": OPS},
+        "table": {"type": "string", "enum": tids},
+        "field": {"type": "string", "enum": fields},
+        "where": {"type": "array", "items": {"type": "string", "enum": preds or ["none"]}, "maxItems": 4},
+        "numeric_where": {"type": "array", "maxItems": 2, "items": {"type": "object", "properties": {
+            "field": {"type": "string", "enum": numeric}, "cmp": {"type": "string", "enum": [">=", ">", "<=", "<", "=="]},
+            "value": {"type": "number", "enum": nums or [0]}}, "required": ["field", "cmp", "value"]}},
+        "where2": {"type": "array", "items": {"type": "string", "enum": preds or ["none"]}, "maxItems": 3},
+        "table2": {"type": "string", "enum": tids + ["none"]},
+        "field2": {"type": "string", "enum": fields}},
+        "required": ["op", "table", "field", "where"]}
+    return {"type": "object", "properties": {"ops": {"type": "array", "items": op, "maxItems": 4}}, "required": ["ops"]}
+
+
+KEY_CHECK = re.compile(r"only in|present in (only )?one|missing from|absent from|\bjoin|in both|match(es)? (between|across)", re.I)
+
+
+def retarget(op, tables):
+    """The same operation on every other table that has its field and its predicate values: several files often share
+    a field (reference, tree-preservation-order), and a plan's table choice is the weakest slot."""
+    out = []
+    for t in tables:
+        if t.tid == op.get("table") or (op.get("field") not in (None, "none") and op.get("field") not in t.df.columns):
+            continue
+        where = []
+        for p in op.get("where", []):
+            pp = _parse_pred(p)
+            if pp and pp[1] in t.df.columns and (t.df[pp[1]].astype(str).str.strip() == pp[2]).any():
+                where.append(f"{t.tid}.{pp[1]} == {pp[2]!r}")
+        if len(where) == len(op.get("where", [])):
+            out.append(dict(op, table=t.tid, where=where))
+    return out
+
+
+def plan_and_run(row, sids, chat, budget, passages=(), log=print):
+    """-> (facts dict, evidence lines, ops) ; facts is empty when there is no table or no usable operation."""
+    tables = case_tables(retrieve.named_files(row["Question"], row["Context"], sids),
+                         retrieve.metric_crs(row["Question"] + " " + row["Context"]), row["Question"] + " " + row["Context"])
+    if not tables:
+        return {}, [], []
+    preds = candidate_predicates(tables, row["Question"])
+    nums = numbers(row["Question"])
+    guide = "\n".join(f"- {p.text[:400]}" for p in list(passages)[:8])
+    user = (f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nGUIDE:\n{guide or '(none)'}\n"
+            f"TABLES:\n{describe(tables)}\nPREDICATES:\n" + ("\n".join(preds) or "(none)")
+            + f"\nNUMBERS IN THE QUESTION: {nums or 'none'}")
+    try:
+        plan = json.loads(chat([{"role": "system", "content": SYS}, {"role": "user", "content": user[:14000]}], budget, 600,
+                               think=False, fmt=plan_schema(tables, preds, nums)))
+    except Exception as e:
+        log(f"  ops: plan failed {type(e).__name__}: {str(e)[:120]}")
+        return {}, [], []
+    ops = [o for o in plan.get("ops", [])][:4]
+    for o in ops:
+        o["where"] = [p for p in o.get("where", []) if p != "none"]
+        o["where2"] = [p for p in o.get("where2", []) if p != "none"]
+    if len(tables) >= 2 and KEY_CHECK.search(row["Question"]):     # a join check needs both directions; add it
+        key = next((o.get("field") for o in ops if o.get("field") not in (None, "none")), None)
+        two = [t for t in tables if key in t.df.columns][:2]
+        if len(two) == 2 and not any(o.get("op") == "only_in_first" for o in ops):
+            ops.append({"op": "only_in_first", "table": two[0].tid, "field": key, "where": [], "table2": two[1].tid, "field2": key})
+    facts, evidence = {}, []
+    by = {t.tid: t for t in tables}
+    for i, o in enumerate(ops):
+        r = execute(o, tables)
+        log(f"  op {i + 1}: {json.dumps(o)[:200]} -> {json.dumps(r.get('value', r.get('error')), default=str)[:200]}")
+        if "also" not in r:
+            continue
+        res = {"file": r["provenance"].split(", rows where")[0], "what": r["what"], "also": r["also"]}
+        if "error" not in r:
+            res["value"] = r["value"]
+        others = {}
+        for o2 in retarget(o, tables):
+            r2 = execute(o2, tables)
+            if "error" not in r2:
+                others[by[o2["table"]].locator] = r2["value"]
+        if others:
+            res["same operation on other files"] = others
+        facts[f"result_{i + 1}"] = res
+        evidence.append(f"{r['sid']} | {r['provenance']} | {r['what']}: {json.dumps(r.get('value', r['also']), default=str)[:160]}")
+    derived = {**auto_changes(tables, row["Question"]), **derive_changes(ops, tables)}
+    if derived:
+        facts["changes_between_the_cells_read"] = derived
+    return facts, evidence, ops
+
+
+def fact_lines(facts):
+    """The computed facts as plain sentences with the numbers already formatted, so the answer model copies a
+    sentence instead of reading JSON keys (it reported the 'from' value as the rise)."""
+    lines, seen = [], set()
+    def num(x):
+        return f"{x:,.4f}".rstrip("0").rstrip(".") if isinstance(x, float) else f"{x:,}" if isinstance(x, int) else str(x)
+    order = sorted(facts, key=lambda k: k != "changes_between_the_cells_read")   # Python's changes first: the
+    for k in order:                                                              # prompt is cut at a few kB
+        v = facts[k]
+        if k == "changes_between_the_cells_read":
+            for lab, c in v.items():
+                st, ds = c.get("stored", {}), c.get("displayed", {})
+                key = (lab.split(" | ")[-1], st.get("from"), st.get("to"))
+                if st and key not in seen:                # one block per total: a city's two breakdowns share it
+                    seen.add(key)
+                    lines.append(f"{lab}: from {num(st['from'])} to {num(st['to'])}, a change of {st['difference']:+,.4f}"
+                                 + (f" ({st['percent_change']:+.4f}%)" if st.get("percent_change") is not None else "")
+                                 + (f"; with displayed values {num(ds['from'])} -> {num(ds['to'])}, {ds['difference']:+,.4f}"
+                                    + (f" ({ds['percent_change']:+.4f}%)" if ds.get("percent_change") is not None else "") if ds else "")
+                                 + (f"; the later value is {100 * st['ratio']:.4f}% of the earlier" if st.get("ratio") else "")
+                                 + (f" ({100 * ds['ratio']:.4f}% with displayed values)" if ds and ds.get("ratio") else "")
+                                 + f" [cells {', '.join(c.get('cells', []))}]")
+            continue
+        if not isinstance(v, dict):
+            lines.append(f"{k}: {v}"); continue
+        head = f"{v.get('what', k)} (file {v.get('file', '')})"
+        if "value" in v:
+            lines.append(f"{head}: {json.dumps(v['value'], default=str)[:400]}")
+        a = v.get("also", {})
+        keep = {x: a[x] for x in ("records", "table_records", "percent_of_table", "non_blank", "blank_or_null", "distinct",
+                                  "top_values", "sum", "mean", "min", "max", "sum_ha", "mean_ha", "days_between_dates") if x in a}
+        if keep:
+            lines.append(f"  same rows: {json.dumps(keep, default=str)[:400]}")
+        for f2, val in (v.get("same operation on other files") or {}).items():
+            lines.append(f"  same operation on {f2}: {json.dumps(val, default=str)[:300]}")
+    return lines
+
+
+def auto_changes(tables, question):
+    """Changes Python computes without any plan: the question's years matched to year columns (across) or year rows
+    (down) of every sheet block, for the block's total rows and the rows / columns the question's words name."""
+    years = sorted(set(re.findall(r"\b(?:19|20)\d{2}\b", question)))
+    if len(years) < 2:
+        return {}
+    words = {w for w in re.findall(r"[a-zà-ÿ]{4,}", question.lower())}
+    hit = lambda x: any(w in str(x).lower() for w in words)
+    out = {}
+    for t in tables:
+        if t.shown is None:
+            continue
+        cols = [c for c in t.df.columns if c != "row_label"]
+        ycols = [c for y in years for c in cols if str(c).strip() == y]
+        if len(ycols) >= 2:
+            rows = [i for i in t.df.index if str(t.df.loc[i, "row_label"]) in t.notes or hit(t.df.loc[i, "row_label"])]
+            for i in rows[:6]:
+                lab = str(t.df.loc[i, "row_label"])
+                r = execute({"op": "change", "table": t.tid, "field": ycols[0], "field2": ycols[-1],
+                             "where": [f"{t.tid}.row_label == {lab!r}"]}, tables)
+                if "error" not in r:
+                    out[f"{t.locator} | {lab}{' (a total)' if lab in t.notes else ''}: {ycols[0]} -> {ycols[-1]}"] = r["value"]
+        yrows = [i for y in years for i in t.df.index if str(t.df.loc[i, "row_label"]).strip() == y]
+        if len(yrows) >= 2:
+            a, b = str(t.df.loc[yrows[0], "row_label"]), str(t.df.loc[yrows[-1], "row_label"])
+            for c in [c for c in cols if hit(c)][:6]:
+                r = execute({"op": "change", "table": t.tid, "field": c, "where": [f"{t.tid}.row_label == {a!r}"],
+                             "where2": [f"{t.tid}.row_label == {b!r}"]}, tables)
+                if "error" not in r:
+                    out[f"{t.locator} | {c}: {a} -> {b}"] = r["value"]
+    return out
+
+
+def derive_changes(ops, tables):
+    """The plan read one row in two columns (2023, 2024) or one column in two rows (2019, 2025): Python adds the
+    difference and percent change, on stored and displayed values, so the model never subtracts."""
+    by = {t.tid: t for t in tables}
+    cells = []
+    for o in ops:
+        t = by.get(o.get("table"))
+        if t is None or t.shown is None or o.get("field") not in t.df.columns:
+            continue
+        rows = t.df[_mask(t, o.get("where", []), [])[0]]
+        if len(rows) == 1:
+            cells.append((t.tid, rows.index[0], o["field"]))
+    out = {}
+    pairs = []
+    for i, a in enumerate(cells):
+        for b in cells[i + 1:]:
+            if a[0] != b[0] or (a[1] != b[1] and a[2] != b[2]) or a == b:
+                continue
+            pairs.append((a, b))
+            la, lb = str(by[a[0]].df.loc[a[1], "row_label"]), str(by[a[0]].df.loc[b[1], "row_label"])
+            for t2 in tables:                    # the same rows and columns in every other block (other cities)
+                if t2.tid == a[0] or t2.shown is None or a[2] not in t2.df.columns or b[2] not in t2.df.columns:
+                    continue
+                ia, ib = t2.df.index[t2.df["row_label"].astype(str) == la], t2.df.index[t2.df["row_label"].astype(str) == lb]
+                if len(ia) == 1 and len(ib) == 1:
+                    pairs.append(((t2.tid, ia[0], a[2]), (t2.tid, ib[0], b[2])))
+    for a, b in pairs:
+            t = by[a[0]]
+            r = execute({"op": "change", "table": a[0], "field": a[2], "field2": b[2] if a[1] == b[1] else "none",
+                         "where": [f"{a[0]}.row_label == {str(t.df.loc[a[1], 'row_label'])!r}"],
+                         "where2": [] if a[1] == b[1] else [f"{a[0]}.row_label == {str(t.df.loc[b[1], 'row_label'])!r}"]}, tables)
+            if "error" not in r:
+                lab = (f"{t.df.loc[a[1], 'row_label']}: {a[2]} -> {b[2]}" if a[1] == b[1]
+                       else f"{a[2]}: {t.df.loc[a[1], 'row_label']} -> {t.df.loc[b[1], 'row_label']}")
+                out[f"{t.locator} | {lab}"] = r["value"]
+    return out
