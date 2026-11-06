@@ -151,8 +151,20 @@ def extract_code(text):
     return m[-1] if m else text
 
 
+DECIMALS = {}
+WORD_N = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+
+
+def context_decimals(text):
+    """'to two decimal places' -> 2; facts are printed at the reporting precision the Context asks for."""
+    m = re.search(r"\bto (zero|one|two|three|four|five|\d) decimal", text, re.I)
+    return None if not m else (int(m.group(1)) if m.group(1).isdigit() else WORD_N[m.group(1).lower()])
+
+
 def answer(row, m, log=print):
     budget = Budget()
+    d = context_decimals(row["Question"] + " " + row["Context"])
+    DECIMALS.clear(); DECIMALS.update({"n": d} if d is not None else {})
     sids = json.loads(row["Source_IDs"])
     _, refs = retrieve.refs_for(row["Question"], row["Context"], sids)
     listing, left = [], REF_BUDGET
@@ -186,14 +198,14 @@ def answer(row, m, log=print):
         facts, used = {}, []
     by = {r.rid: r for r in refs}
     evidence = list(op_evidence) + [f"{by[u].sid} | {by[u].locator} | {by[u].text.split(' = ')[0][:120]}" for u in used]
-    check = guide_check(row, sids, facts, budget, log)
+    yes_no = bool(YES_NO.search(row["Question"]))
+    check = guide_check(row, sids, facts, budget, log, yes_no)
     if check.get("passage_obj") is not None:
         p = check["passage_obj"]
         evidence.append(f"{p.sid} | {p.locator} | {p.text[:120]}")
     guide_txt = (f"verdict {check.get('verdict')}; reason: {check.get('reason', '')}"
                  + (f"; passage: {check['passage_obj'].text[:600]}" if check.get("passage_obj") is not None else ""))
-    VERDICT = {"yes": "Yes.", "no": "No.", "partly": "Partly.", "cannot_determine": "The supplied data cannot settle this."}
-    yes_no = bool(YES_NO.search(row["Question"]))
+    VERDICT = {"yes": "Yes.", "no": "No.", "cannot_determine": "The supplied data cannot settle this."}
     lead = VERDICT.get(check.get("verdict"), "") if yes_no else ""
     if not facts:                                   # nothing computed: the guide check is the answer, written by Python
         text_ = " ".join(x for x in (lead, str(check.get("reason", "")).strip()) if x)
@@ -206,18 +218,37 @@ def answer(row, m, log=print):
                      budget, 400, think=False).strip()
     else:
         text_ = "; ".join(f"{k}: {v}" for k, v in facts.items()) or check.get("reason", "")
+    if lead and facts:                              # the 1.7B model ignored LEAD WITH on 2 of 3 Train yes/no rows:
+        text_ = re.sub(r"^\s*(yes|no|partly|the supplied data cannot settle this)\b[.,:;]?\s*", "", text_, flags=re.I)
+        text_ = f"{lead} {text_}"                   # Python writes the verdict word, the model the rest
+    evidence = order_evidence(evidence, text_)
     check.pop("passage_obj", None)
     return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=len(refs), code_failed=failed,
                 guide=check, calls=budget.calls, tokens=budget.tokens)
 
 
-YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b[^?]*\?", re.I)
+YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b(?!\s+(you|we)\s+(please\s+)?(compare|give|tell|list|show|provide|calculate|report|explain|check|summari[sz]e|confirm|estimate|work)\b)[^?]*\?", re.I)
+# "Could you compare ...?" is a request, not a yes/no question (2e0fb2b9 got a "No." lead from it)
+
+
+def _nums(text):
+    return [x.replace(",", "") for x in re.findall(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?", text)]
+
+
+def order_evidence(evidence, answer):
+    """The evidence line that reaches Zindi is the first one: put first the line holding most of the answer's numbers
+    (each compared at the answer's own decimals); ties keep the operation order."""
+    want = [(float(x), len(x.split(".")[1]) if "." in x else 0) for x in _nums(answer)]
+    def hits(line):
+        have = [float(x) for x in _nums(line.split(" | ", 1)[-1])]
+        return sum(any(round(h, d) == round(v, d) or round(100 * h, d) == round(v, d) for h in have) for v, d in want)
+    return sorted(evidence, key=lambda e: -hits(e)) if want else evidence
 
 
 def facts_text(facts):
     """Typed-operation facts as Python-written sentences; free-code facts as slimmed JSON."""
-    if any(k.startswith("result_") or k == "changes_between_the_cells_read" for k in facts):
-        return "\n".join(ops.fact_lines(facts))
+    if any(k.startswith("result_") or k in ("changes_between_the_cells_read", "quotients_of_the_values_read") for k in facts):
+        return "\n".join(ops.fact_lines(facts, DECIMALS.get("n", 4)))
     return json.dumps(slim(facts), default=str)
 
 
@@ -233,13 +264,13 @@ def slim(x, depth=0):
     return x
 
 
-def guide_check(row, sids, facts, budget, log=print):
+def guide_check(row, sids, facts, budget, log=print, yes_no=True):
     """One JSON call: verdict, the settling guide passage (an enum of the passage ids) and a one-sentence reason."""
     ps = guides.passages(row["Question"], row["Context"], sids)
     if not ps or not budget.ok():
-        return {"verdict": "numbers_only" if facts else "cannot_determine", "reason": "", "passage": "none", "n_passages": len(ps)}
+        return {"verdict": "numbers_only" if (facts or not yes_no) else "cannot_determine", "reason": "", "passage": "none", "n_passages": len(ps)}
     schema = {"type": "object", "properties": {
-        "verdict": {"type": "string", "enum": ["yes", "no", "partly", "cannot_determine", "numbers_only"]},
+        "verdict": {"type": "string", "enum": ["yes", "no", "cannot_determine"] if yes_no else ["numbers_only"]},
         "passage": {"type": "string", "enum": [p.pid for p in ps] + ["none"]},
         "reason": {"type": "string"}}, "required": ["verdict", "passage", "reason"]}
     user = (f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"

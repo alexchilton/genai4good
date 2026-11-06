@@ -459,6 +459,7 @@ def plan_schema(tables, preds, nums):
     return {"type": "object", "properties": {"ops": {"type": "array", "items": op, "maxItems": 4}}, "required": ["ops"]}
 
 
+RATIO = re.compile(r"\bper\b|\bratio\b|\baverage\b|\bdivid", re.I)
 KEY_CHECK = re.compile(r"only in|present in (only )?one|missing from|absent from|\bjoin|in both|match(es)? (between|across)", re.I)
 
 
@@ -530,15 +531,29 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     derived = {**auto_changes(tables, row["Question"]), **derive_changes(ops, tables)}
     if derived:
         facts["changes_between_the_cells_read"] = derived
+        loc = {t.locator: t for t in tables}
+        for lab, c in derived.items():           # Python's own changes cite the cells they read (they never did)
+            t = loc.get(lab.split(" | ")[0]); st = c.get("stored", {})
+            if t is not None and st:
+                evidence.append(f"{t.sid} | {t.locator}, cells {', '.join(map(str, c.get('cells', [])))} | {lab.split(' | ', 1)[-1]}: "
+                                f"{st.get('from')} -> {st.get('to')}, difference {st.get('difference')}, percent {st.get('percent_change')}")
+    if RATIO.search(row["Question"]):            # "per", "ratio", "average": Python divides the single values it read
+        single = [(k, v["value"]) for k, v in facts.items() if k.startswith("result_") and isinstance(v.get("value"), (int, float))
+                  and not isinstance(v.get("value"), bool)]
+        q = {f"{a[0]} / {b[0]}": a[1] / b[1] for i, a in enumerate(single) for b in single[i + 1:] if b[1]}
+        q.update({f"{b[0]} / {a[0]}": b[1] / a[1] for i, a in enumerate(single) for b in single[i + 1:] if a[1]})
+        if q:
+            facts["quotients_of_the_values_read"] = q
     return facts, evidence, ops
 
 
-def fact_lines(facts):
+def fact_lines(facts, dec=4):
     """The computed facts as plain sentences with the numbers already formatted, so the answer model copies a
     sentence instead of reading JSON keys (it reported the 'from' value as the rise)."""
-    lines, seen = [], set()
+    lines, seen, across = [], set(), []
     def num(x):
-        return f"{x:,.4f}".rstrip("0").rstrip(".") if isinstance(x, float) else f"{x:,}" if isinstance(x, int) else str(x)
+        return f"{x:,.{max(dec, 2)}f}".rstrip("0").rstrip(".") if isinstance(x, float) else f"{x:,}" if isinstance(x, int) else str(x)
+    P = lambda x: f"{x:+,.{dec}f}"                                # the Context's reporting precision
     order = sorted(facts, key=lambda k: k != "changes_between_the_cells_read")   # Python's changes first: the
     for k in order:                                                              # prompt is cut at a few kB
         v = facts[k]
@@ -548,13 +563,38 @@ def fact_lines(facts):
                 key = (lab.split(" | ")[-1], st.get("from"), st.get("to"))
                 if st and key not in seen:                # one block per total: a city's two breakdowns share it
                     seen.add(key)
-                    lines.append(f"{lab}: from {num(st['from'])} to {num(st['to'])}, a change of {st['difference']:+,.4f}"
-                                 + (f" ({st['percent_change']:+.4f}%)" if st.get("percent_change") is not None else "")
-                                 + (f"; with displayed values {num(ds['from'])} -> {num(ds['to'])}, {ds['difference']:+,.4f}"
-                                    + (f" ({ds['percent_change']:+.4f}%)" if ds.get("percent_change") is not None else "") if ds else "")
-                                 + (f"; the later value is {100 * st['ratio']:.4f}% of the earlier" if st.get("ratio") else "")
-                                 + (f" ({100 * ds['ratio']:.4f}% with displayed values)" if ds and ds.get("ratio") else "")
+                    lines.append(f"{lab}: from {num(st['from'])} to {num(st['to'])}, a change of {P(st['difference'])}"
+                                 + (f" ({P(st['percent_change'])}%)" if st.get("percent_change") is not None else "")
+                                 + (f"; with displayed values {num(ds['from'])} -> {num(ds['to'])}, {num(ds['difference']) if ds['difference'] < 0 else '+' + num(ds['difference'])}"
+                                    + (f" ({P(ds['percent_change'])}%)" if ds.get("percent_change") is not None else "") if ds else "")
+                                 + (f"; the later value is {100 * st['ratio']:.{dec}f}% of the earlier" if st.get("ratio") else "")
+                                 + (f" ({100 * ds['ratio']:.{dec}f}% with displayed values)" if ds and ds.get("ratio") else "")
                                  + f" [cells {', '.join(c.get('cells', []))}]")
+            groups = {}                           # the same change (row and years) in every block: Python names the winner
+            for lab, c in v.items():               # (the model named the wrong city on 4abd19dd)
+                if c.get("stored", {}).get("difference") is not None and " | " in lab:
+                    loc, what = lab.split(" | ", 1)
+                    m = re.search(r"block '([^']+)'", loc)
+                    groups.setdefault(what, {}).setdefault(m.group(1) if m else loc, c["stored"])
+            if any("(a total)" in w for w in groups):    # a total row exists: rank the totals, not every row the words hit
+                groups = {w: g for w, g in groups.items() if "(a total)" in w}
+            for what, g in groups.items():
+                if len(g) < 2:
+                    continue
+                tot = [k for k, x in g.items() if len(g) >= 3 and x.get("from") and
+                       abs(sum(y["from"] for k2, y in g.items() if k2 != k) - x["from"]) <= 0.02 * abs(x["from"])]   # Helsinki PKS is 0.7% off the three cities' sum
+                ch = [x for x in g.items() if x[0] not in tot]; pc = [x for x in ch if x[1].get("percent_change") is not None]
+                if len(ch) < 2:
+                    continue
+                big = max(ch, key=lambda x: x[1]["difference"])
+                across.append(f"Across {', '.join(k for k, _ in ch)}{f' ({tot[0]} is their sum, left out)' if tot else ''} for {what}: largest difference {big[0]} ({P(big[1]['difference'])})"
+                             + (f"; largest percent change {max(pc, key=lambda x: x[1]['percent_change'])[0]} "
+                                f"({P(max(pc, key=lambda x: x[1]['percent_change'])[1]['percent_change'])}%)"
+                                f"; smallest percent change {min(pc, key=lambda x: x[1]['percent_change'])[0]}" if len(pc) >= 2 else ""))
+            continue
+        if k == "quotients_of_the_values_read":
+            for lab, x in v.items():
+                lines.append(f"quotient {lab}: {num(float(x))}")
             continue
         if not isinstance(v, dict):
             lines.append(f"{k}: {v}"); continue
@@ -566,6 +606,7 @@ def fact_lines(facts):
             lines.append(f"  same rows: {json.dumps(keep, default=str)[:400]}")
         for f2, val in (v.get("same operation on other files") or {}).items():
             lines.append(f"  same operation on {f2}: {json.dumps(_drop_nulls(val), default=str)[:300]}")
+    lines = across + lines                        # Python's winners first: the model ignored them at the bottom (4abd19dd)
     return [x for i, x in enumerate(lines) if x not in lines[:i]]     # two ops often read the same rows
 
 
