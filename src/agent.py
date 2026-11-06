@@ -243,7 +243,7 @@ def guide_check(row, sids, facts, budget, log=print):
         "passage": {"type": "string", "enum": [p.pid for p in ps] + ["none"]},
         "reason": {"type": "string"}}, "required": ["verdict", "passage", "reason"]}
     user = (f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"
-            f"COMPUTED FACTS: {json.dumps(facts, default=str)[:1500] if facts else 'none'}\nGUIDE PASSAGES:\n"
+            f"COMPUTED FACTS: {facts_text(facts)[:1500] if facts else 'none'}\nGUIDE PASSAGES:\n"
             + "\n".join(f"{p.pid} [{p.locator}]: {p.text}" for p in ps))
     try:
         out = json.loads(chat([{"role": "system", "content": GUIDE_SYS}, {"role": "user", "content": user}], budget, 300,

@@ -181,7 +181,7 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8):
 
 
 def candidate_predicates(tables, question, limit=40):
-    """`T1.field == 'value'` for values that occur in a field and match the question text (whole value inside the
+    """-> (shown, allowed). `T1.field == 'value'` for values that occur in a field and match the question text (whole value inside the
     question, or a question token equal to the value), longest first; the model can only filter on these."""
     q = re.sub(r"[\w.-]+\.(csv|tsv|txt|geojson|gpkg|json|xlsx|ods|sqlite|db|pdf|md|zip|tif|laz|ifc)\b", " ", question.lower())
     toks = {w for w in re.findall(r"[\w/.-]+", q) if len(w) >= 2}   # file names removed: tpo-groups.csv is not value 'group' 
@@ -202,9 +202,9 @@ def candidate_predicates(tables, question, limit=40):
             for v in t.df["row_label"].astype(str).unique()[:40]:
                 if v.strip():
                     cands.append((0, f"{t.tid}.row_label == {v.strip()!r}"))
-    cands = sorted(set(cands), key=lambda x: -x[0])
+    cands = sorted(set(cands), key=lambda x: (-x[0], x[1]))     # ties by text: a set's order changes per process
     keep = [c for n, c in cands if n > 0][:limit]
-    return keep + [c for n, c in cands if n == 0 and c not in keep][:120]
+    return keep, keep + [c for n, c in cands if n == 0 and c not in keep][:120]
 
 
 def numbers(question):
@@ -374,19 +374,58 @@ def context_stats(t, rows, fld):
     return out
 
 
+def _labels(labs):
+    """Row labels once each, in order; runs of consecutive years as 2005-2025."""
+    out, seen = [], set()
+    for x in labs:
+        if x not in seen:
+            seen.add(x); out.append(x)
+    res, i = [], 0
+    while i < len(out):
+        j = i
+        while j + 1 < len(out) and out[j].isdigit() and out[j + 1].isdigit() and int(out[j + 1]) == int(out[j]) + 1:
+            j += 1
+        res.append(f"{out[i]}-{out[j]}" if j - i >= 2 else ", ".join(out[i:j + 1]))
+        i = j + 1
+    return ", ".join(res)
+
+
+def _examples(s):
+    ex = s.dropna().astype(str).str.strip()
+    ex = ex[ex != ""].unique()[:3]
+    if not len(ex):
+        return " (always blank)"
+    geo = [re.match(r"\s*(multi)?(point|polygon|linestring)\b", e, re.I) for e in ex]
+    if all(geo):                                 # coordinates tell the planner nothing; the geometry type does
+        return f" ({geo[0].group(0).strip().title()} geometry)"
+    if all(re.match(r"https?://", e) for e in ex):
+        return " (URLs)"
+    return f" (e.g. {', '.join(e[:24] for e in ex)})"
+
+
 def describe(tables, max_cols=40):
-    lines = []
+    """One line per table. A table whose columns (and row labels) repeat an earlier one is named, not re-described:
+    the km and mile versions of a sheet, or a CSV and the GeoPackage layer of the same records."""
+    lines, sig_of = [], {}
+    segs = [[x.strip() for x in t.title.split(" / ")] for t in tables if t.shown is not None]
+    common = set.intersection(*map(set, segs)) if len(segs) >= 2 else set()   # the publisher line every sheet repeats
+    def title(t):
+        return " / ".join(x for x in (y.strip() for y in t.title.split(" / ")) if x not in common)[:120]
     for t in tables:
-        cols = []
-        for c in list(t.df.columns)[:max_cols]:
-            ex = t.df[c].dropna().astype(str).str.strip()
-            ex = [e[:24] for e in ex[ex != ""].unique()[:3]]
-            cols.append(f"{c} (e.g. {', '.join(ex)})" if ex else f"{c} (always blank)")
+        labs = list(t.df["row_label"].astype(str)) if t.shown is not None else []
+        sig = (tuple(map(str, t.df.columns)), tuple(dict.fromkeys(labs)))
+        if sig in sig_of:
+            lines.append(f"{t.tid} = {t.locator}" + (f" [{title(t)}]" if t.title else f": {len(t.df)} rows")
+                         + f"; same fields as {sig_of[sig]}")
+            continue
+        sig_of[sig] = t.tid
         if t.shown is not None:                  # a sheet block: its title, rows and columns are what the model needs
-            labs = [f"{x} ({t.notes[x]})" if x in t.notes else x for x in t.df["row_label"].astype(str)][:40]
-            lines.append(f"{t.tid} = {t.locator} [{t.title[:120]}]: rows {labs}; "
+            rep = " (each row label occurs more than once: one row per group)" if len(set(labs)) < len(labs) else ""
+            labs = [f"{x} ({t.notes[x]})" if x in t.notes else x for x in dict.fromkeys(labs)][:40]
+            lines.append(f"{t.tid} = {t.locator} [{title(t)}]: rows {_labels(labs)}{rep}; "
                          f"columns {[c for c in t.df.columns if c != 'row_label'][:40]}")
             continue
+        cols = [f"{c}{_examples(t.df[c])}" for c in list(t.df.columns)[:max_cols]]
         lines.append(f"{t.tid} = {t.locator}: {len(t.df)} rows; fields: " + "; ".join(cols))
     return "\n".join(lines)
 
@@ -446,11 +485,13 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
                          retrieve.metric_crs(row["Question"] + " " + row["Context"]), row["Question"] + " " + row["Context"])
     if not tables:
         return {}, [], []
-    preds = candidate_predicates(tables, row["Question"])
+    shown, preds = candidate_predicates(tables, row["Question"])
     nums = numbers(row["Question"])
     guide = "\n".join(f"- {p.text[:400]}" for p in list(passages)[:8])
     user = (f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nGUIDE:\n{guide or '(none)'}\n"
-            f"TABLES:\n{describe(tables)}\nPREDICATES:\n" + ("\n".join(preds) or "(none)")
+            f"TABLES:\n{describe(tables)}\nPREDICATES:\n" + ("\n".join(shown) or "(none)")
+            + ("\nA sheet's row is also selected as Tn.row_label == '<row label>', for any row label listed in TABLES."
+               if len(preds) > len(shown) else "")
             + f"\nNUMBERS IN THE QUESTION: {nums or 'none'}")
     try:
         plan = json.loads(chat([{"role": "system", "content": SYS}, {"role": "user", "content": user[:14000]}], budget, 600,
@@ -519,15 +560,37 @@ def fact_lines(facts):
             lines.append(f"{k}: {v}"); continue
         head = f"{v.get('what', k)} (file {v.get('file', '')})"
         if "value" in v:
-            lines.append(f"{head}: {json.dumps(v['value'], default=str)[:400]}")
-        a = v.get("also", {})
-        keep = {x: a[x] for x in ("records", "table_records", "percent_of_table", "non_blank", "blank_or_null", "distinct",
-                                  "top_values", "sum", "mean", "min", "max", "sum_ha", "mean_ha", "days_between_dates") if x in a}
+            lines.append(f"{head}: {json.dumps(_drop_nulls(v['value']), default=str)[:400]}")
+        keep = _same_rows(v.get("also", {}))
         if keep:
             lines.append(f"  same rows: {json.dumps(keep, default=str)[:400]}")
         for f2, val in (v.get("same operation on other files") or {}).items():
-            lines.append(f"  same operation on {f2}: {json.dumps(val, default=str)[:300]}")
-    return lines
+            lines.append(f"  same operation on {f2}: {json.dumps(_drop_nulls(val), default=str)[:300]}")
+    return [x for i, x in enumerate(lines) if x not in lines[:i]]     # two ops often read the same rows
+
+
+def _drop_nulls(x):
+    """Lookup rows without their empty fields: a null URL or end date is a dozen characters of nothing."""
+    if isinstance(x, dict):
+        return {k: _drop_nulls(v) for k, v in x.items() if v is not None and v != ""}
+    if isinstance(x, list):
+        return [_drop_nulls(v) for v in x]
+    return x
+
+
+def _same_rows(a):
+    """The context stats worth a sentence. For one record the counts and the one-value summary repeat the value
+    itself, so only the derived quantities stay (hectares, days between its dates); a date pair is given one way."""
+    keys = ["records", "table_records", "percent_of_table", "non_blank", "blank_or_null", "distinct", "top_values",
+            "sum", "mean", "min", "max", "sum_ha", "mean_ha", "days_between_dates"]
+    if a.get("records") == 1:
+        keys = ["table_records", "sum_ha", "days_between_dates"]
+    elif a.get("min") is not None and a.get("min") == a.get("max"):
+        keys = [x for x in keys if x not in ("mean", "min", "max")]
+    keep = {x: a[x] for x in keys if x in a}
+    if "days_between_dates" in keep:
+        keep["days_between_dates"] = {k: v for k, v in keep["days_between_dates"].items() if any(d >= 0 for d in v)}
+    return keep
 
 
 def auto_changes(tables, question):
