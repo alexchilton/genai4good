@@ -19,7 +19,8 @@ Team rule: 2-4 people. Code must be released under MIT/Apache at code review.
   Train is 8 questions: one flip is 0.125, so the Train column is a direction, not a measurement. Logs: `logs/ctx_ab/`, `logs/levers_ab/`.
 - Model: qwen3:1.7b (2.03B). Larger models lost on the same code (Dev named / no-file): qwen3.5:2b 0.958 / 0.875, Phi-4-mini (3.84B) 0.750 / 0.833,
   qwen2.5:3b (3.09B) 0.375-0.458 / 0.000 (also on the cut context). These are pre-determinism runs: treat a difference under 0.1 as noise.
-- Next: Fable's levers 4-8 (`docs/ideas/fable-levers-2026-11-06.md`): readers for JSON record lists and GTFS zips (about 140 of 600 questions open no table), workbook Notes sheets as passages.
+- Queued after v5 (`logs/chain_v6.sh`, log `logs/test_v6.out`): v6 = v5 plus the new readers (34f6650: JSON record lists and zips, both GTFS feeds, as tables), re-answering only the 106 Test questions that cite such a file (`scratch/seed_v6.py`). Not measurable offline: no Train or Dev question uses these formats.
+- Next: Fable's levers 5-8 (`docs/ideas/fable-levers-2026-11-06.md`): workbook Notes sheets and small JSON metadata as guide passages; rasters, point clouds and IFC by weight.
 
 ## Task
 Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 148; 155 cases) from 188 source files
