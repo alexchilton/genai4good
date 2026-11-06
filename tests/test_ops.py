@@ -51,17 +51,17 @@ def test_only_in_first_both_directions():
 
 def test_predicates_only_from_values_in_data():
     # A predicate on a value that does not occur would silently filter to zero rows and report 0.
-    p = ops.candidate_predicates(tables(), "How many Tilia trees have reference A1?")
+    _, p = ops.candidate_predicates(tables(), "How many Tilia trees have reference A1?")   # (shown, allowed): the enum
     assert "T1.genus == 'Tilia'" in p and "T1.ref == 'A1'" in p and not any("Quercus" in x for x in p)
 
 
 def test_file_name_is_not_a_value():
     # "tpo-groups.csv" matched the value 'group' and added a filter nobody asked for (dev10: 24 instead of 28).
-    p = ops.candidate_predicates(tables(), "How many records in tilia-list.csv have reference A1?")
+    _, p = ops.candidate_predicates(tables(), "How many records in tilia-list.csv have reference A1?")
     assert "T1.genus == 'Tilia'" not in p and "T1.ref == 'A1'" in p
 
 
 def test_value_must_match_a_whole_word():
     # "the groups CSV" must not filter on the value 'group' (a plural noun in the question is not a category).
     t = tables(); t[0].df.loc[0, "genus"] = "group"
-    assert not any("'group'" in x for x in ops.candidate_predicates(t, "How many references are in the groups CSV?"))
+    assert not any("'group'" in x for x in ops.candidate_predicates(t, "How many references are in the groups CSV?")[1])

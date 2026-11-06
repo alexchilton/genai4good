@@ -167,8 +167,9 @@ print(len(tables), "tables built from the files\\n")
 print(ops.describe(tables)[:3000])
 """),
 code("""
-preds = ops.candidate_predicates(tables, row.Question)
-print(len(preds), "predicates, first 20:"); print("\\n".join(preds[:20]))
+shown, preds = ops.candidate_predicates(tables, row.Question)
+print(len(shown), "predicates shown in the prompt (values the question's words match):"); print("\\n".join(shown[:20]))
+print(len(preds), "predicates the output format allows (also every sheet row label)")
 print("\\nnumbers in the question:", ops.numbers(row.Question))
 """),
 md("""
@@ -202,7 +203,10 @@ md("""
 ## 5. Python, step 3: run the plan, add the changes, write the facts
 
 Python runs each operation on the table it names. It adds the year-to-year changes itself (difference and percent change, on stored and on displayed values),
-because a small model subtracts badly. The result is written as plain sentences: this text is what the answer model reads.
+because a small model subtracts badly. When the same change exists in several blocks (one per city), Python names the winner first
+("Across Helsinki, Espoo, Vantaa ...: largest difference ..."), leaving out a block that is the sum of the others.
+For "per", "ratio" or "average" questions it adds the quotients of the single values it read.
+Numbers are printed at the decimals the Context asks for. The result is written as plain sentences: this text is what the answer model reads.
 """),
 code("""
 for op, r in REC["execute"]:
@@ -215,8 +219,10 @@ show("COMPUTED FACTS, as the answer model will read them", agent.facts_text(resu
 md("""
 ## 6. Model, call 2: the guide check
 
-A second call reads the computed facts next to the guide passages and returns a verdict (`yes`, `no`, `partly`, `cannot_determine`, `numbers_only`),
-the id of the passage that settles it, and one sentence. The passage id is an enum of the real ids, so the model cannot invent a source.
+A second call reads the computed facts next to the guide passages and returns a verdict, the id of the passage that settles it, and one sentence.
+If the question has a yes/no part, the verdict is one of `yes`, `no`, `cannot_determine`; otherwise it can only be `numbers_only`
+(the 1.7B model returned `partly` on 6 of 8 Train answers, including questions that only ask for numbers).
+"Could you compare ...?" is a request, not a yes/no question. The passage id is an enum of the real ids, so the model cannot invent a source.
 """),
 code("""
 c2 = REC["chat"][1]
@@ -228,7 +234,8 @@ md("""
 ## 7. Model, call 3: the answer
 
 The last call gets the question, the computed facts and the guide check, and writes 1-4 sentences. For a yes/no question Python decides the first word
-(`LEAD WITH: Yes.` / `No.`) from the guide check, so the model only fills in the numbers and the reason.
+from the guide check and writes it itself in front of the model's text (the model ignored a `LEAD WITH` instruction on 2 of 3 Train yes/no questions),
+so the model only fills in the numbers and the reason.
 """),
 code("""
 c3 = REC["chat"][-1]
@@ -241,6 +248,7 @@ md("""
 
 `make_submission.py` writes one block per question: the answer as one paragraph and **exactly one** evidence line
 (Zindi's scorer failed twice on files with several evidence lines per question).
+That line is the one holding most of the answer's numbers, so it names the cells the numbers came from.
 """),
 code("""
 ev = result["evidence"][0] if result["evidence"] else "(none)"
@@ -249,10 +257,13 @@ print("\\n--- official Train answer ---\\n" + row.Answer)
 """),
 md("""
 **Reading this run** (temperature 0, seed 0, so a rerun gives the same text):
-the totals are right (+1,964.06 GWh, +8.07%; Python computed both from the stored cells Z9 and AA9).
-The plan read the district-heating rows (`Kaukolämpö`) where the question needs housing (`Asuminen`), so the residential half is missing,
-and the answer prints 8.0681% instead of rounding to two decimals. Both are model-side errors: the right predicate was on the list.
-The evidence line cites the first operation, which is the wrong row; the right cells are in the facts.
+the totals are right (+1,964.06 GWh, +8.07% at the Context's two decimals; Python computed both from the stored cells Z9 and AA9),
+the lead word is right ("No.", written by Python from the guide check), and the evidence line names the reference's cells Z9 and AA9.
+The residential half is wrong: the plan read the heating-type rows of T1 (`Kaukolämpö`, district heating; `Öljylämmitys`, oil heating)
+where the question needs the housing row of T2 (`Asuminen`, listed in T2's rows in the prompt), so no residential change is in the facts,
+and the model then wrote "increased by the same 1,964.06 GWh", contradicting its own "No.".
+That is a model-side error in call 1: mapping "residential" to the Finnish row label is the language step the 1.7B model missed.
+The facts are 11,419 characters and the answer call reads the first 3,500, which is why Python's comparison and change sentences come first.
 """),
 code("""
 pd.DataFrame([dict(call=i + 1, purpose=p, think=c["think"], tokens=c["tokens"], prompt_chars=len(c["system"]) + len(c["user"]))
@@ -268,8 +279,9 @@ md("""
 | sums, counts, differences, percentages | Python | exact; the model never does arithmetic |
 | does the guide change the answer? | model (call 2) | reading a caveat is language work; the passage id is constrained |
 | the sentences | model (call 3) | from Python's fact sentences only |
-| the first word of a yes/no answer | Python | from the guide check, so the model cannot contradict it |
-| the submission file | Python | one evidence line per question |
+| the first word of a yes/no answer | Python | from the guide check, written in front of the model's text |
+| which city or row wins a comparison | Python | the model named the wrong city when it had to compare four changes itself |
+| the submission file | Python | one evidence line per question: the one holding the answer's numbers |
 
 When the plan finds nothing (no table, or no operation that runs), the fallback is older: the model writes a short Python block over numbered
 references `R1..Rn` (cells, rows, passages Python selected), Python runs it, and a traceback goes back to the model for up to 6 retries.
