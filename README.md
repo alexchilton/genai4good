@@ -6,7 +6,7 @@ Team rule: 2-4 people. Code must be released under MIT/Apache at code review.
 ## Now
 
 - Board: v1 **0.0997**, rank 9 of 13 ranked teams (Zindi API, 2026-11-06); #1 is 0.3598.
-- Running: v4, all 600 Test questions with the trimmed context (`logs/test_v4.out`, answers appended to `logs/test_v4.jsonl`), then `submissions/v4.md`.
+- Running: v5, all 600 Test questions with the trimmed context and Fable levers 1-3 (`logs/test_v5.out`, answers appended to `logs/test_v5.jsonl`), then `submissions/v5.md`. v4 (trimmed context only) stopped at 50/600.
   Train about 4.5/8 against 2/8 for the full context; deterministic Dev named 1.000, no-file 0.833 for both. v3 (full context) stopped at 136/600.
 - Model: qwen3:1.7b (2.03B). On the same code, larger models scored lower (dev named / dev no-file / Train): qwen3:1.7b 1.000 / 1.000 / about 3.5 of 8; Phi-4-mini (3.84B, over the 3B check) 0.750 / 0.833 / about 1.5 of 8; qwen3.5:2b 0.958 / 0.875; qwen2.5:3b (3.09B) 0.375 / 0.000, 0.625 / 0.083 with the empty-plan instruction softened. Logs: `logs/ab_*.out`, `logs/train_ab_*.jsonl`.
 - Next: cut the context each model call gets (8,000+ characters of tables and 44 row choices for a question that needs 2 rows x 2 columns), then re-run the A/B.
