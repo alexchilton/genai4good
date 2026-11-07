@@ -261,6 +261,16 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8, measure_qu
                 for (name,) in con.execute("select name from sqlite_master where type='table'"):
                     if not name.startswith(("sqlite_", "gpkg_", "rtree_")):
                         out.append(Table("", sid, f"table {name}", pd.read_sql(f'select * from "{name}"', con)))
+            elif f.endswith(".xml"):                     # record XML (NeTEx): one table per id-bearing element type, the
+                import xmltables                          # ones whose names the question's words name
+                if not xmltables.is_record_xml(sid):
+                    continue
+                split = lambda x: re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", x)
+                qs = _stems(split(measure_question or question))
+                tabs = sorted(xmltables.element_tables(sid).items(), key=lambda it: -len(_stems(split(it[0])) & qs))
+                for nm, d in tabs[:4]:
+                    if _stems(split(nm)) & qs:
+                        out.append(Table("", sid, f"elements {nm}", d))
             elif f.endswith(".ifc"):                     # IfcSpace entities with their properties and areas
                 import ifctables
                 out.append(Table("", sid, "IfcSpace entities", ifctables.space_table(sid)))
