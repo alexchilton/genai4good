@@ -279,6 +279,12 @@ def candidate_predicates(tables, question, limit=40):
     for t in tables:
         for c in t.df.columns:
             s = t.df[c]
+            if s.dtype.kind == "f" and s.nunique(dropna=True) <= 50:   # 'X1 = 0.98 and X7 = 0.10': a float value only
+                for n in re.findall(r"(?<![\w])" + re.escape(str(c).lower()) + r"\s*(?:=|equal to|equals|is|of)\s*(-?\d+(?:\.\d+)?)", q):
+                    hit = [v for v in s.dropna().unique() if abs(float(v) - float(n)) < 1e-9]   # next to its column's
+                    if hit:                      # name; floats were never offered, so the plan could not filter (094b1a00)
+                        cands.append((len(n) + len(str(c)), f"{t.tid}.{c} == {str(hit[0])!r}"))
+                continue
             if s.dtype.kind in "fc" or s.nunique(dropna=True) > MAX_DISTINCT:
                 continue
             if s.dtype.kind in "iu" and s.is_unique and s.is_monotonic_increasing and len(s) > 20:
@@ -348,8 +354,8 @@ def execute(op, tables):
     if t is None:
         return {"error": "no such table"}
     kind = op.get("op")
-    m, desc = _mask(t, op.get("where", []), op.get("numeric_where", []))
-    rows = t.df[m]
+    m, desc = _mask(t, [] if kind == "column_profile" else op.get("where", []), op.get("numeric_where", []))
+    rows = t.df[m]                               # a column profile is the whole column (06ac27b3 got a November copy)
     cond = " and ".join(desc) or "all rows"
     prov = f"{t.locator}, rows where {cond}"
     need_field = kind not in ("count", "share", "lookup") and not (kind == "group_stat" and fld in (None, "none", "(number of records)"))
@@ -397,6 +403,24 @@ def execute(op, tables):
             val = {"rows": rows.head(5).replace({np.nan: None}).to_dict("records"), "matching_rows": int(len(rows))}
         elif kind == "count_blank":
             val = {"blank_or_null": int(_blank(col).sum()), "null": int(col.isna().sum()), "rows": int(len(rows))}
+        elif kind == "column_profile":          # a named column: populated rows, sum, total row, extremes (totals apart)
+            lab = next((c for c in rows.columns if c != fld and rows[c].dtype.kind not in "biufcmM"), None)
+            xs = pd.to_numeric(col, errors="coerce")
+            tot = pd.Series(False, index=rows.index)
+            for i in xs.dropna().index:          # a total row is the sum of the others, in any language and with no label
+                rest = xs.drop(i).sum()          # (Totals, Yhteensä, Gesamt); the label test only catches a blank total
+                if len(xs.dropna()) >= 3 and rest and abs(xs[i] - rest) <= 0.005 * abs(rest):
+                    tot[i] = True
+            if lab is not None:
+                tot |= rows[lab].astype(str).str.strip().str.match(r"(?i)^(grand )?totals?\b|^sum\b|^all\b|^yhteens|^gesamt|^summe")
+            body = col[~tot]
+            x = pd.to_numeric(body, errors="coerce")
+            tv = pd.to_numeric(col[tot], errors="coerce").dropna()
+            name = (lambda i: str(rows[lab][i]).strip()) if lab is not None else (lambda i: f"row {i + 1}")
+            val = {"field": str(fld), "filled": int((~_blank(body)).sum()), "rows": int(len(body)), "sum": float(x.sum()) if x.notna().any() else None,
+                   "total_row": float(tv.iloc[0]) if len(tv) else None, "total_label": str(rows[lab][tot].iloc[0]).strip() if len(tv) and lab else None,
+                   "max": (name(x.idxmax()), float(x.max())) if x.notna().any() else None,
+                   "min": (name(x.idxmin()), float(x.min())) if x.notna().any() else None}
         elif kind == "count_duplicates":
             s = col[~_blank(col)].astype(str).str.strip()
             vc = s.value_counts(); d = vc[vc > 1]
@@ -593,6 +617,10 @@ REGISTER_Q = re.compile(r"\bthe (\w+?)s? (?:register|schedule)\b", re.I)
 GROUP_Q = re.compile(r"\b(?:which|what) ([\w -]{3,30}?) (?:had|has|have|saw|recorded|shows?|gets?|got) the (most|highest|largest|biggest|greatest|lowest|fewest|smallest|least)\b", re.I)
 BLANK_Q = re.compile(r"\b(?:no|missing|blank|empty|without an?|lack(?:ing)? an?)\s+([\w-]+(?: [\w-]+)?)\s+(?:value|entry|field|recorded)", re.I)
 DATE_PART_Q = re.compile(r"\b(?:19|20)\d\d\b|\b(?:month|year)s?\b|\b(?:january|february|march|april|june|july|august|september|october|november|december)\b|\b(?-i:May)\b", re.I)
+FULL_Q = re.compile(r"\b(?:full|complete|fully populated|populated)\s+([\w-]+(?: [\w-]+)?)\s+column", re.I)
+TOTAL_CHECK_Q = re.compile(r"\b(?:adding|add up|summing|sum of) the (?:months|rows|values|entries)\b|\brecomput\w*\b|\btotals? row\b", re.I)
+PROFILE_Q = re.compile(r"\b(?:highest|lowest|peak|largest|smallest|maximum|minimum)\b(?: \w+){0,2} (?:entry|month|value|reading|row)\b", re.I)
+POSITIVE_Q = re.compile(r"\bstrictly positive\b|\bpositive values\b|\bgreater than (?:zero|0)\b|\babove (?:zero|0)\b|\bnon-?zero\b", re.I)
 DAYS_Q = re.compile(r"\bhow many (calendar |working )?days\b", re.I)
 MOST_Q = re.compile(r"\bmost (common|frequent)\b|\bwhich \S+(?: \S+)? (?:appears|occurs) most\b|\bwhich \S+(?: \S+)? (?:has|have|had) the most\b", re.I)
 PCT_Q = re.compile(r"\b(what|which) (percentage|percent|share|proportion)\b|\bwhat % of\b", re.I)
@@ -784,6 +812,21 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
                 ops.append({"op": "group_stat", "table": t.tid, "field": mm[0][0] if mm else "(number of records)",
                             "field2": g[0][0], "stat": stat, "order": "asc" if low else "desc",
                             "where": list(dict.fromkeys(p for o in ops if o.get("table") == t.tid for p in o.get("where", [])))[:2], "where2": []})
+    if FULL_Q.search(row["Question"]) or TOTAL_CHECK_Q.search(row["Question"]) or PROFILE_Q.search(row["Question"]):
+        qt = set(re.findall(r"[\w-]+", row["Question"].lower()))   # every column the question names: "a full 2008 column"
+        for t in tables:                         # (06ac27b3), "its 2010 total by adding the months" (08632a10), "the
+            for c in t.df.columns:               # highest monthly entry ... 2009 to 2010" (0946babd)
+                if c in t.numeric and str(c).lower() in qt and len(str(c)) >= 2:
+                    ops.append({"op": "column_profile", "table": t.tid, "field": c, "where": [], "where2": []})
+    if POSITIVE_Q.search(row["Question"]):       # "the mean after keeping strictly positive values ... the number
+        qt = set(re.findall(r"[\w-]+", row["Question"].lower()))   # removed": the named column's mean over > 0 and
+        for t in tables:                         # the count of <= 0, under the plan's own filters (0af88b7d)
+            for c in [c for c in t.numeric if str(c).lower() in qt]:
+                w = list(dict.fromkeys(p for o in ops if o.get("table") == t.tid for p in o.get("where", [])))
+                ops += [{"op": "mean", "table": t.tid, "field": c, "where": w, "where2": [],
+                         "numeric_where": [{"field": c, "cmp": ">", "value": 0}]},
+                        {"op": "count", "table": t.tid, "field": c, "where": w, "where2": [],
+                         "numeric_where": [{"field": c, "cmp": "<=", "value": 0}]}]
     for m in BLANK_Q.finditer(row["Question"]):  # "how many records have no Height value": count_blank on that column
         w = re.sub(r"^(?:a|an|the) ", "", m.group(1).lower())   # (dd3d19ec planned count_duplicates and share)
         for t in tables:
@@ -837,7 +880,10 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
             pp = _parse_pred(p)
             if pp and pp[0] == o.get("table") and pp[1] not in have and pp[1] != "row_label":
                 extra.append(dict(o, where=o.get("where", []) + [p]))
-    ops += [e for i, e in enumerate(extra) if e not in ops and e not in extra[:i]][:4]
+    rank = {"mean": 1, "sum": 1, "count": 1, "share": 1, "median": 1, "min": 1, "max": 1}   # the 4 slots go to Python's
+    extra.sort(key=lambda e: (not e.get("numeric_where"), rank.get(e.get("op"), 2)))     # own filters, then aggregates:
+    ops += [e for i, e in enumerate(extra) if e not in ops and e not in extra[:i]][:4]   # the filtered '<= 0' count lost its slot
+    # to copies of a lookup, count_blank and count_duplicates (0af88b7d gave 359 removed in all areas, not 30)
     if len(tables) >= 2 and KEY_CHECK.search(row["Question"]):     # a join check needs both directions; add it
         key = next((o.get("field") for o in ops if o.get("field") not in (None, "none")), None)
         two = join_pair([t for t in tables if key in t.df.columns], row["Question"])

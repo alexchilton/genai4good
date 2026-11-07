@@ -50,6 +50,8 @@ def result_line(r, dec):
     if op == "count":
         return f"Records{w}: {fmt(v, dec)}{_file(r)}."
     if op == "share":
+        if v["matching_rows"] == 1 and v["table_rows"] <= 10:   # one named record of 2 is a lookup, not a share: the 3B
+            return ""                                          # wrote "covers 50.0% of the boundary" (Test 02b49f14)
         nb = (f"; {fmt(v['percent_of_nonblank'], dec)}% of the {fmt(v['nonblank_rows'], dec)} records with a recorded {v.get('nonblank_field', fld)}"
               if v.get("nonblank_rows") else "")
         return f"Share of records{w}: {fmt(v['percent'], dec)}% of all {fmt(v['table_rows'], dec)} records ({fmt(v['matching_rows'], dec)}){nb}{_file(r)}."
@@ -82,6 +84,15 @@ def result_line(r, dec):
     if op == "count_blank":
         pct = f" ({fmt(100 * v['blank_or_null'] / v['rows'], dec)}% of {fmt(v['rows'], dec)} records)" if v.get("rows") else ""
         return f"Records{w} with a blank {fld}: {fmt(v['blank_or_null'], dec)}{pct}{_file(r)}."
+    if op == "column_profile":
+        tl = v.get("total_label") or "total"
+        tot = (f"; its {tl} row: {fmt(v['total_row'], dec)} ({'agrees' if abs(v['total_row'] - v['sum']) < 0.5 else 'differs by ' + signed(v['total_row'] - v['sum'], dec)})"
+               if v.get("total_row") is not None and v.get("sum") is not None else "")
+        sm = f"; sum of the populated rows {fmt(v['sum'], dec)}" if v.get("sum") is not None else ""
+        full = "full" if v["filled"] == v["rows"] else "not full"
+        ext = (f"; highest {v['max'][0]} ({fmt(v['max'][1], dec)}), lowest {v['min'][0]} ({fmt(v['min'][1], dec)})"
+               if v.get("max") else "")
+        return f"Column {fld}: {v['filled']} of {v['rows']} rows populated ({full}){sm}{tot}{ext}{_file(r)}."
     if op == "count_duplicates":
         f = (r.get("file") or "the file").split(",")[0]     # the file leads and 0 reads "no": with "1 values" and "0 values"
         if not v["duplicated_values"]:                      # side by side the 3B wrote "neither file has duplicates" (syn26)

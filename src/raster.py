@@ -88,6 +88,20 @@ def _zones(question, sids, crs):
     return out[:6]
 
 
+def _cover(geom, crs, valid_m2):
+    """' (p% of the zone's z ha)': how much of the polygon the raster's valid cells cover. "What percentage of the
+    eThekwini boundary does the northern tile cover" was answered with a 50% share of 2 records (Test 02b49f14)."""
+    if geom is None:
+        return ""
+    import geopandas as gpd
+    try:
+        z = float(gpd.GeoSeries([geom], crs=crs).to_crs(6933).area.iloc[0]) if crs and crs.is_geographic else float(geom.area) * (
+            FT * FT if _unit(crs) == "ft" else 1.0)
+    except Exception:
+        return ""
+    return f" ({100 * valid_m2 / z:.2f}% of the zone's {_fmt(z / 1e4)} ha)" if z > 0 else ""
+
+
 def _thresholds(question):
     out = []
     for m in THRESH.finditer(question):
@@ -151,7 +165,7 @@ def raster_facts(question, sids):
                 where = f"{label} inside {zlab}" + (f" ({tools.name(zsid)})" if zsid else "")
                 if kind in ("float", "diff"):
                     v = a.compressed().astype(float)
-                    s = (f"{where}: {n:,} valid cells, {_fmt(tot)} m2; mean {v.mean():.4f}, min {v.min():.4f}, max {v.max():.4f}"
+                    s = (f"{where}: {n:,} valid cells, {_fmt(tot)} m2{_cover(geom, ds.crs, tot)}; mean {v.mean():.4f}, min {v.min():.4f}, max {v.max():.4f}"
                          f" ({'feet' if unit == 'ft' else 'metres'}).")
                     for thr, u in _thresholds(question):
                         t = thr / FT if (u == "m" and unit == "ft") else thr * FT if (u == "ft" and unit == "m") else thr
@@ -170,7 +184,7 @@ def raster_facts(question, sids):
                     parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {_fmt(w[i] / 1e4)} ha "
                              f"({100 * w[i] / tot:.2f}%)" for i in keep]
                     absent = [nm for c, nm in names.items() if nm.lower() in q and c not in set(int(x) for x in codes)]
-                    s = f"{where}: {_fmt(tot / 1e4)} ha of valid cells; " + "; ".join(parts) + "."
+                    s = f"{where}: {_fmt(tot / 1e4)} ha of valid cells{_cover(geom, ds.crs, tot)}; " + "; ".join(parts) + "."
                     if absent:
                         s += " No cells of " + ", ".join(absent) + "."
                     lines.append((s, ss[0], f"class areas inside {zlab}", s[:120]))

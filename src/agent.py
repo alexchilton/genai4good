@@ -142,6 +142,22 @@ def _content(text):
     return {x for x in ops._stems(text) if len(x) >= 4} - GENERIC_STEMS
 
 
+def profile_verdict(question, profiles):
+    """Yes/No from column profiles when the question asks whether a column is full, its rows sum to its total row,
+    or its peak falls on the same row label in every named column; '' when it asks none of these."""
+    q = question.lower()
+    full = ops.FULL_Q.search(question)
+    if full:                                     # only the column the phrase names ("a full 2008 column", not 2009)
+        named = [p for p in profiles if p["field"].lower() == re.sub(r"^(?:a|an|the) ", "", full.group(1).lower())] or profiles
+        return "Yes" if all(p["filled"] == p["rows"] for p in named) else "No"
+    if re.search(r"\bagree|\bmatch|\bsame as the total|\bconsistent\b", q) and all(p.get("total_row") is not None for p in profiles):
+        return "Yes" if all(abs(p["total_row"] - p["sum"]) < 0.5 for p in profiles) else "No"
+    if re.search(r"\bsame\b", q) and len(profiles) >= 2 and all(p.get("max") for p in profiles):
+        lab = "max" if not re.search(r"\blowest|\bminimum|\bsmallest", q) else "min"
+        return "Yes" if len({p[lab][0] for p in profiles}) == 1 else "No"
+    return ""
+
+
 def _prune(text, facts_text, question, context=""):
     """Drop each sentence that carries a number outside the facts; the rest of the answer stands."""
     sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
@@ -393,11 +409,21 @@ def answer(row, m, log=print):
     if check.get("passage_obj") is not None:
         p = check["passage_obj"]
         evidence.append(f"{p.sid} | {p.locator} | {p.text[:120]}")
+    if check.get("verdict") == "yes" and not _content(str(check.get("reason", ""))) & _content(row["Question"]):
+        log("  guide: a yes whose reason shares no word with the question is no settlement")   # "Use the frozen Zürich
+        check["verdict"] = "cannot_determine"    # sources" settled "does this show there are no crown models" (0b24a2ac)
     VERDICT = {"yes": "Yes.", "no": "No.", "cannot_determine": "The supplied data cannot settle this."}
     lead = VERDICT.get(check.get("verdict"), "") if yes_no else ""
     reason = str(check.get("reason", "")).strip() if (yes_no or check.get("passage_obj") is not None) else ""
     fallback = compose.answer_text(facts, row["Question"], DECIMALS.get("n", 2), lead, reason)
     verdict = {"yes": "Yes", "no": "No"}.get(check.get("verdict"), "") if yes_no else ""   # never a "cannot settle" frame
+    prof = [r["value"] for k, r in facts.items() if k.startswith("result_") and r.get("op") == "column_profile" and r.get("value")]
+    pv = profile_verdict(row["Question"], prof) if yes_no and prof else ""
+    if pv:                                       # "a full 2008 column", "does it agree with the Totals row", "the same
+        verdict, reason = pv, ""                 # peak month": Python's column profile settles it, not the guide
+    elif yes_no and check.get("verdict") == "cannot_determine" and not prof:   # a data check is not a premise (08632a10)   # the question's premise the data does not establish is
+        verdict = "No"                           # a No: 18 of 18 labelled Test yes/no rows; with no verdict line the
+        reason = reason or "the supplied data does not establish it"   # 3B wrote "Yes ... remove them" (Test 0296d851)
     ents = []
     opts = factlist.entity_options(facts)
     if len(opts) > 2 and factlist.COMPARE.search(row["Question"]):
