@@ -20,6 +20,8 @@ import guides
 import ops
 import raster
 import lazfacts
+import ifctables
+import gtfsroute
 import textfacts
 import retrieve
 import tools
@@ -170,9 +172,12 @@ def clean_refs(text):
     another sentence remains, "as stated in the FACTS" and "(F3)" are cut (Test 06ac27b3, 094b1a00, 0a6abad0)."""
     sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
     cite = re.compile(r"\bFACTS?\b|\bFact F\d|\bF\d+\b")
-    keep = [x for x in sents if not (cite.search(x) and re.match(r"(?:This|These|That|It|As)\b", x))] or sents
+    only_cite = re.compile(r"(?:This|These|That|It|As)\s+(?:is|are|was|were)\s+(?:supported|shown|stated|established|confirmed|indicated|given)\b")
+    keep = [x for x in sents if not (cite.search(x) and only_cite.match(x))] or sents   # "This is because ..., as stated
+    # in Fact F1" keeps its reason, only the citation goes (Train 0840316b lost the note's reason)
+    keep = [FACT_REF.sub("", x) for x in keep]  # the citation phrase first, then a bare F-number left in a sentence
     keep = [x for x in keep if not re.search(r"\bF\d+\b", x)] or [re.sub(r"\s*(?:,|and)?\s*\bF\d+\b", "", x) for x in keep]
-    out = " ".join(FACT_REF.sub("", x) for x in keep)
+    out = " ".join(keep)
     return re.sub(r"\s+([.,;])", r"\1", out).strip()
 
 
@@ -464,10 +469,14 @@ def answer(row, m, log=print):
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
         evidence.insert(0, f"{sid} | {tools.name(sid)}, {loc} | {quote}")
-    try:
-        lfacts = lazfacts.laz_facts(row["Question"], sids, DECIMALS.get("n", 2))   # LAZ header, classes, flags
-    except Exception as e:
-        lfacts = []; log(f"  lazfacts: failed {type(e).__name__}: {str(e)[:120]}")
+    lfacts = []
+    for what, fn in (("lazfacts", lambda: lazfacts.laz_facts(row["Question"], sids, DECIMALS.get("n", 2))),     # LAZ header, classes
+                     ("ifcfacts", lambda: ifctables.ifc_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # IfcSpace inventory
+                     ("gtfsroute", lambda: gtfsroute.route_facts(row["Question"], row["Context"], sids))):    # pathways, timetables
+        try:
+            lfacts += fn()
+        except Exception as e:
+            log(f"  {what}: failed {type(e).__name__}: {str(e)[:120]}")
     for x, sid, loc, quote in lfacts:
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
