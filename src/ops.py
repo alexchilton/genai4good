@@ -297,6 +297,8 @@ def candidate_predicates(tables, question, limit=40):
     q = re.sub(r"[\w.-]+\.(csv|tsv|txt|geojson|gpkg|json|xlsx|ods|sqlite|db|pdf|md|zip|tif|laz|ifc)\b", " ", question.lower())
     q = re.sub(r"[$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:%|percent\b|per cent\b|m²|m2\b|m\b|km\b|kwh\b|mwh\b|gwh\b|ha\b|kw\b|€)", " ", q)
     # a measured quantity is a threshold, not a value to match: '50%' became stammumfg == '50' (Test 0193ab0c)
+    q = re.sub(r"\bhow (?:many|much|often|long|far)\b|\b(?:at least|at most) (?:one|once)\b|\b(?:many|much|most|least|more|fewer|"
+               r"less|any|all|each|every|none|some|several|few)\b", " ", q)   # quantifiers, not values: "how many" became osm_roof_shape == 'many' (48fc0042)
     toks = {w for w in re.findall(r"[\w/.-]+", q) if len(w) >= 2}   # file names removed: tpo-groups.csv is not value 'group' 
     cands = []
     for t in tables:

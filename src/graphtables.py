@@ -66,3 +66,64 @@ def graph_tables(sid):
             out.append((t, pd.read_sql(f'select * from "{t}"', con)))
     pd.to_pickle(out, c)
     return out
+
+
+def _split(x):
+    return re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", x)
+
+
+def _words(x):
+    return {w[:5] for w in re.findall(r"[a-z]{4,}", _split(x).lower())}   # "has" named every HAS_* edge
+
+
+def graph_facts(question, sids, dec=2):
+    """-> [(fact line, sid, locator, quote)]: for the edge types the question names, links vs distinct start and end
+    nodes (a link count is not a building count, 48fc0042 / 509b3d77); for the labels it names, counts of each value
+    of a short column whose values the question lists ("OSM nodes, ways and relations", 459ba5de)."""
+    out = []
+    qw = _words(question)
+    for sid in sids:
+        if not tools.name(sid).lower().endswith((".sqlite", ".db")):
+            continue
+        try:
+            con = sqlite3.connect(tools.path(sid))
+            if not is_graph(con):
+                continue
+            tabs = graph_tables(sid)
+        except Exception:
+            continue
+        size = {}
+        for nm, d in tabs:
+            if nm.endswith(" nodes") or " nodes (" in nm:
+                size[nm.split(" nodes")[0]] = len(d)
+        for nm, d in tabs:
+            base = nm.split(" (")[0]
+            if base.endswith(" edges") and _words(base[:-6]) & qw and {"start_node_id", "end_node_id"} <= set(d.columns):
+                ls = d.start_label.mode().iat[0] if len(d) else ""
+                le = d.end_label.mode().iat[0] if len(d) else ""
+                ns, ne = d.start_node_id.nunique(), d.end_node_id.nunique()
+                out.append((f"{base[:-6]} links: {len(d):,} edges; distinct start nodes {ns:,} ({ls}"
+                             + (f", {100 * ns / size[ls]:.{dec}f}% of the {size[ls]:,} {ls} records" if size.get(ls) else "") + f"); "
+                             f"distinct end nodes {ne:,} ({le}" + (f", of {size[le]:,} {le} records" if size.get(le) else "") + ").",
+                             sid, f"{tools.name(sid)}, edges {base[:-6]}", f"{len(d)} edges, {ns} start, {ne} end"))
+        for nm, d in tabs:
+            label = nm.split(" nodes")[0]
+            if not (" nodes" in nm and _words(label) & qw and len(_words(label) & qw) == len(_words(label))):
+                continue
+            seen = []
+            for c in d.columns:
+                if c in ("labels",) or d[c].dtype.kind not in "OSU":
+                    continue
+                vals = d[c].dropna().astype(str)
+                if not 2 <= vals.nunique() <= 20:
+                    continue
+                named = [v for v in vals.unique() if re.search(r"(?<![\w])" + re.escape(v.lower()) + r"s?(?![\w])", question.lower())]
+                if len(named) >= 2:
+                    vc = vals.value_counts()
+                    if any(sorted(vc.values) == sorted(x) for x in seen):
+                        continue                  # osm_type repeats _id_kind
+                    seen.append(list(vc.values))
+                    out.append((f"{label} records by {c}: " + "; ".join(f"{k} {n:,}" for k, n in vc.items()) +
+                                f" ({len(d):,} in all" + (f", {len(d) - len(vals):,} blank" if len(vals) < len(d) else "") + ").",
+                                sid, f"{tools.name(sid)}, {label} by {c}", "; ".join(f"{k} {n}" for k, n in vc.items())[:100]))
+    return out

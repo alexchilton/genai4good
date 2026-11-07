@@ -71,7 +71,12 @@ def result_line(r, dec):
         s = f"Most common {fld}{w}: {t['value']} ({fmt(t['count'], dec)} records, {fmt(t['percent_of_rows'], dec)}%)"
         return s + (f", then {v['top'][1]['value']} ({fmt(v['top'][1]['count'], dec)})" if len(v["top"]) > 1 else "") + f"{_file(r)}."
     if op in compose.KIND:
-        return f"{compose.KIND[op].capitalize()} {fld}{w}: {fmt(v['value'], dec)}{_file(r)}."
+        n, rows = v.get("n_numeric"), v.get("rows")
+        gap = ""
+        if n is not None and rows and n < rows:  # "average height, leave unknown heights out": the sum over 2,605 of
+            gap = f" ({fmt(n, dec)} of {fmt(rows, dec)} records have a numeric {fld}, {fmt(rows - n, dec)} blank or not numeric"   # 2,980
+            gap += f"; the mean over those {fmt(n, dec)} is {fmt(v['value'] / n, dec)})" if op == "sum" and n else ")"   # (6a453029)
+        return f"{compose.KIND[op].capitalize()} {fld}{w}: {fmt(v['value'], dec)}{gap}{_file(r)}."
     if op == "list_values":
         return f"Values of {fld}{w}: {', '.join(v['values'][:12])} ({fmt(v['distinct'], dec)} distinct){_file(r)}."
     if op == "lookup" and v.get("rows"):
