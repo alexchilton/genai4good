@@ -238,6 +238,26 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8, measure_qu
             elif f.endswith((".sqlite", ".db", ".gpkg3")):
                 import sqlite3
                 con = sqlite3.connect(tools.path(sid))
+                import graphtables
+                if graphtables.is_graph(con):            # a property graph: per-label node and per-type edge tables, the
+                    split = lambda x: re.sub(r"(?<=[a-z])(?=[A-Z])|_", " ", x)   # "OsmRoad", "ENRICHED_BY"
+                    qs = _stems(split(measure_question or question))   # ones whose name the question's words name
+                    tabs = graphtables.graph_tables(sid)                # (raw nodes/edges are JSON text per row)
+                    common = set.intersection(*[_stems(" ".join(map(str, d.columns))) for _, d in tabs])
+                    df = {}                              # a name word in 8 tables ("osm") says less than one in 1
+                    for nm, _ in tabs:
+                        for w in _stems(split(nm.split(" (")[0])):
+                            df[w] = df.get(w, 0) + 1
+                    qids = set(re.findall(r"\b\d{4,}\b", question))   # "woodland relation 76186": the table holding it
+                    def gscore(item):                    # name words count 3, columns only where they set a table apart
+                        nm, d = item
+                        own = _stems(split(nm.split(" (")[0]))
+                        held = any(d[c].astype(str).isin(qids).any() for c in ("osm_id", "original_id", "id") if c in d) if qids else False
+                        return sum(6 / df[w] for w in own & qs) + len((_stems(" ".join(map(str, d.columns))) - common) & qs) + 10 * held
+                    ranked = sorted(tabs, key=lambda it: -gscore(it))
+                    for nm, d in ranked[:6]:
+                        out.append(Table("", sid, f"table {nm}", d))
+                    continue
                 for (name,) in con.execute("select name from sqlite_master where type='table'"):
                     if not name.startswith(("sqlite_", "gpkg_", "rtree_")):
                         out.append(Table("", sid, f"table {name}", pd.read_sql(f'select * from "{name}"', con)))

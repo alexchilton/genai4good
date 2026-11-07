@@ -82,8 +82,10 @@ def layer_facts(question, context, sids, dec=2):
     n = {k: len(g) for k, g in L.items()}
     total = sum(n.values())
     shared = sorted(set.intersection(*[set(g.columns) - {"geometry"} for g in L.values()]))
-    out.append((f"Layers: " + "; ".join(f"{k} {v:,} records" for k, v in n.items()) + f"; {total:,} records in all "
-                f"(alternate formats of a layer hold the same records).", None, "layers", f"{total} records"))
+    records = []                                  # the deciding lines first, record dumps and the layer sizes last: with
+    summary = [(f"Layers: " + "; ".join(f"{k} {v:,} records" for k, v in n.items()) + f"; {total:,} records in all "   # the
+                f"(alternate formats of a layer hold the same records).", None, "layers", f"{total} records")]   # dumps first
+                                                  # the 3B wrote "395 remain" past "1,232 of 1,233" (92a82540)
 
     # a value the question names, in a shared label column: per-layer share, pooled share, simple mean of the shares
     words = set(re.findall(r"\b[A-ZÄÖÜ][\w-]{2,}\b", question)) | set(re.findall(r"[\"“']([^\"”']{2,40})[\"”']", question))
@@ -141,16 +143,22 @@ def layer_facts(question, context, sids, dec=2):
             r1, r2 = float(a[dcol]) / 2, float(b[dcol]) / 2
             d = a.geometry.distance(b.geometry)
             area = _lens(d, r1, r2)
-            out.append((f"Circles from {dcol} (diameters {2 * r1:g} m and {2 * r2:g} m) centred {d:,.{dec}f} m apart: overlap "
-                        f"{area:,.{dec}f} m2 (each circle {math.pi * r1 * r1:,.{dec}f} and {math.pi * r2 * r2:,.{dec}f} m2).",
-                        sid_of.get(ka), f"{dcol}", f"overlap {area:.2f} m2"))
+            gap = d - r1 - r2
+            said = (f"the circles overlap; the area covered by both is {area:,.{dec}f} m2" if area > 0 else
+                    f"the circles do not overlap; {gap:,.{dec}f} m separate their edges")
+            out.append((f"Circles from {dcol} (diameters {2 * r1:g} m and {2 * r2:g} m) with centres {d:,.{dec}f} m apart: {said} "
+                        f"(each circle {math.pi * r1 * r1:,.{dec}f} and {math.pi * r2 * r2:,.{dec}f} m2).",
+                        sid_of.get(ka), f"{dcol}", f"overlap {area:.2f} m2",
+                        ("Yes" if area > 0 else "No") if re.search(r"\boverlap\b|\bintersect|\btouch", question, re.I) else ""))
     for k, r in ids[:3]:                          # the named records' own fields
         g = L[k]
-        f = "; ".join(f"{c} {r[c]}" for c in g.columns if c != "geometry" and pd.notna(r[c]) and str(r[c]).strip() != "")
+        cols = [c for c in g.columns if c != "geometry" and pd.notna(r[c]) and str(r[c]).strip() != ""]
+        cols = [c for c in cols if c in _id_cols(g)][:1] + [c for c in cols if c not in _id_cols(g)][:10]   # not every id form
+        f = "; ".join(f"{c} {r[c]}" for c in cols)
         nul = [c for c in g.columns if c != "geometry" and (pd.isna(r[c]) or str(r[c]).strip() == "")]
         pt = r.geometry
         xy = f"; point x {pt.x:,.{dec}f}, y {pt.y:,.{dec}f}" if getattr(pt, "geom_type", "") == "Point" else ""
-        out.append((f"{k} record {_label(r, g)}: {f}{xy}" + (f"; blank or null: {', '.join(nul)}" if nul else "") + ".",
+        records.append((f"{k} record {_label(r, g)}: {f}{xy}" + (f"; blank or null: {', '.join(nul)}" if nul else "") + ".",
                     sid_of.get(k), f"record {_label(r, g)}", _label(r, g)))
         dcol = _col(g, r"diam|durch|crown")
         if dcol and pd.notna(r[dcol]) and re.search(r"\barea\b", question, re.I) and len(ids) == 1:
@@ -175,27 +183,32 @@ def layer_facts(question, context, sids, dec=2):
                     ("west", "easting", p.x, x0, p.x < x0), ("east", "easting", p.x, x1, p.x > x1),
                     ("south", "northing", p.y, y0, p.y < y0), ("north", "northing", p.y, y1, p.y > y1)) if bad)
                 outside.append(f"{k} {_label(g.loc[i], g)} at x {p.x:,.{dec}f}, y {p.y:,.{dec}f}, beyond the {edge}")
-        out.append((f"Inside the box easting {x0:,.0f} to {x1:,.0f}, northing {y0:,.0f} to {y1:,.0f} (edges included): " +
-                    "; ".join(f"{k} {v:,} of {n[k]:,}" for k, v in inside.items()) + f"; {sum(inside.values()):,} of {total:,} in all; "
-                    f"outside {total - sum(inside.values())}" + (": " + "; ".join(outside) if 0 < len(outside) <= 5 else "") + ".",
+        kept = sum(inside.values())
+        out.append((f"Box easting {x0:,.0f} to {x1:,.0f}, northing {y0:,.0f} to {y1:,.0f} (edges included): {kept:,} of {total:,} records "
+                    f"remain inside (" + ", ".join(f"{k} {v:,} of {n[k]:,}" for k, v in inside.items()) + f") and {total - kept:,} "
+                    f"{'is' if total - kept == 1 else 'are'} removed" + (": " + "; ".join(outside) if 0 < len(outside) <= 5 else "") + ".",
                     None, "coordinate box", f"{sum(inside.values())} inside"))
 
     if re.search(r"\bnull|\bblank|\bmissing|\bno (?:stored|recorded|planting)|\bempty|\bzero\b", question, re.I):
-        parts = []
+        parts, full = [], []
         for c in shared:
             nn = {k: int(g[c].isna().sum() + (g[c].astype(str).str.strip() == "").sum()) for k, g in L.items()}
-            if sum(nn.values()):
-                parts.append(f"{c} " + " + ".join(f"{v} ({k})" for k, v in nn.items()) + f" = {sum(nn.values())}")
-        out.append(("Blank or null fields across both layers: " + ("; ".join(parts) if parts else "none in the shared columns") + ".",
-                    None, "null counts", "; ".join(parts)[:100]))
+            if sum(nn.values()):                  # "18 null (8 in a, 10 in b)": the 3B read "8 (a) + 10 (b) = 18" as two
+                parts.append(f"{c} is null in {sum(nn.values())} records (" + ", ".join(f"{v} in {k}" for k, v in nn.items()) + ")")
+            else:                                 # columns' counts (43f6db7e)
+                full.append(c)
+        at = len(out)                             # the zero lines go above the null line they follow (585a7a0d)
+        out.append(("Null fields across both layers: " + ("; ".join(parts) if parts else "none in the shared columns") +
+                    (f"; null in 0 records: {', '.join(full)}" if full else "") + ".", None, "null counts", "; ".join(parts)[:100]))
         if re.search(r"\bzero\b", question, re.I):
             for k, g in L.items():
                 num = [c for c in g.columns if c != "geometry" and g[c].dtype.kind in "fi"]
                 z = (g[num] == 0)
                 for i in g.index[z.sum(axis=1) >= 2][:5]:
-                    out.append((f"{k} record {_label(g.loc[i], g)} stores zero in " + ", ".join(c for c in num if z.loc[i, c]) + ".",
+                    out.insert(at, (f"{k} record {_label(g.loc[i], g)} stores zero in " + ", ".join(c for c in num if z.loc[i, c]) + ".",
                                 sid_of.get(k), f"record {_label(g.loc[i], g)}", "zero"))
 
+    out = out + records + summary
     first = next(iter(sid_of.values()))         # a line over both layers cites the first layer's file
     return [(x, sid or first, f"{tools.name(sid or first)}, {loc}", q, *v) for x, sid, loc, q, *v in out]
 
@@ -205,8 +218,8 @@ def _col(g, pat):
 
 
 def _label(r, g):
-    c = _id_cols(g)
-    return str(r[c[0]]) if c else str(r.name)
+    c = _id_cols(g)                               # "gisid 00008100_00150580": with a bare id the 3B said the data does
+    return f"{c[0]} {r[c[0]]}" if c else str(r.name)   # not give the gisid (4b3ce667, 585a7a0d)
 
 
 def _lens(d, r1, r2):
