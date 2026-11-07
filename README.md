@@ -5,8 +5,7 @@ Team rule: 2-4 people. Code must be released under MIT/Apache at code review.
 
 ## Now
 
-- Board: v1 **0.0997**, rank 9 of 13 ranked teams (Zindi API, 2026-11-06); #1 is 0.3598.
-- Running: **v7**, all 600 Test questions on the compose pipeline (e451b97), `logs/test_v7.out` -> `submissions/v7.md` for upload.
+- Board: v7 **0.1127** (2026-11-07; compose pipeline e451b97, answers capped at 600 chars by 57030a3), up from v1 0.0997 (rank 9 of 13, 2026-11-06); #1 is 0.3598.
   v5 (model-written answers) stopped at 423/600 and v6 was not started; both resume from their jsonl.
 - Measured, answer text (does the expected value appear in the answer), qwen3:1.7b, `src/run_answers.py`:
 
@@ -53,6 +52,7 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 ## What failed and why
 
 - **Several evidence lines per question break Zindi's scorer.** The same answers with 1-12 lines failed twice ("An unexpected error has occurred during scoring"); with one line they scored 0.0997.
+  v7 failed the same way with answers up to 9,467 chars (455 kB); capped at 600 chars and 240 per evidence line (320 kB) it scored 0.1127.
 - **Thinking off scored 0 of 8 on Train** for the code calls; it is on for them and off for the guide and answer calls.
 - **A polygon in the prompt swamped it**, and **facts cut at 3,500 characters** dropped the change sentences: geometry is reduced to its area, and the change sentences come first.
 - **Free-form code from the model** answered 2 of 8 Train questions (v1); typed operations over Python's lists answer about 3.5 of 8.
