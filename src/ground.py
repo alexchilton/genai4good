@@ -24,6 +24,25 @@ SHOTS = [   # invented
 ]
 
 
+SHEET_SHOTS = [   # invented: look-alike sheet titles; a ratio question needs the two totals it divides
+    ("Estimate the average fare paid per tram journey in Ruritania in 2024 from the displayed revenue and journey totals.",
+     ["trams.xlsx sheet TR01: Tram journeys by city (millions), Ruritania",
+      "trams.xlsx sheet TR02: Tram journeys per head of population by city",
+      "trams.xlsx sheet TR03: Concessionary tram journeys as a percentage of all tram journeys",
+      "trams.xlsx sheet TR05: Fare revenue on tram services by city (million crowns)",
+      "trams.xlsx sheet TR06: Net subsidy per tram journey by city (crowns)",
+      "trams.xlsx sheet TR07: Tram vehicle kilometres by city (millions)"],
+     [{"label": "trams.xlsx sheet TR05: Fare revenue on tram services by city (million crowns)", "question_words": "revenue totals"},
+      {"label": "trams.xlsx sheet TR01: Tram journeys by city (millions), Ruritania", "question_words": "journey totals"}]),
+    ("Which district's tram journeys in 2024 are closer to their 2019 level?",
+     ["trams.xlsx sheet TR01: Tram journeys by city (millions), Ruritania",
+      "trams.xlsx sheet TR02: Tram journeys per head of population by city",
+      "trams.xlsx sheet TR04: Tram journeys by district (millions)",
+      "trams.xlsx sheet TR07: Tram vehicle kilometres by city (millions)"],
+     [{"label": "trams.xlsx sheet TR04: Tram journeys by district (millions)", "question_words": "district's tram journeys"}]),
+]
+
+
 def pick(chat, budget, question, options, what, max_items=4, log=print):
     """-> [(label, the question's words)] chosen from `options`; [] when the call fails or nothing fits."""
     options = list(dict.fromkeys(str(o) for o in options if str(o).strip()))[:40]
@@ -34,11 +53,11 @@ def pick(chat, budget, question, options, what, max_items=4, log=print):
         "required": ["label", "question_words"]}}}, "required": ["picks"]}
     user = f"QUESTION: {question}\nWhich of these {what} does the question ask about?\nLABELS:\n" + "\n".join(f"- {o}" for o in options)
     shots = []
-    for q, labs, ans in SHOTS:
+    for q, labs, ans in (SHEET_SHOTS if what.startswith(("sheets", "tables")) else SHOTS):
         shots += [{"role": "user", "content": f"QUESTION: {q}\nWhich of these {what} does the question ask about?\nLABELS:\n"
                    + "\n".join(f"- {o}" for o in labs)}, {"role": "assistant", "content": json.dumps({"picks": ans})}]
     try:
-        out = json.loads(chat([{"role": "system", "content": SYS}] + shots + [{"role": "user", "content": user}], budget, 300,
+        out = json.loads(chat([{"role": "system", "content": SYS}] + shots + [{"role": "user", "content": user}], budget, 120 + max_items * (40 + max(len(o) for o in options) // 3),
                               think=False, fmt=schema))
     except Exception as e:
         log(f"  pick {what}: failed {type(e).__name__}")
@@ -49,3 +68,4 @@ def pick(chat, budget, question, options, what, max_items=4, log=print):
                                                                          # 'London' was picked as 'England')
     log(f"  pick {what}: {got}")
     return list(dict.fromkeys(got))
+

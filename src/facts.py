@@ -178,6 +178,14 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
         s = compose.stats_sentence(r, question, dec, " ".join(lines)) if _cond(r.get("cond")) else ""
         if s and s not in lines:
             lines.append(human_dates(s))
+    for lab, r in (facts.get("ratio_of_two_measures") or {}).items():
+        word = {1e3: " thousand", 1e6: " million", 1e9: " billion"}
+        ua, ub = (float(x) for x in r["units"].split(" / "))
+        per = r["numerator_measure"].split()[-1].lower(), r["denominator_measure"].split()[-1].lower().rstrip("s")
+        lines.insert(1 if verdict else 0, f"{r['place'].title()}, {r['period']}: {fmt(r['numerator'], dec)}{word.get(ua, '')} "
+                     f"{r['numerator_measure'].lower()} divided by {fmt(r['denominator'], dec)}{word.get(ub, '')} "
+                     f"{r['denominator_measure'].lower()} = {fmt(r['value'], dec)} {per[0]} per {per[1]}"
+                     f"{' (displayed values)' if displayed else ''}.")
     for lab, x in list((facts.get("quotients_of_the_values_read") or {}).items())[:2]:
         lines.append(f"Quotient {lab}: {fmt(float(x), dec)}.")
     if ARGMAX.search(question) and not CLOSER.search(question):

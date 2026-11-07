@@ -69,6 +69,15 @@ def _col_index(addr):
     return n, int(addr[len(col):])
 
 
+def _year_header(row):
+    """A header of years: >= 2 cells outside the label column reading 1950-2050, increasing. A data row '2019 | 733 |
+    2133' is not one (syn21, 2026-11-07: every BUS01a row became its own header and the sheet vanished)."""
+    first = min(row)
+    ys = [int(str(c.shown).strip()) for ci, c in sorted(row.items())
+          if ci != first and re.fullmatch(r"\d{4}", str(c.shown).strip()) and 1950 <= int(str(c.shown).strip()) <= 2050]
+    return len(ys) >= 2 and all(a < b for a, b in zip(ys, ys[1:]))
+
+
 def sheet_tables(sid):
     """Every block of every sheet as a table: a header row (>= 3 text cells, or >= 2 year cells) and the rows below it
     up to the next header row. Columns: row_label (the first cell) + the header texts; values are the stored cell
@@ -80,10 +89,11 @@ def sheet_tables(sid):
             ci, r = _col_index(c.addr)
             rows.setdefault(r, {})[ci] = c
         order = sorted(rows)
-        def is_head(r):
-            v = rows[r].values()
-            return (sum(not isinstance(c.stored, (int, float)) and bool(str(c.shown).strip()) for c in v) >= 3
-                    or sum(bool(re.fullmatch(r"\d{4}", str(c.shown).strip())) for c in v) >= 2)
+        def is_head(r):     # header text has letters; '[z]', '[x]' and '17.3' in a data row are not header text
+            v = rows[r].values()     # (41108499: bus05's '2020 | England | 17.3 | [z]' rows became 4 of 8 blocks)
+            return (sum(not isinstance(c.stored, (int, float)) and bool(re.search(r"[A-Za-zÀ-ÿ]{2}", str(c.shown)))
+                        and not re.fullmatch(r"\s*\[[a-z]\]\s*", str(c.shown)) for c in v) >= 3
+                    or _year_header(rows[r]))
         heads = [r for r in order if is_head(r)]
         for i, hr in enumerate(heads):
             end = heads[i + 1] if i + 1 < len(heads) else order[-1] + 1
@@ -135,8 +145,41 @@ def total_rows(df):
 
 
 def _sheet_score(t, words):
-    text = (t.where + " " + t.title + " " + " ".join(map(str, t.df.columns)) + " " + " ".join(t.df["row_label"].astype(str))).lower()
-    return sum(1 for w in words if w in text)
+    """Question words in the sheet's title count 3, in its headers and row labels 1: a long table of area names
+    matched the question's place words and pushed the titled sheet out (41108499: bus03 'Passenger kilometres' 9th of 8)."""
+    head = (t.where + " " + t.title).lower()
+    body = (" ".join(map(str, t.df.columns)) + " " + " ".join(t.df["row_label"].astype(str))).lower()
+    return sum(3 if w in head else 1 for w in words if w in head or w in body)
+
+
+STOP = {"of", "the", "and", "a", "an", "on", "in", "for", "to", "at", "as", "is"}
+
+
+def _stems(text):
+    return {w[:5] for w in re.findall(r"[a-zà-ÿ]+", text.lower()) if w not in STOP and len(w) >= 2}
+
+
+def _measure_score(t, qs):
+    """The sheet's measure (its title before ' on / by / for / in ', '(' or ':') against the question: +1 per measure
+    word the question has, -1 per measure word it lacks, 0 when under half of it matches (another language). 'Passenger kilometres'
+    beats 'Vehicle kilometres' for a passenger-kilometre question, and 'Passenger journeys' beats 'Passenger journeys per
+    head of population' (41108499, 2e0fb2b9, syn21-23: five word-count and model-pick variants could not separate them)."""
+    head = _stems(re.split(r"\s(?:on|by|for|in)\s|\(|:|,", sheet_title(t), maxsplit=1)[0])
+    hit = len(head & qs)
+    return hit - len(head - qs) if hit and 2 * hit >= len(head) else 0    # under half matched: another language or
+                                                                          # another measure ('Energieverbrauch nach Stadt')
+
+
+def _names(question):
+    """Capitalised words that are not a sentence start: the places and groups a question names (Northtown, London)."""
+    return {w.lower() for w in re.findall(r"(?<![.?!]\s)(?<!^)\b([A-ZÀ-Ý][a-zà-ÿ]{2,})", question.strip())}
+
+
+def _name_hits(t, names):
+    """Named places found in a block's label, its columns or its row labels: a German-titled energy block still holds
+    'Northtown' (syn17-20, 2026-11-07: twelve English bus titles outranked it on word counts)."""
+    cells = " ".join([t.where] + [str(c) for c in t.df.columns] + list(t.df["row_label"].astype(str))).lower()
+    return sum(n in cells for n in names)
 
 
 def records_json(sid):
@@ -155,7 +198,7 @@ def records_json(sid):
     return df
 
 
-def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8):
+def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8, measure_question=None):
     out, blocks = [], []
     for sid in sids:
         f = tools.name(sid).lower()
@@ -202,8 +245,10 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8):
             continue
     if blocks:                                   # many sheets x blocks: keep the ones the question's words point at
         words = {w for w in re.findall(r"[a-zà-ÿ0-9]{4,}", question.lower())}
-        blocks = sorted(blocks, key=lambda t: -_sheet_score(t, words))[:max_sheet_blocks]
-        out += blocks
+        qs = _stems(measure_question or question)     # the question alone: Context words are not the measure
+        names = _names(measure_question or question)
+        blocks = sorted(blocks, key=lambda t: (-_measure_score(t, qs), -_name_hits(t, names), -_sheet_score(t, words)))
+        out += blocks[:max_sheet_blocks]
     for i, t in enumerate(out):
         t.tid = f"T{i + 1}"
         t.numeric = [c for c in t.df.columns if c != "row_label" and pd.to_numeric(t.df[c], errors="coerce").notna().mean() > 0.6]
@@ -499,6 +544,7 @@ def plan_schema(tables, preds, nums):
 SECOND = re.compile(r"^\d{4} \(\d+\)$")      # '2023 (56)': a year header's second occurrence, another series (4abd19dd)
 
 
+DISPLAYED_Q = re.compile(r"visibly formatted|as displayed|displayed values|displayed|as shown|as formatted", re.I)
 RATIO = re.compile(r"\bper\b|\bratio\b|\baverage\b|\bdivid", re.I)
 KEY_CHECK = re.compile(r"only in|present in (only )?one|missing from|absent from|\bjoin|in both|match(es)? (between|across)", re.I)
 
@@ -540,10 +586,77 @@ def retarget(op, tables):
     return out
 
 
+UNIT = {"thousand": 1e3, "thousands": 1e3, "million": 1e6, "millions": 1e6, "billion": 1e9, "billions": 1e9}
+
+
+def _unit(title):
+    """The scale a sheet title states: '(millions)' -> 1e6; 1 when it states none."""
+    m = re.search(r"\((thousands?|millions?|billions?)\)", title.lower()) or re.search(r"\b(thousands?|millions?|billions?)\b", title.lower())
+    return UNIT[m.group(1)] if m else 1.0
+
+
+def _cell(t, name, year, displayed):
+    """The value for a place and a year, wherever the sheet puts them (place as column and year as row, or the
+    reverse); the displayed text when the Context asks for it. None when the sheet has no such single cell."""
+    df, sh = t.df, t.shown if displayed and t.shown is not None else t.df
+    cols = [c for c in df.columns if str(c).strip().lower() == name]
+    rows = df.index[df["row_label"].astype(str).str.strip().str.startswith(year)]
+    if cols and len(rows) == 1:
+        v = sh.loc[rows[0], cols[0]]
+    else:
+        cols = [c for c in df.columns if str(c).strip() == year]
+        rows = df.index[df["row_label"].astype(str).str.strip().str.lower() == name]
+        if not (cols and len(rows) == 1):
+            return None
+        v = sh.loc[rows[0], cols[0]]
+    try:
+        return float(str(v).replace(",", ""))
+    except ValueError:
+        return None
+
+
+def ratio_of_measures(tables, question, displayed):
+    """'Average X per Y from the X and Y totals': Python divides the named place's cell of the two best-matching sheets
+    with different measures, scaled by the units their titles state (41108499: passenger-kilometres / passenger
+    journeys; syn21-22). -> {label: dict(value, numerator, denominator, ...)} or {}."""
+    qs, names = _stems(question), _names(question)
+    years = re.findall(r"\b(?:19|20)\d{2}\b", question)
+    sheets = [t for t in tables if t.shown is not None]
+    ranked = sorted(sheets, key=lambda t: -_measure_score(t, qs))
+    if not years or not names:
+        return {}
+    heads, pair = [], []
+    for t in ranked:                              # the two best measures that hold a cell for a named place and year
+        h = re.split(r"\s(?:on|by|for|in)\s|\(|:|,", sheet_title(t), maxsplit=1)[0].strip()
+        if (_measure_score(t, qs) > 0 and h.lower() not in heads
+                and any(_cell(t, n, years[-1], displayed) is not None for n in names)):
+            heads.append(h.lower()); pair.append((t, h))
+        if len(pair) == 2:
+            break
+    if len(pair) < 2:
+        return {}
+    (a, ha), (b, hb) = pair
+    after = _stems(" ".join(re.findall(r"\bper\s+((?:\S+\s+){0,3}\S+)", question, re.I)))
+    if len(_stems(ha) & after) > len(_stems(hb) & after):
+        (a, ha), (b, hb) = (b, hb), (a, ha)      # "X per Y": the measure named after "per" is the denominator
+    out = {}
+    for n in sorted(names):
+        x, y = _cell(a, n, years[-1], displayed), _cell(b, n, years[-1], displayed)
+        if x is None or not y:
+            continue
+        ua, ub = _unit(a.title), _unit(b.title)   # the raw title keeps the rows above the header ('... (billions)')
+        out[f"{ha} / {hb}, {n}, {years[-1]}"] = dict(value=x * ua / (y * ub), numerator=x, denominator=y,
+                                                      numerator_measure=ha, denominator_measure=hb, place=n,
+                                                      period=years[-1], units=f"{ua:g} / {ub:g}",
+                                                      sheets=[a.locator, b.locator])
+    return out
+
+
 def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     """-> (facts dict, evidence lines, ops) ; facts is empty when there is no table or no usable operation."""
     tables = case_tables(retrieve.named_files(row["Question"], row["Context"], sids),
-                         retrieve.metric_crs(row["Question"] + " " + row["Context"]), row["Question"] + " " + row["Context"])
+                         retrieve.metric_crs(row["Question"] + " " + row["Context"]), row["Question"] + " " + row["Context"],
+                         measure_question=row["Question"])
     if not tables:
         return {}, [], []
     shown, preds = candidate_predicates(tables, row["Question"])
@@ -561,9 +674,15 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
         log(f"  ops: plan failed {type(e).__name__}: {str(e)[:120]}")
         return {}, [], []
     ops = [o for o in plan.get("ops", [])][:4]
+    by_id = {t.tid: t for t in tables}
+    def own(p, tid):                             # a filter naming another table, on a column this table has, is meant
+        pp = _parse_pred(p)                      # for this table (0840316b: T2's lookup filtered on T1/T6/T7/T8.row_label)
+        if pp and pp[0] != tid and tid in by_id and pp[1] in by_id[tid].df.columns:
+            return f"{tid}.{pp[1]} == {pp[2]!r}"
+        return p
     for o in ops:
-        o["where"] = [p for p in o.get("where", []) if p != "none"]
-        o["where2"] = [p for p in o.get("where2", []) if p != "none"]
+        o["where"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where", []) if p != "none"))
+        o["where2"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where2", []) if p != "none"))
     extra = []                                   # the plan dropped a filter the question names (syn13 'Approved', dev09n
     for o in ops:                                # 'Woodland'): the same operation again with it, so the facts carry both
         have = {(_parse_pred(p) or ("", "", ""))[1] for p in o.get("where", [])}
@@ -626,6 +745,9 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
         q.update({f"{b[0]} / {a[0]}": b[1] / a[1] for i, a in enumerate(single) for b in single[i + 1:] if a[1]})
         if q:
             facts["quotients_of_the_values_read"] = q
+        rm = ratio_of_measures(tables, row["Question"], bool(DISPLAYED_Q.search(row["Question"] + " " + row["Context"])))
+        if rm:
+            facts["ratio_of_two_measures"] = rm
     return facts, evidence, ops
 
 
@@ -795,7 +917,8 @@ def derive_changes(ops, tables):
     cells = []
     for o in ops:
         t = by.get(o.get("table"))
-        if t is None or t.shown is None or o.get("field") not in t.df.columns or SECOND.match(str(o.get("field"))):
+        if (t is None or t.shown is None or o.get("field") not in t.df.columns or SECOND.match(str(o.get("field")))
+                or o.get("field") == "row_label"):      # the label column is not a period (41108499: 'England = 63, row_label = 2,025')
             continue
         rows = t.df[_mask(t, o.get("where", []), [])[0]]
         if len(rows) == 1:

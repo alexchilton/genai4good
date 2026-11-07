@@ -254,6 +254,28 @@ def context_decimals(text):
     return None if not m else (int(m.group(1)) if m.group(1).isdigit() else WORD_N[m.group(1).lower()])
 
 
+COMPLEMENT = re.compile(r"\b(outside|excluding|except|other than|rest of)\b", re.I)
+
+
+def named_places(question, options, picked):
+    """The model's place pick, corrected by what the question says verbatim: a place it names is always in; a place
+    named only inside 'the rest of X' / 'outside X' / 'excluding X' means the option holding X and a complement word,
+    not X (2e0fb2b9, run 11: "London or the rest of England" was picked as England + England outside London)."""
+    out = list(picked)
+    for o in options:
+        hits = [m for m in re.finditer(r"(?<![\w])" + re.escape(o) + r"(?![\w])", question, re.I)]
+        if not hits:
+            continue
+        plain = [m for m in hits if not COMPLEMENT.search(question[max(0, m.start() - 16):m.start()])]
+        if plain:
+            out.append(o)
+        else:
+            comp = [x for x in options if x != o and o.lower() in x.lower() and COMPLEMENT.search(x)]
+            out += comp[:1]
+            out = [x for x in out if x != o]
+    return list(dict.fromkeys(out))
+
+
 def answer(row, m, log=print):
     budget = Budget()
     d = context_decimals(row["Question"] + " " + row["Context"])
@@ -275,7 +297,8 @@ def answer(row, m, log=print):
     ents = []
     opts = factlist.entity_options(facts)
     if len(opts) > 2 and factlist.COMPARE.search(row["Question"]):
-        ents = [lab for lab, _ in ground.pick(chat, budget, row["Question"], opts, "places or groups", 4, log)]
+        ents = named_places(row["Question"], opts, [lab for lab, _ in ground.pick(chat, budget, row["Question"], opts, "places or groups", 4, log)])
+        log(f"  places after the named-place check: {ents}")
     sheets = factlist.sheet_options(facts)
     sheet = ""
     if len(sheets) > 1:                          # several sheets hold the same rows (journeys, per head, concessionary share)
@@ -285,6 +308,9 @@ def answer(row, m, log=print):
                                reason if verdict else "", ents, sheet)
     if check.get("passage_obj") is not None and not verdict:
         lines.append(f"F{len(lines) + 1}. Guide: \"{check['passage_obj'].text[:300]}\"")
+    for x in guides.code_facts(row["Question"], row["Context"], sids):
+        if x not in " ".join(lines):
+            lines.append(f"F{len(lines) + 1}. {x}")
     log("  facts:\n    " + "\n    ".join(lines))
     text_ = write_answer(row, lines, verdict, budget, fallback, log)
     evidence = order_evidence(evidence, text_)

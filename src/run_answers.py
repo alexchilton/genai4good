@@ -27,7 +27,8 @@ def found(expected, text):
         return re.search(r"(?<![\w])" + re.escape(expected.lower()) + r"(?![\w])", text.lower()) is not None
     dec = len(str(expected).split(".")[1]) if "." in str(expected) else 0
     nums = [float(x.replace(",", "")) for x in re.findall(r"-?\d[\d,]*(?:\.\d+)?", text)]
-    return any(round(n, dec) == round(float(expected), dec) for n in nums)
+    return any(round(n, dec) == round(abs(float(expected)), dec) or round(n, dec) == round(float(expected), dec)
+               for n in nums)                     # "decreased by 302.40" states -302.4 with a word for the sign
 
 
 m = catalog.manifest(); scores = {}

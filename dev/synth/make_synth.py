@@ -63,10 +63,88 @@ for i in range(n):
                                                          "licence": "CC BY 4.0", "records": n}}, indent=1))
 (FILES / "README.txt").write_text("Ruritania open data: bus timetable (GTFS) and building permits.\n"
                                   "Counts mean records unless distinct values are requested. A blank decision_date means no decision is recorded.\n")
+# ---------------------------------------------------------------- workbooks: twins of the Train sheet failures
+# (2026-11-07) displayed vs stored values, sector rows in German with a total row, two towns as two blocks, a [z] cell
+# with a Notes sheet, and a bus workbook of six look-alike sheets where only passenger-km / journeys answers a ratio.
+import openpyxl
+
+
+def disp(x, d=1):                                 # what Excel shows at d decimals (values are drawn to avoid ties)
+    return float(f"{x:.{d}f}")
+
+
+def draw(lo, hi):
+    while True:
+        x = float(np.round(rng.uniform(lo, hi), 3))
+        if abs(x * 10 - np.floor(x * 10) - 0.5) > 0.02:
+            return x
+
+
+YEARS = [2020, 2021, 2022, 2023, 2024]
+SECT = ["Wohnen", "Verkehr", "Industrie"]
+towns = {}
+for town in ("Northtown", "Southtown"):
+    t = {sec: [draw(80, 900) for _ in YEARS] for sec in SECT}
+    t["Gesamt"] = [round(sum(t[sec][i] for sec in SECT), 3) for i in range(len(YEARS))]
+    towns[town] = t
+wb = openpyxl.Workbook(); ws = wb.active; ws.title = "Energie"
+ws["A1"] = "Energieverbrauch nach Stadt und Sektor (GWh), Ruritanien [note 1]"
+ws["A2"] = "Some shorthand is used in this table, [z] = not applicable, [x] = unavailable."
+r = 4
+for town, t in towns.items():
+    ws.cell(r, 1, town)
+    for j, y in enumerate(YEARS):
+        ws.cell(r, 2 + j, str(y))
+    for k, sec in enumerate(SECT + ["Gesamt"], 1):
+        ws.cell(r + k, 1, sec)
+        for j in range(len(YEARS)):
+            if town == "Southtown" and sec == "Verkehr" and YEARS[j] == 2021:
+                ws.cell(r + k, 2 + j, "[z]")
+            else:
+                c = ws.cell(r + k, 2 + j, t[sec][j]); c.number_format = "0.0"
+    r += 7
+notes = wb.create_sheet("Notes")
+notes.append(["Note number", "Note text"])
+notes.append([1, "Southtown transport (Verkehr) energy use for 2021 cannot be reported because the depot meter was replaced that year; it is shown as [z]."])
+notes.append([2, "Gesamt is the sum of the sector rows."])
+wb.save(FILES / "ruritania_energy.xlsx")
+
+AREAS = ["Capital", "Metropolitan areas", "Other areas", "Ruritania"]
+BY = list(range(2019, 2026))
+def series(lo, hi):
+    v = {a: [draw(lo, hi) for _ in BY] for a in AREAS[:3]}
+    v["Ruritania"] = [round(sum(v[a][i] for a in AREAS[:3]), 3) for i in range(len(BY))]
+    return v
+SHEETS = {"BUS01a": ("Passenger journeys on local bus services by area (millions), Ruritania", series(200, 900), "0"),
+          "BUS01b": ("Passenger journeys per head of population on local bus services by area", series(20, 90), "0.0"),
+          "BUS02a": ("Vehicle kilometres on local bus services by area (millions), Ruritania", series(100, 400), "0"),
+          "BUS03a": ("Passenger kilometres on local bus services by area (millions), Ruritania", series(1500, 5000), "0"),
+          "BUS03b": ("Average bus occupancy (passengers per vehicle) on local bus services by area", series(5, 20), "0.0"),
+          "BUS05": ("Net government support per passenger journey for local bus travel (pence), Ruritania", series(10, 60), "0.0"),
+          # decoys (Fable 2026-11-07, twin 1): titles that share "passenger journeys" / "kilometres" with the real ones
+          "BUS01c": ("Concessionary passenger journeys on local bus services by area (millions), Ruritania", series(60, 300), "0"),
+          "BUS01d": ("Concessionary passenger journeys as a percentage of total passenger journeys by area", series(20, 45), "0.0"),
+          "BUS01e": ("Passenger journeys on local bus services by local authority district (millions), Ruritania", series(20, 90), "0"),
+          "BUS02b": ("Vehicle kilometres on local bus services by region and service type (millions)", series(50, 200), "0"),
+          "BUS04": ("Operating revenue on local bus services by area (million crowns), Ruritania", series(100, 500), "0"),
+          "BUS06": ("Local bus fares index by area (2019 = 100), Ruritania", series(90, 140), "0.0")}
+bw = openpyxl.Workbook(); bw.remove(bw.active)
+for name, (title, v, fmt) in SHEETS.items():
+    ws = bw.create_sheet(name)
+    ws["A1"] = title; ws["A2"] = "Some shorthand is used in this table, [z] = not applicable, [r] = revision."
+    ws.append([]); ws.append(["Year ending March"] + AREAS)
+    for i, y in enumerate(BY):
+        ws.append([str(y)] + [v[a][i] for a in AREAS])
+        for j in range(len(AREAS)):
+            ws.cell(ws.max_row, 2 + j).number_format = fmt
+bw.save(FILES / "ruritania_bus.xlsx")
+
 man = pd.DataFrame([dict(Source_ID=f"SRC_synth{i:02d}", File=f"dev/synth/files/{f}", Original_File=f) for i, f in
-                    enumerate(["ruritania_gtfs.zip", "permits.json", "permits_metadata.json", "README.txt"], 1)])
+                    enumerate(["ruritania_gtfs.zip", "permits.json", "permits_metadata.json", "README.txt",
+                               "ruritania_energy.xlsx", "ruritania_bus.xlsx"], 1)])
 man.to_csv(HERE / "manifest.csv", index=False)
-SIDS = json.dumps(list(man.Source_ID))
+SIDS = json.dumps(list(man.Source_ID[:4]))
+WB_SIDS = json.dumps(list(man.Source_ID[4:]))
 
 # ---------------------------------------------------------------- questions with pandas-computed answers
 P = pd.json_normalize(recs)
@@ -94,4 +172,42 @@ with open(HERE.parent / "dev_synth.jsonl", "w") as f:
     for i, (q, exp) in enumerate(Q, 1):
         dom = "transport" if i <= 8 else "buildings_energy"
         f.write(json.dumps(dict(ID=f"syn{i:02d}", Domain=dom, Question=q, Context=ctx, Source_IDs=SIDS, expected=exp)) + "\n")
-print(f"wrote {len(Q)} questions; files in {FILES}")
+# ---------------------------------------------------------------- workbook questions (displayed values, 2 decimals)
+def pct(a, b):
+    return round(100 * (b - a) / a, 2)
+
+
+DCTX = ("Use the numbers as they are visibly formatted in the supplied workbooks, rather than extra decimal places stored "
+        "inside their cells. Keep intermediate calculations unrounded. Report percentages to two decimal places.")
+g = {t: [disp(x) for x in v["Gesamt"]] for t, v in towns.items()}
+i23, i24, i20 = YEARS.index(2023), YEARS.index(2024), YEARS.index(2020)
+rise = {t: round(g[t][i24] - g[t][i23], 1) for t in g}; rp = {t: pct(g[t][i23], g[t][i24]) for t in g}
+gwin, pwin = max(rise, key=rise.get), max(rp, key=rp.get)
+of20 = {t: round(100 * g[t][i24] / g[t][i20], 2) for t in g}; close = min(of20, key=lambda t: abs(of20[t] - 100))
+nw = [disp(x) for x in towns["Northtown"]["Wohnen"]]; nh = round(nw[i24] - nw[i23], 1)
+b = {k: {a: [disp(x, 0 if SHEETS[k][2] == "0" else 1) for x in v] for a, v in SHEETS[k][1].items()} for k in SHEETS}
+km_per = round(b["BUS03a"]["Ruritania"][-1] / b["BUS01a"]["Ruritania"][-1], 2)
+km_cap = round(b["BUS03a"]["Capital"][-1] / b["BUS01a"]["Capital"][-1], 2)
+j19 = {a: b["BUS01a"][a][0] for a in ("Capital", "Other areas")}; j25 = {a: b["BUS01a"][a][-1] for a in j19}
+of19 = {a: round(100 * j25[a] / j19[a], 2) for a in j19}; nearer = min(of19, key=lambda a: abs(of19[a] - 100))
+WQ = [
+    ("Comparing Northtown and Southtown from 2023 to 2024, which town had the larger rise in total energy use in GWh, and which had the larger percentage rise?",
+     [gwin, rise[gwin], pwin, rp[pwin]]),
+    ("Which town's total energy use in 2024 is closer to its 2020 level: Northtown or Southtown? Give each town's 2024 total as a percentage of 2020.",
+     [close] + [of20[t] for t in g]),
+    ("Did Northtown's housing energy use rise by the same number of GWh as its total energy use from 2023 to 2024?",
+     ["No", nh, rise["Northtown"]]),
+    ("Can we report a zero for Southtown's 2021 transport energy use? A colleague has treated the workbook's [z] entry as zero.",
+     ["No", "not applicable"]),
+    ("Estimate the average distance travelled per bus passenger journey in Ruritania in the year ending March 2025 from the displayed passenger-kilometre and journey totals, in kilometres.",
+     [km_per]),
+    ("What was the average passenger-kilometres per passenger journey in the Capital in the year ending March 2025, using the displayed totals?",
+     [km_cap]),
+    ("Which is closer to its year-ending-March 2019 bus journey total in the year ending March 2025: the Capital or the Other areas? Give each as a percentage of 2019.",
+     [nearer] + [of19[a] for a in of19]),
+]
+with open(HERE.parent / "dev_synth.jsonl", "a") as f:
+    for i, (q, exp) in enumerate(WQ, len(Q) + 1):
+        f.write(json.dumps(dict(ID=f"syn{i:02d}", Domain="transport" if "bus" in q else "buildings_energy", Question=q,
+                                Context=DCTX, Source_IDs=WB_SIDS, expected=exp)) + "\n")
+print(f"wrote {len(Q) + len(WQ)} questions; files in {FILES}")
