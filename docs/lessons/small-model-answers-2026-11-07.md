@@ -98,7 +98,11 @@ Python matches every number and date at the reference's decimals; a local qwen3-
 It never runs on Test material.
 Calibration against 24 hand labels (runs 6, 7, 8): no wrong answer scored right; 7 right answers scored too low, from four rubric faults:
 the question's own period listed as a required element, method notes ("British National Grid") listed as required reasons, a Yes/No verdict invented for a question without one, and a correct extra year counted as a contradiction.
-All four are fixed; the recalibration is next, and the judge is frozen once it agrees with the hand labels.
+All four are fixed, plus one more: a "verdict" the reference does not open with is graded as a finding, not dropped (1bbb3964 had nothing left to grade).
+Recalibrated on runs 6, 7, 8 and 12 (32 answers): 30 agree with the hand labels.
+The two others: run 7 06ffb5b9 "Yes, 3.48 hectares" (the judge says right, the hand label said wrong for the stray "Yes,"; a label call) and run 6 2e0fb2b9, where the 30B reported a contradiction that is not there (both texts say England outside London is closer).
+The judge is frozen at that: further rubric edits moved the misreading between rows rather than removing it.
+It is a second opinion; hand reading and the synthetic checks stay the gate.
 
 ## Still open
 

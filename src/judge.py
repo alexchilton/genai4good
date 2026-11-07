@@ -87,11 +87,14 @@ def has_date(value, candidate):
 def judge(question, reference, candidate):
     els = chat(SYS1, f"QUESTION: {question}\nREFERENCE: {reference}", SCHEMA1)["elements"]
     qn = {v for v, _ in nums(question)}
-    yes_no = re.search(r"\b(yes|no)\b", reference, re.I)
+    yes_no = re.match(r"\s*(yes|no)\b", reference, re.I)    # a verdict only when the reference opens with one ('no CSV-only
+                                                              # references' is not a verdict: 1bbb3964, calibration)
     els = [e for e in els                         # Python enforces the rubric's exclusions (calibration 2026-11-07)
            if not (e["kind"] in ("number", "date") and nums(e["value"] or e["text"])
-                   and all(v in qn for v, _ in nums(e["value"] or e["text"])))      # the question's own period
-           and not (e["kind"] == "verdict" and not yes_no)]                         # a verdict the reference lacks
+                   and all(v in qn for v, _ in nums(e["value"] or e["text"])))]     # the question's own period
+    for e in els:                                 # a "verdict" the reference does not open with is a finding: grade it as
+        if e["kind"] == "verdict" and not yes_no:  # a reason ('no CSV-only references', 1bbb3964)
+            e["kind"] = "reason"
     grades = {}
     for e in els:
         if e["kind"] == "number":
@@ -118,7 +121,9 @@ def judge(question, reference, candidate):
     extra = [f"{c:g}" for c, d in nums(candidate)                      # a candidate number the reference lacks
              if not (d == 0 and 1900 <= c <= 2100)                              # a year is a period, not a claim
              and not any(abs(abs(c) - abs(r)) <= 0.5 * 10 ** -d or abs(100 * c - r) <= 0.005 for r in ref_vals + q_vals)]
-    c = sum(grades.values()) / max(len(grades), 1)
+    if not grades:
+        return dict(elements=els, grades=grades, extra_numbers=[], contradictions=[], correctness=None)   # nothing to grade
+    c = sum(grades.values()) / len(grades)
     if extra or contradictions:
         c = min(c, 0.5)
     return dict(elements=els, grades=grades, extra_numbers=extra, contradictions=contradictions, correctness=round(c, 3))
@@ -139,6 +144,9 @@ def main():
     with open(out, "w") as f:
         for r in rows:
             v = judge(r.get("question") or q.get(r["id"], ""), r["reference"], r["answer"])
+            if v["correctness"] is None:
+                print(f"{r['id'][:8]} NO ELEMENTS: the judge listed nothing gradable", flush=True); bad += right is not None
+                f.write(json.dumps(dict(id=r["id"], **v)) + "\n"); continue
             res.append(v["correctness"])
             miss = [e["text"][:50] for e in v["elements"] if v["grades"].get(e["id"], 0) < 1]
             tag = ""
@@ -150,7 +158,7 @@ def main():
             print(f"{r['id'][:8]} c={v['correctness']:.2f}{tag} | missing: {'; '.join(miss)[:160]} | extra: {v['extra_numbers'][:5]}"
                   f" | contra: {'; '.join(v['contradictions'])[:120]}", flush=True)
             f.write(json.dumps(dict(id=r["id"], **v)) + "\n")
-    print(f"judge {MODEL}: mean correctness {sum(res) / len(res):.3f} over {len(res)}"
+    print(f"judge {MODEL}: mean correctness {sum(res) / max(len(res), 1):.3f} over {len(res)}"
           + (f"; {bad} disagreement(s) with the hand labels" if right is not None else "") + f" -> {out}")
 
 
