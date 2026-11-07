@@ -6,17 +6,19 @@ Team rule: 2-4 people. Code must be released under MIT/Apache at code review.
 ## Now
 
 - Board: v1 **0.0997**, rank 9 of 13 ranked teams (Zindi API, 2026-11-06); #1 is 0.3598.
-- Running: v5, all 600 Test questions (`logs/test_v5.out`, answers appended to `logs/test_v5.jsonl`), then `submissions/v5.md` for upload.
-  v5 = the context cut (d68de17) plus Fable's levers 1-3 (f198240). v3 (full context) stopped at 136/600, v4 (cut only) at 50/600; both resume.
-- Measured on the same model (qwen3:1.7b), deterministic since predicate order was fixed:
+- Running: **v7**, all 600 Test questions on the compose pipeline (e451b97), `logs/test_v7.out` -> `submissions/v7.md` for upload.
+  v5 (model-written answers) stopped at 423/600 and v6 was not started; both resume from their jsonl.
+- Measured, answer text (does the expected value appear in the answer), qwen3:1.7b, `src/run_answers.py`:
 
-  | code | Dev named | Dev no-file | Train (8) | evidence on the reference's cells |
+  | pipeline | Dev named | Dev no-file | synthetic | Train reference numbers in the answer |
   |---|---|---|---|---|
-  | full context (v3) | 1.000 (run before the order fix) | 0.833 | about 2 | not counted |
-  | context cut (v4) | 1.000 | 0.833 | about 4.5 | 2 of 8 |
-  | cut + levers 1-3 (v5) | 1.000 | 0.833 | about 5 | 5 of 8 |
+  | the model writes the answer (v5) | 0.667 | 0.375 | 0.750 | 8/12 |
+  | Python writes the answer (compose, v7) | **1.000** | **0.708** | **0.938** | 8/12, lead word 8/8 |
 
-  Train is 8 questions: one flip is 0.125, so the Train column is a direction, not a measurement. Logs: `logs/ctx_ab/`, `logs/levers_ab/`.
+  The facts held the expected value on 1.000 / 0.833 of Dev: the model's prose lost a third to half of it.
+- Prompt arm (branch `prompt`, not merged; logs `logs/prompt_ab/`): three worked plans, no empty-plan exit, the reason quoted by sentence id.
+  Dev+synthetic total 35.5/40 for qwen3:1.7b (same as compose), 36 with plan thinking on (4x slower), qwen3.5:2b 34, qwen2.5:3b 32
+  (its Dev no-file 0.000 -> 0.458 once the empty-plan exit was gone); Train lower (5/12 for 1.7b). Kept out until it beats compose.
 - Model: qwen3:1.7b (2.03B). Larger models lost on the same code (Dev named / no-file): qwen3.5:2b 0.958 / 0.875, Phi-4-mini (3.84B) 0.750 / 0.833,
   qwen2.5:3b (3.09B) 0.375-0.458 / 0.000 (also on the cut context). These are pre-determinism runs: treat a difference under 0.1 as noise.
 - Synthetic check for those formats (`dev/synth/make_synth.py`: a generated GTFS feed and JSON permit records, 16 pandas-scored questions, no Test material): 0.719 with the readers, 0.906 after one-character predicates and the dropped-filter rerun.
@@ -43,9 +45,9 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
     model call 1         plan: up to 4 typed operations, every field an enum of Python's lists (Ollama JSON schema)
     ops.execute          Python: runs the plan, adds year-to-year changes, writes the facts as sentences
     ops.fact_lines       Python: names the winner across blocks (cities), quotients for per/ratio questions, the Context's decimals
-    model call 2         guide check: verdict (yes / no / cannot settle, only if the question has a yes/no part), passage id (enum), reason
-    model call 3         the answer, 1-4 sentences from the facts only; Python writes the yes/no word in front of it
-    fallback             if the plan finds nothing: the model writes Python over references R1..Rn, retried on errors
+    model call 2         guide check: verdict (yes / no / cannot settle, only if the question has a yes/no part), passage id (enum), one-sentence reason
+    compose.answer_text  Python: the answer, one sentence per result and change, the asked-for statistic, the yes/no word first
+    (no fallback)        if the plan finds nothing, the guide check answers; the model no longer writes code or prose
     make_submission.py   one paragraph and exactly one evidence line per question: the line holding the answer's numbers
 
 ## What failed and why
@@ -66,3 +68,6 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - `src/`: our pipeline (`agent.py`, `ops.py`, `guides.py`, `retrieve.py`, `tools.py`, `catalog.py`, `make_submission.py`); `src/run_dev.py`, `src/run_train.py`: the dev and Train checks.
 - `dev/`: 12 Liverpool questions with and without file names, with expected values. `tests/test_ops.py`: 8 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
 - `submissions/`: generated Markdown (gitignored). `docs/ideas/`: Fable's 2026-11-05 plan and 2026-11-06 levers.
+
+- **The model's prose lost the numbers Python had computed.** With the right value in the facts on 1.000 of Dev named, the model-written answers kept 0.667 ("the computed facts do not provide..."). Python now writes the answer.
+- **The empty-plan instruction was an exit the 3B model took** on 13-18 of 24 Dev questions; without it qwen2.5:3b's Dev no-file went 0.000 -> 0.458.
