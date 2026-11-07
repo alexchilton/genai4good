@@ -557,7 +557,9 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
         log(f"  op {i + 1}: {json.dumps(o)[:200]} -> {json.dumps(r.get('value', r.get('error')), default=str)[:200]}")
         if "also" not in r:
             continue
-        res = {"file": r["provenance"].split(", rows where")[0], "what": r["what"], "also": r["also"]}
+        res = {"file": r["provenance"].split(", rows where")[0], "what": r["what"], "also": r["also"],
+               "op": o.get("op"), "field": r.get("field"), "cond": r["provenance"].split(", rows where ", 1)[-1].split(" -> ")[0].split("; compared")[0],
+               "file2": next((t.locator for t in tables if t.tid == o.get("table2")), None), "field2": o.get("field2")}
         if "error" not in r:
             res["value"] = r["value"]
         others = {}

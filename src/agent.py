@@ -13,6 +13,7 @@ import traceback
 import urllib.request
 
 import catalog
+import compose
 import guides
 import ops
 import retrieve
@@ -166,64 +167,21 @@ def answer(row, m, log=print):
     d = context_decimals(row["Question"] + " " + row["Context"])
     DECIMALS.clear(); DECIMALS.update({"n": d} if d is not None else {})
     sids = json.loads(row["Source_IDs"])
-    _, refs = retrieve.refs_for(row["Question"], row["Context"], sids)
-    listing, left = [], REF_BUDGET
-    for r in refs:
-        line = f"{r.rid}: {r.text}"
-        if left - len(line) < 0:
-            break
-        listing.append(line); left -= len(line)
-    refs = refs[:len(listing)]                      # only the references the model was shown can be used
-    user = f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nREFERENCES:\n" + "\n".join(listing)
-    msgs = [{"role": "system", "content": CODE_SYS}, {"role": "user", "content": user}]
-    facts, used, err = None, [], None
     op_facts, op_evidence, _ = ops.plan_and_run(row, sids, chat, budget, guides.passages(row["Question"], row["Context"], sids), log)
-    if op_facts:                                    # typed operations answered: no free-form code for this question
-        facts = op_facts
-    for k in range(0 if op_facts else CODE_TRIES):
-        if budget.calls >= MAX_CALLS - 2 or budget.tokens >= MAX_TOKENS - RESERVE:
-            break
-        reply = chat(msgs, budget, max_new=min(3000, MAX_TOKENS - RESERVE - budget.tokens))
-        try:
-            facts, used = run_code(extract_code(reply), refs)
-            log(f"  try {k + 1}: ok {json.dumps(facts, default=str)[:300]} USED {used}")
-            break
-        except Exception:
-            err = traceback.format_exc(limit=1)[-800:]
-            log(f"  try {k + 1}: {err.strip().splitlines()[-1][:200]}")
-            msgs += [{"role": "assistant", "content": reply},
-                     {"role": "user", "content": f"That failed:\n{err}\nFix it. Reply with one corrected python block."}]
-    failed = facts is None
-    if failed:                                      # no computed facts: the answer rests on the guide check alone
-        facts, used = {}, []
-    by = {r.rid: r for r in refs}
-    evidence = list(op_evidence) + [f"{by[u].sid} | {by[u].locator} | {by[u].text.split(' = ')[0][:120]}" for u in used]
+    facts, used, failed = op_facts or {}, [], not op_facts   # no free-form code: with no table the guide check answers
+    evidence = list(op_evidence)
     yes_no = bool(YES_NO.search(row["Question"]))
     check = guide_check(row, sids, facts, budget, log, yes_no)
     if check.get("passage_obj") is not None:
         p = check["passage_obj"]
         evidence.append(f"{p.sid} | {p.locator} | {p.text[:120]}")
-    guide_txt = (f"verdict {check.get('verdict')}; reason: {check.get('reason', '')}"
-                 + (f"; passage: {check['passage_obj'].text[:600]}" if check.get("passage_obj") is not None else ""))
     VERDICT = {"yes": "Yes.", "no": "No.", "cannot_determine": "The supplied data cannot settle this."}
     lead = VERDICT.get(check.get("verdict"), "") if yes_no else ""
-    if not facts:                                   # nothing computed: the guide check is the answer, written by Python
-        text_ = " ".join(x for x in (lead, str(check.get("reason", "")).strip()) if x)
-        text_ = text_ or "The supplied sources do not contain what this question needs."
-    elif budget.ok():
-        text_ = chat([{"role": "system", "content": ANSWER_SYS},
-                      {"role": "user", "content": f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"
-                                                  f"COMPUTED FACTS:\n{facts_text(facts)[:3500]}\n"
-                                                  f"GUIDE CHECK: {guide_txt}" + (f"\nLEAD WITH: {lead}" if lead else "")}],
-                     budget, 400, think=False).strip()
-    else:
-        text_ = "; ".join(f"{k}: {v}" for k, v in facts.items()) or check.get("reason", "")
-    if lead and facts:                              # the 1.7B model ignored LEAD WITH on 2 of 3 Train yes/no rows:
-        text_ = re.sub(r"^\s*(yes|no|partly|the supplied data cannot settle this)\b[.,:;]?\s*", "", text_, flags=re.I)
-        text_ = f"{lead} {text_}"                   # Python writes the verdict word, the model the rest
+    reason = str(check.get("reason", "")).strip() if (yes_no or check.get("passage_obj") is not None) else ""
+    text_ = compose.answer_text(facts, row["Question"], DECIMALS.get("n", 2), lead, reason)   # Python writes the answer
     evidence = order_evidence(evidence, text_)
     check.pop("passage_obj", None)
-    return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=len(refs), code_failed=failed,
+    return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=0, code_failed=failed,
                 guide=check, calls=budget.calls, tokens=budget.tokens)
 
 
