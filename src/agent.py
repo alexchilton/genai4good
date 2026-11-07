@@ -60,11 +60,10 @@ USED = ["R19", "R23"]
 GUIDE_SYS = """You check a question about municipal data against the guide passages that come with the data.
 Many questions carry a premise or a plan ("Can we...", "Is that enough...", "Does X mean Y...", "A colleague says...").
 The guide often says why it is wrong, what the data does not establish, or which rule applies.
-Return JSON with:
-  verdict: "yes", "no", "partly", "cannot_determine" (the supplied data and guides do not contain what is needed),
-           or "numbers_only" (the question only asks for values, with no yes/no or judgement part)
-  passage: the id of the passage that settles it, or "none" if no passage applies
-  reason:  one sentence that states the rule or caveat in the passage's own words"""
+Every guide sentence has an id like P2.3. Return JSON with:
+  verdict:  the answer to the yes/no part of the question, judged by the guide and the computed facts
+  passage:  the id of the passage that settles it, or "none"
+  sentence: the id of the ONE sentence that states the rule or caveat, or "none"; it is quoted word for word in the answer"""
 
 ANSWER_SYS = """Write the final answer to the question in plain English: 1-4 plain sentences, no lists, no numbering.
 Use ONLY the computed facts and the guide check; never introduce a number that is not in the computed facts.
@@ -222,18 +221,24 @@ def slim(x, depth=0):
     return x
 
 
+def _sentences(text):
+    return [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9(\"'])", text) if len(x.strip()) > 2]
+
+
 def guide_check(row, sids, facts, budget, log=print, yes_no=True):
     """One JSON call: verdict, the settling guide passage (an enum of the passage ids) and a one-sentence reason."""
     ps = guides.passages(row["Question"], row["Context"], sids)
     if not ps or not budget.ok():
         return {"verdict": "numbers_only" if (facts or not yes_no) else "cannot_determine", "reason": "", "passage": "none", "n_passages": len(ps)}
+    sent = {f"{p.pid}.{k}": x for p in ps for k, x in enumerate(_sentences(p.text), 1)}   # the reason is quoted, never written
     schema = {"type": "object", "properties": {
         "verdict": {"type": "string", "enum": ["yes", "no", "cannot_determine"] if yes_no else ["numbers_only"]},
         "passage": {"type": "string", "enum": [p.pid for p in ps] + ["none"]},
-        "reason": {"type": "string"}}, "required": ["verdict", "passage", "reason"]}
+        "sentence": {"type": "string", "enum": list(sent) + ["none"]}}, "required": ["verdict", "passage", "sentence"]}
     user = (f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"
             f"COMPUTED FACTS: {facts_text(facts)[:1500] if facts else 'none'}\nGUIDE PASSAGES:\n"
-            + "\n".join(f"{p.pid} [{p.locator}]: {p.text}" for p in ps))
+            + "\n".join(f"{p.pid} [{p.locator}]:\n" + "\n".join(f"  {i}: {x}" for i, x in sent.items() if i.startswith(p.pid + "."))
+                        for p in ps))
     try:
         out = json.loads(chat([{"role": "system", "content": GUIDE_SYS}, {"role": "user", "content": user}], budget, 300,
                               think=False, fmt=schema))
@@ -241,6 +246,9 @@ def guide_check(row, sids, facts, budget, log=print, yes_no=True):
         log(f"  guide check failed: {type(e).__name__}: {str(e)[:120]}")
         return {"verdict": "cannot_determine", "reason": "", "passage": "none", "n_passages": len(ps)}
     by = {p.pid: p for p in ps}
+    out["reason"] = sent.get(out.get("sentence"), "")
+    if out.get("passage") in (None, "none") and out.get("sentence") in sent:   # the sentence names its passage
+        out["passage"] = out["sentence"].rsplit(".", 1)[0]
     out["passage_obj"] = by.get(out.get("passage"))
     out["n_passages"] = len(ps)
     log(f"  guide: {out.get('verdict')} {out.get('passage')} {str(out.get('reason'))[:160]}")

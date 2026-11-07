@@ -93,7 +93,7 @@ ASK = [   # the statistic a question's words ask for -> the key in context_stats
 ]
 
 
-def stats_sentence(r, question, dec):
+def stats_sentence(r, question, dec, said=""):
     """The plan picked a near-miss operation (sum for a mean, count for a blank count): the matched rows' statistics
     carry the asked-for number; say it in one sentence."""
     a, fld = r.get("also") or {}, r.get("field") or "the field"
@@ -105,7 +105,8 @@ def stats_sentence(r, question, dec):
                 k, n = next(iter(v.items())); v = f"{k} ({fmt(n, dec)} records)"
             else:
                 v = fmt(v, dec)
-            bits.append(tpl.format(f=fld, v=v))
+            if v not in said:                     # the result sentence already gave this number
+                bits.append(tpl.format(f=fld, v=v))
     if not bits:
         return ""
     return f"Of the {fmt(a.get('records', 0), dec)} matching records{_where(r.get('cond'))}, " + "; ".join(dict.fromkeys(bits)) + "."
@@ -129,7 +130,7 @@ def answer_text(facts, question, dec=2, lead="", reason=""):
         s = result_sentence(facts[k], dec)
         if s and s not in out and not (ch and facts[k].get("op") in KIND and "row_label" in str(facts[k].get("cond"))):
             out.append(s)                         # a sheet cell read raw is already inside the change sentences
-        x = stats_sentence(facts[k], question, dec)
+        x = stats_sentence(facts[k], question, dec, " ".join(out))
         if x and x not in out and not (ch and "row_label" in str(facts[k].get("cond"))):
             out.append(x)
     for lab, x in list((facts.get("quotients_of_the_values_read") or {}).items())[:2]:

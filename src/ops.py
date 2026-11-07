@@ -9,6 +9,7 @@ Tables: CSV/TSV files, every layer of a GeoJSON / GeoPackage (with _area_m2 / _l
 every table of a SQLite file. Blank means empty after trimming spaces, or null (the guides' trim-aware rule).
 """
 import json
+import os
 import re
 from dataclasses import dataclass, field
 
@@ -463,14 +464,51 @@ def describe(tables, max_cols=40):
     return "\n".join(lines)
 
 
-SYS = """You plan record operations that answer a question about municipal data. You do not compute anything: Python
-runs the operations you choose on the tables listed. Choose 1-4 operations; each picks a table, an op and, where needed,
-a field and predicates. Use only predicates from the PREDICATES list (they are the values that really occur in the
-data), and numeric conditions only on numbers that appear in the question. Follow the guide's definitions (which
-values a rule selects, records vs distinct keys). If the question has no record part (only a yes/no about meaning,
-rights or method), return an empty list.
+SYS = """You plan record operations that answer a question about municipal data. Python runs them on the tables
+listed and computes every number; you only choose. Choose 1-4 operations. Each picks a table, an op and, where needed, a
+field and predicates. Filter with predicates from the PREDICATES list (values that really occur in the data) or with a
+sheet's row label; use numeric conditions only on numbers in the question. A row label may be in another language:
+pick the label that means what the question says. Follow the guide's definitions (records vs distinct keys).
 OPERATIONS:
 """ + OP_DOC
+
+
+FEWSHOT = [   # invented tables (no Train or Test file), the exact user format, the plan we want back
+    ("""QUESTION: How many street lights in lights.csv are LED and still active?
+CONTEXT: Counts mean records.
+GUIDE:
+(none)
+TABLES:
+T1 = lights.csv: 2410 rows; fields: light_id (e.g. L0001, L0002, L0003); type (e.g. LED, Sodium, Mercury); status (e.g. active, removed); ward (e.g. North, South, East)
+PREDICATES:
+T1.status == 'active'
+T1.type == 'LED'
+NUMBERS IN THE QUESTION: none""",
+     {"ops": [{"op": "count", "table": "T1", "field": "none", "where": ["T1.type == 'LED'", "T1.status == 'active'"]}]}),
+    ("""QUESTION: By how much did energy use for transport change from 2021 to 2022, in GWh and percent?
+CONTEXT: Report GWh and percentages to two decimal places.
+GUIDE:
+(none)
+TABLES:
+T1 = energie.xlsx, sheet Daten, block 'Stadt' (header row 3) [Energieverbrauch GWh]: rows Wohnen, Verkehr, Industrie, Gesamt (= sum of the other rows: a total); columns ['2020', '2021', '2022']
+PREDICATES:
+(none)
+A sheet's row is also selected as Tn.row_label == '<row label>', for any row label listed in TABLES.
+NUMBERS IN THE QUESTION: [2021.0, 2022.0]""",
+     {"ops": [{"op": "change", "table": "T1", "field": "2021", "field2": "2022", "where": ["T1.row_label == 'Verkehr'"]}]}),
+    ("""QUESTION: What is the average length in metres of the paths, and how many distinct parks have at least one path?
+CONTEXT: Counts mean records unless distinct values are requested.
+GUIDE:
+(none)
+TABLES:
+T1 = parks.zip, member parks.txt: 40 rows; fields: park_id (e.g. PK01, PK02, PK03); name (e.g. Riverside, Old Mill, Hill Top)
+T2 = parks.zip, member paths.txt: 312 rows; fields: path_id (e.g. W001, W002, W003); park_id (e.g. PK01, PK01, PK07); length_m (e.g. 120.5, 88.0, 301.2); surface (e.g. gravel, asphalt, grass)
+PREDICATES:
+(none)
+NUMBERS IN THE QUESTION: none""",
+     {"ops": [{"op": "mean", "table": "T2", "field": "length_m", "where": []},
+              {"op": "count_distinct", "table": "T2", "field": "park_id", "where": []}]}),
+]
 
 
 def plan_schema(tables, preds, nums):
@@ -489,7 +527,7 @@ def plan_schema(tables, preds, nums):
         "table2": {"type": "string", "enum": tids + ["none"]},
         "field2": {"type": "string", "enum": fields}},
         "required": ["op", "table", "field", "where"]}
-    return {"type": "object", "properties": {"ops": {"type": "array", "items": op, "maxItems": 4}}, "required": ["ops"]}
+    return {"type": "object", "properties": {"ops": {"type": "array", "items": op, "minItems": 1, "maxItems": 4}}, "required": ["ops"]}
 
 
 RATIO = re.compile(r"\bper\b|\bratio\b|\baverage\b|\bdivid", re.I)
@@ -528,8 +566,10 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
                if len(preds) > len(shown) else "")
             + f"\nNUMBERS IN THE QUESTION: {nums or 'none'}")
     try:
-        plan = json.loads(chat([{"role": "system", "content": SYS}, {"role": "user", "content": user[:14000]}], budget, 600,
-                               think=False, fmt=plan_schema(tables, preds, nums)))
+        shots = [m for u, p in FEWSHOT for m in ({"role": "user", "content": u}, {"role": "assistant", "content": json.dumps(p)})]
+        think = os.getenv("MUNICIPAL_QA_PLAN_THINK") == "1"          # A/B arm on this branch only
+        plan = json.loads(chat([{"role": "system", "content": SYS}] + shots + [{"role": "user", "content": user[:14000]}], budget,
+                               6000 if think else 600, think=think, fmt=plan_schema(tables, preds, nums)))
     except Exception as e:
         log(f"  ops: plan failed {type(e).__name__}: {str(e)[:120]}")
         return {}, [], []
