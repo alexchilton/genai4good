@@ -544,6 +544,9 @@ def plan_schema(tables, preds, nums):
 SECOND = re.compile(r"^\d{4} \(\d+\)$")      # '2023 (56)': a year header's second occurrence, another series (4abd19dd)
 
 
+DAYS_Q = re.compile(r"\bhow many (calendar |working )?days\b", re.I)
+MOST_Q = re.compile(r"\bmost (common|frequent)\b|\bwhich \S+(?: \S+)? (?:appears|occurs) most\b", re.I)
+PCT_Q = re.compile(r"\b(what|which) (percentage|percent|share|proportion)\b|\bwhat % of\b", re.I)
 DISPLAYED_Q = re.compile(r"visibly formatted|as displayed|displayed values|displayed|as shown|as formatted", re.I)
 RATIO = re.compile(r"\bper\b|\bratio\b|\baverage\b|\bdivid", re.I)
 KEY_CHECK = re.compile(r"only in|present in (only )?one|missing from|absent from|\bjoin|in both|match(es)? (between|across)", re.I)
@@ -683,9 +686,38 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
         if pp and pp[0] != tid and tid in by_id and pp[1] in by_id[tid].df.columns:
             return f"{tid}.{pp[1]} == {pp[2]!r}"
         return p
+    for o in ops:                                # a filter on a column only another table has, when that table also has
+        for p in o.get("where", []):             # the op's field: the op is meant for that table (dev08n: T1's lookup
+            pp = _parse_pred(p)                  # filtered on T2.tree-preservation-order and returned arbitrary rows)
+            t0, t1 = by_id.get(o.get("table")), by_id.get(pp[0]) if pp else None
+            if (pp and t0 is not None and t1 is not None and pp[0] != o.get("table") and pp[1] not in t0.df.columns
+                    and pp[1] in t1.df.columns and (o.get("field") in (None, "none") or o.get("field") in t1.df.columns)):
+                o["table"] = pp[0]
+                break
     for o in ops:
         o["where"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where", []) if p != "none"))
         o["where2"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where2", []) if p != "none"))
+    for o in list(ops):                          # the operation the question's wording names, when the plan chose another
+        if MOST_Q.search(row["Question"]) and o.get("field") not in (None, "none", "row_label") and o.get("op") != "most_common":
+            ops.append(dict(o, op="most_common"))    # dev03: "which type is most common" planned as count_distinct + share
+        if PCT_Q.search(row["Question"]) and o.get("where") and o.get("op") in ("count", "lookup", "list_values"):
+            ops.append(dict(o, op="share"))           # dev06: "what percentage ... have Area" planned as a count
+    if DAYS_Q.search(row["Question"]):           # "how many days from its made date to its confirmed date": every table
+        words = re.findall(r"\b(?:from|between)\s+(?:its|the)?\s*(\w+)[\s\w]*?\s+(?:to|and)\s+(?:its|the)?\s*(\w+)", row["Question"], re.I)
+        for t in tables:                         # holding the named record and two date columns named by those words
+            if not words:
+                break
+            w1, w2 = (x.lower()[:4] for x in words[0])
+            c1 = [c for c in t.df.columns if "date" in str(c).lower() and str(c).lower().startswith(w1)]
+            c2 = [c for c in t.df.columns if "date" in str(c).lower() and str(c).lower().startswith(w2)]
+            pr = [p for p in preds if p.startswith(t.tid + ".") and "row_label" not in p]
+            if c1 and c2 and pr:                 # dev08n: the plan read tpo-trees.csv with a filter from another table
+                ops.append({"op": "date_diff_days", "table": t.tid, "field": c1[0], "field2": c2[0], "where": [pr[0]], "where2": []})
+    seen_ops = []
+    for o in ops:
+        if o not in seen_ops:
+            seen_ops.append(o)
+    ops = seen_ops[:8]
     extra = []                                   # the plan dropped a filter the question names (syn13 'Approved', dev09n
     for o in ops:                                # 'Woodland'): the same operation again with it, so the facts carry both
         have = {(_parse_pred(p) or ("", "", ""))[1] for p in o.get("where", [])}

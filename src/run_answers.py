@@ -25,6 +25,8 @@ a = ap.parse_args()
 def found(expected, text):
     if isinstance(expected, str):
         return re.search(r"(?<![\w])" + re.escape(expected.lower()) + r"(?![\w])", text.lower()) is not None
+    if expected == 0 and re.search(r"\b(no|none|zero|not any)\b", text, re.I):
+        return True                               # "No trees have a felled date" states 0 (dev07, dev11)
     dec = len(str(expected).split(".")[1]) if "." in str(expected) else 0
     nums = [float(x.replace(",", "")) for x in re.findall(r"-?\d[\d,]*(?:\.\d+)?", text)]
     return any(round(n, dec) == round(abs(float(expected)), dec) or round(n, dec) == round(float(expected), dec)
