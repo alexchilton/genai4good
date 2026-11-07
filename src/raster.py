@@ -26,6 +26,24 @@ def _is_tif(sid):
     return tools.name(sid).lower().endswith((".tif", ".tiff"))
 
 
+CLASS_GENERIC = {"vegetation", "cover", "bodies", "land", "sparse", "permanent", "areas", "area"}
+
+
+def named_classes(question, names):
+    """Legend codes the question names, in the order it names them ('tree cover, shrubland, grassland ...';
+    'from Tree cover to Built-up'); a 'non-crop' word names nothing (e356b57c)."""
+    q = re.sub(r"\bnon-\w+", " ", question.lower())
+    pos = {}
+    for c, nm in names.items():
+        for w in re.findall(r"[a-z]{4,}", nm.lower()):
+            if w in CLASS_GENERIC:
+                continue
+            m = re.search(r"\b" + re.escape(w[:5] if len(w) > 5 else w), q)
+            if m:
+                pos[c] = min(pos.get(c, 10 ** 6), m.start())
+    return sorted(pos, key=pos.get)
+
+
 def legend(sids):
     """{code: name} from 'NN Name, NN Name and NN Name' runs in the cited text sources (ESA WorldCover notes)."""
     out = {}
@@ -269,7 +287,17 @@ def raster_facts(question, sids, context=""):
                     parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {A(w[i])}{B(w[i]) if i in named else ''} "
                              f"({100 * w[i] / tot:.2f}%; {int(np.bincount(inv)[i]):,} cells)" for i in keep]
                     absent = [nm for c, nm in names.items() if nm.lower() in q and c not in set(int(x) for x in codes)]
-                    if re.search(r"\bgreen\b|vegetat", q):   # not "greener" (4400acff asks for tree cover)   # "how much of Cape Town is green ... counting farms" (c402917d)
+                    nc = [c for c in named_classes(question, names) if c in set(int(x) for x in codes)]
+                    if len(nc) >= 3:                     # the question's own class set ("non-crop vegetation" = six classes, e356b57c)
+                        gx = float(sum(w[i] for i in range(len(codes)) if int(codes[i]) in nc))
+                        parts.insert(0, f"the classes the question names ({', '.join(names[c] for c in nc)}) together {A(gx)}{B(gx)} ({100 * gx / tot:.2f}%)")
+                    if "water" in q and re.search(r"exclud|without", q):   # "one including mapped water ..., one excluding it" (e9b4268e)
+                        wi = [i for i in range(len(codes)) if re.search(r"water", names.get(int(codes[i]), ""), re.I)]
+                        wa = float(sum(w[i] for i in wi)); nw = tot - wa
+                        if wi and nw > 0:
+                            parts.insert(0, f"excluding {names[int(codes[wi[0]])]} ({A(wa)}) the total is {A(nw)}: " + "; ".join(
+                                f"{names.get(int(codes[i]), '')} {100 * w[i] / nw:.2f}% of it" for i in range(len(codes)) if int(codes[i]) in nc[:4] and i not in wi))
+                    if len(nc) < 3 and re.search(r"\bgreen\b|vegetat", q):   # not "greener" (4400acff asks for tree cover)   # "how much of Cape Town is green ... counting farms" (c402917d)
                         veg = [i for i in range(len(codes)) if re.search(r"tree|shrub|grass|wetland|mangrove|moss|lichen|crop", names.get(int(codes[i]), ""), re.I)]
                         crop = [i for i in veg if re.search(r"crop", names.get(int(codes[i]), ""), re.I)]
                         if veg:
@@ -325,7 +353,7 @@ def raster_facts(question, sids, context=""):
                                       + (f" ({100 * (x1 - x0) / x0:+.2f}% of the {ya[-1]} figure)" if x0 else "") + ".",
                                       sb, f"{nm} change {ya[-1]}->{yb[-1]}", f"{A(x1 - x0)}"))
         cls = [s_ for s_ in tifs if not dss[s_].dtypes[0].startswith("float")]
-        if len(cls) >= 2 and re.search(r"different label|changed? (?:label|class)|jointly valid|both (?:maps|editions)", question, re.I):
+        if len(cls) >= 2 and re.search(r"different label|changed? (?:label|class)|jointly valid|both (?:maps|editions)|\bmove|transition|turn(?:ed)? into|becom", question, re.I):
             for i, s1 in enumerate(cls):                     # cell-by-cell on the same grid: the share of jointly valid
                 for s2 in cls[i + 1:]:                       # cells whose label differs (1f1d2109)
                     d1, d2 = dss[s1], dss[s2]
@@ -339,6 +367,14 @@ def raster_facts(question, sids, context=""):
                     lines.append((f"{tools.name(s1)} vs {tools.name(s2)} on the same grid: {nb:,} jointly valid cells, {nd:,} with a different label "
                                   f"({100 * nd / nb:.2f}% of the cells, {100 * dw / jw:.2f}% of their geodesic area).", s2, "cell-by-cell label change",
                                   f"{100 * nd / nb:.2f}%"))
+                    nc = named_classes(question, names)
+                    if len(nc) == 2 and re.search(r"\bfrom\b|\bmove|turn(?:ed)? into|becom", question, re.I):   # e634b339
+                        old, new = sorted((s1, s2), key=lambda s: tools.name(s))   # file names carry the year
+                        o, n_ = (a1, a2) if old == s1 else (a2, a1)
+                        tr = both & (o.filled(0) == nc[0]) & (n_.filled(0) == nc[1])
+                        lines.insert(0, (f"Cells labelled {names[nc[0]]} in {tools.name(old)} and {names[nc[1]]} in {tools.name(new)} (same grid, cell by cell): "
+                                         f"{int(tr.sum()):,} cells, {_fmt(float((tr * am).sum()) / 1e4)} ha = {_fmt(float((tr * am).sum()) / 1e6)} km² (geodesic); "
+                                         f"a map-label transition, not a measured land change.", new, f"{names[nc[0]]} -> {names[nc[1]]}", f"{int(tr.sum())} cells"))
         return lines
     finally:
         for d in dss.values():

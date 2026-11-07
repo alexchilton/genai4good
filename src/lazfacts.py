@@ -17,7 +17,7 @@ import tools
 FT = 0.3048006096012192                           # US survey foot in metres
 CACHE = catalog.ROOT / "data" / "cache" / "laz"
 POINT_Q = re.compile(r"\bpoints?\b|\brecords?\b|\bclass(?:es|ification)?\b|\blabell?ed\b|\breturns?\b|\blaz\b|\blas\b|\bheader\b"
-                     r"|\bdensity\b|\bflown\b|\bflight\b|\bwithheld\b|\bcoordinate system\b|\bvertical\b|\bextrema\b|\bpulse", re.I)
+                     r"|\bz\b|\bdensity\b|\bflown\b|\bflight\b|\bwithheld\b|\bcoordinate system\b|\bvertical\b|\bextrema\b|\bpulse", re.I)
 
 
 def _summary(sid):
@@ -66,6 +66,45 @@ def _summary(sid):
     return out
 
 
+def _in_zone(sid, label, geom):
+    """{points, classes} of the LAZ records whose x/y fall inside one polygon (cached per file and zone)."""
+    f = CACHE / f"{sid}__zone_{re.sub(r'[^A-Za-z0-9]+', '_', label)[:40]}.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    import laspy
+    import shapely
+    shapely.prepare(geom)
+    out = {"points": 0, "classes": {}}
+    with laspy.open(tools.path(sid)) as rd:
+        for chunk in rd.chunk_iterator(2_000_000):
+            x, y = np.asarray(chunk.x), np.asarray(chunk.y)
+            inside = shapely.contains_xy(geom, x, y)
+            out["points"] += int(inside.sum())
+            for c, n in zip(*np.unique(np.asarray(chunk.classification)[inside], return_counts=True)):
+                out["classes"][str(int(c))] = out["classes"].get(str(int(c)), 0) + int(n)
+    f.write_text(json.dumps(out))
+    return out
+
+
+def zone_facts(question, sids, s, sid, name, dec):
+    """Records inside each polygon the question names (ee3dff0a: 'within North quay, how many actual point records').
+    A LAZ without a CRS is read in the polygons' own coordinates when they overlap its extent."""
+    import raster
+    out = []
+    for label, geom, zsid in raster._zones(question, sids, None):
+        x0, y0, x1, y1 = geom.bounds
+        if x1 < s["mins"][0] or x0 > s["maxs"][0] or y1 < s["mins"][1] or y0 > s["maxs"][1]:
+            continue
+        z = _in_zone(sid, label, geom)
+        n = z["points"]
+        cls = sorted(((int(c), v) for c, v in z["classes"].items()), key=lambda t: -t[1])
+        out.append((f"{name}: point records whose x/y fall inside {label} ({tools.name(zsid)}): {n:,}" + (
+            "; by classification: " + "; ".join(f"class {c}: {v:,} ({100 * v / n:.{dec}f}%)" for c, v in cls) if n else "")
+            + ("" if s.get("crs") else " (the LAZ records no CRS; read in the polygon file's coordinates, which overlap the tile)") + ".",
+            sid, f"{name}, inside {label}", f"{n} records inside {label}"))
+    return out
+
+
 def _fmt(x, d=2):
     return f"{x:,.{d}f}"
 
@@ -90,12 +129,19 @@ def laz_facts(question, sids, dec=2):
         unit = {"ft": "US survey feet", "m": "metres"}.get(s.get("unit"), "unstated units (no CRS in the header)")
         out.append((f"{name} header: {n:,} point records; LAS {s['version']} point format {s['point_format']}; header creation date "
                     f"{s['creation_date'] or 'blank'} (the file's creation, not necessarily the flight); x {s['mins'][0]:,.2f} to {s['maxs'][0]:,.2f}, "
-                    f"y {s['mins'][1]:,.2f} to {s['maxs'][1]:,.2f}, z {s['mins'][2]:,.2f} to {s['maxs'][2]:,.2f} ({unit}); "
+                    f"y {s['mins'][1]:,.2f} to {s['maxs'][1]:,.2f}, z {s['mins'][2]:,.2f} to {s['maxs'][2]:,.2f} ({unit}"
+                    + (f"; z = {s['mins'][2] * k:,.2f} to {s['maxs'][2] * k:,.2f} m" if k != 1.0 else "") + "); "   # e7c1c500
                     f"CRS {s.get('crs') or 'none recorded'}.", sid, f"{name}, header", f"points {n}, created {s['creation_date']}"))
         if re.search(r"rectangle|extent|extrema|bounding|density|per square", q):
             out.append((f"{name} x/y rectangle from the header extrema: {_fmt(dx)} m by {_fmt(dy)} m = {_fmt(area)} m2; "
                         f"{n:,} records / {_fmt(area)} m2 = {n / area:.{max(dec, 4)}f} records per m2 (a mean over the rectangle, "
                         f"not a uniform pulse density).", sid, f"{name}, header extrema", f"area {area:.2f} m2"))
+        try:
+            zl = zone_facts(question, sids, s, sid, name, dec)
+        except Exception:
+            zl = []
+        hdr = next(i for i, t in enumerate(out) if t[1] == sid)
+        out[hdr:hdr] = zl                         # the records inside the named zone before the header
         cls = {int(c): v for c, v in s["classes"].items()}
         parts = [f"class {c}: {v:,} ({100 * v / n:.{dec}f}%)" for c, v in sorted(cls.items(), key=lambda t: -t[1])]
         out.append((f"{name} records by classification code: " + "; ".join(parts) + ".", sid, f"{name}, classification", "; ".join(parts)[:120]))
