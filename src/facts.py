@@ -10,7 +10,7 @@ import compose
 DISPLAYED = re.compile(r"visibly formatted|as displayed|displayed values|as shown|as formatted|visible values", re.I)
 COMPARE = re.compile(r"\b(closer|closest|largest|biggest|highest|lowest|smallest|fastest|slowest|most|least|which|compare|than)\b", re.I)
 CLOSER = re.compile(r"\bclos(er|est)\b", re.I)
-ARGMAX = re.compile(r"\b(largest|biggest|highest|fastest|most|lowest|smallest|slowest|least)\b", re.I)
+ARGMAX = re.compile(r"\b(largest|biggest|highest|fastest|most|lowest|smallest|slowest|least|larger|bigger|higher|faster|lower|smaller|slower)\b", re.I)   # "which town had the larger rise" (syn17)
 FIELD = {"_area_ha": "area in hectares", "_area_m2": "area in square metres", "_length_m": "length in metres"}
 MONTHS = "January February March April May June July August September October November December".split()
 
@@ -50,9 +50,20 @@ def result_line(r, dec):
     if op == "count":
         return f"Records{w}: {fmt(v, dec)}{_file(r)}."
     if op == "share":
-        return f"Share of records{w}: {fmt(v['percent'], dec)}% ({fmt(v['matching_rows'], dec)} of {fmt(v['table_rows'], dec)}){_file(r)}."
+        nb = (f"; {fmt(v['percent_of_nonblank'], dec)}% of the {fmt(v['nonblank_rows'], dec)} records with a recorded {v.get('nonblank_field', fld)}"
+              if v.get("nonblank_rows") else "")
+        return f"Share of records{w}: {fmt(v['percent'], dec)}% of all {fmt(v['table_rows'], dec)} records ({fmt(v['matching_rows'], dec)}){nb}{_file(r)}."
     if op == "count_distinct":
         return f"Distinct {fld} values{w}: {fmt(v, dec)}{_file(r)}."
+    if op == "group_stat" and v.get("top"):
+        word = "Lowest" if v.get("order") == "asc" else "Highest"
+        what = "number of records" if v["stat"] == "count" else f"{v['stat']} of {fld}"
+        months = "january february march april may june july august september october november december".split()
+        def name(g):                              # month numbers by name: the writer read '1' as January (8bf7bd6f)
+            return (f"{g} ({months[int(g) - 1].capitalize()})" if re.search(r"mo?n|month", str(v["by"]), re.I)
+                    and str(g).isdigit() and 1 <= int(g) <= 12 else str(g))
+        tops = ", then ".join(f"{name(x['group'])} ({fmt(x['value'], dec)})" for x in v["top"][:3])
+        return f"{word} {what} by {v['by']}{w}: {tops}; {fmt(v['groups'], dec)} groups{_file(r)}."
     if op == "most_common" and v.get("top"):
         t = v["top"][0]
         s = f"Most common {fld}{w}: {t['value']} ({fmt(t['count'], dec)} records, {fmt(t['percent_of_rows'], dec)}%)"
@@ -69,7 +80,8 @@ def result_line(r, dec):
         row = {FIELD.get(k, k): first[k] for k in keys if first[k] not in (None, "") and (not str(k).startswith("_") or k in FIELD)}
         return human_dates(f"The record{w}: " + "; ".join(f"{k} {fmt(x, dec)}" for k, x in list(row.items())[:8]) + f"{_file(r)}.")
     if op == "count_blank":
-        return f"Records{w} with a blank {fld}: {fmt(v['blank_or_null'], dec)}{_file(r)}."
+        pct = f" ({fmt(100 * v['blank_or_null'] / v['rows'], dec)}% of {fmt(v['rows'], dec)} records)" if v.get("rows") else ""
+        return f"Records{w} with a blank {fld}: {fmt(v['blank_or_null'], dec)}{pct}{_file(r)}."
     if op == "count_duplicates":
         f = (r.get("file") or "the file").split(",")[0]     # the file leads and 0 reads "no": with "1 values" and "0 values"
         if not v["duplicated_values"]:                      # side by side the 3B wrote "neither file has duplicates" (syn26)
@@ -134,7 +146,10 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
                                                   - c["v"]["from"]) <= 0.02 * abs(c["v"]["from"]) for _ in [0])
                      and len([x for x in group if x["measure"] == c["measure"]]) >= 3]
             group = [c for c in group if c["entity"] in {w["entity"] for w in whole}] or group   # "the metropolitan area": the sum entity
-        by_measure = {}
+        if any(c.get("total") for c in group):  # a total row exists: a sector row the question does not name (in its own
+            named = [c for c in group if c.get("total") or (_words(re.sub(r"[()=]", " ", c["measure"])) & qw)]   # language
+            group = named or group               # or its translation) is noise; the 3B paired Espoo with Helsinki's 10.75%
+        by_measure = {}                          # from 14 sector lines (4abd19dd run 21)
         for c in group:
             by_measure.setdefault(c["measure"], []).append(c)
         sums = {}
@@ -174,13 +189,15 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
                     lines.append(f"Closer to its {cl['a']} value: {cl['entity']} ({fmt(100 * cl['v']['ratio'], dec)}% of {cl['a']}, against {others}).")
         if shown >= 10:
             break
+    seen_rec = set()
     for k in sorted(k for k in facts if k.startswith("result_")):
         r = facts[k]
         if ch and r.get("op") in compose.KIND and "row_label" in str(r.get("cond")):
             continue                              # a sheet cell read raw is already inside the change lines
         x = result_line(r, dec)
-        if x and x not in lines:
-            lines.append(x)
+        key = frozenset(x.split(": ", 1)[-1].rstrip(".").split("; ")) if x and x.startswith("The record") else x
+        if x and x not in lines and key not in seen_rec:   # one record, its fields in another order, is one line (4e41abc3)
+            lines.append(x); seen_rec.add(key)
         s = compose.stats_sentence(r, question, dec, " ".join(lines)) if _cond(r.get("cond")) else ""
         if s and s not in lines:
             lines.append(human_dates(s))
@@ -200,7 +217,7 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
             lines = [x for x in lines if x.startswith(("Largest", "Verdict")) or not re.match(r"[^,]+, ", x)   # writer cannot
                      or x.split(",")[0].split(" (")[0] in win]                                              # copy a loser's number
     if not lines:
-        lines.append("Python found no value in the data for this question.")
+        lines.append("No computed value answers this question directly.")   # the writer copied "Python found ..." (Test 0044bdd2)
     return [f"F{i + 1}. {x}" for i, x in enumerate(lines[:14])]
 
 

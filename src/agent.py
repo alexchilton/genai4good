@@ -18,6 +18,7 @@ import facts as factlist
 import ground
 import guides
 import ops
+import raster
 import retrieve
 import tools
 
@@ -84,6 +85,7 @@ Rules:
 - Give every number the question asks for: a question with two parts gets both parts' numbers.
 - Copy every number exactly as written in the facts, with its unit (GWh, %, hectares, km, days, records).
 - Use only numbers that appear in the facts. Never compute or round a number yourself.
+- Never mention Python, the FACTS, F-numbers or "the guide": write as the analyst stating what the data shows.
 - When a fact names a winner (largest, closer), say that winner; do not pick another.
 - Do not mention file names, sheets, cells, Python, or the word "facts".
 - If the facts do not hold what the question asks, say in one sentence what is missing; never say a number is missing when a fact holds it."""
@@ -158,7 +160,10 @@ FIX_SYS = ("The SENTENCE disagrees with the FACT. Write the one sentence an anal
 FIX_SHOT = [{"role": "user", "content": "FACT: depots.csv HAS duplicate depot_id values: 2 (D07 occurs 3 times, D11 occurs 2 times)\n"
                                         "SENTENCE: Neither file contains duplicate depot_id values."},
             {"role": "assistant", "content": "depots.csv contains 2 duplicated depot_id values (D07 three times, D11 twice); "
-                                             "the other file has none."}]
+                                             "the other file has none."},
+            {"role": "user", "content": "FACT: Largest percent change in Ridership: Northgate (+6.20%).\n"
+                                        "SENTENCE: Eastfield had the fastest growth, at 6.20%."},
+            {"role": "assistant", "content": "Northgate had the fastest growth, at 6.20%."}]
 NEG = re.compile(r"\b(no|neither|none|nor|not any)\b", re.I)
 NEG_FACT = re.compile(r"\b(no|not|none|neither|blank|missing|absent|empty|without|null)\b", re.I)
 
@@ -180,6 +185,14 @@ def contradiction(text, facts):
             n = [float(x.replace(",", "")) for x in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", c)]
             if n and max(n) > 0 and not NEG_FACT.search(c):
                 clauses.append(c.strip())
+    for line in facts.splitlines():              # a winner fact's value written next to another name: "Espoo had the
+        w = re.search(r"Largest (?:percent )?change in .*?: (.+?) \(([-+]?[\d,.]+%?)\)", line)   # fastest growth,
+        if not w:                                # 10.75%" where F3 says Helsinki (+10.75%) (4abd19dd run 21)
+            continue
+        val = w.group(2).lstrip("+")
+        for sent in re.split(r"(?<=[.!?])\s+", text):
+            if re.search(r"(?<![\d.])" + re.escape(val) + r"(?![\d])", sent) and w.group(1).split(" (")[0].lower() not in sent.lower():
+                return sent.strip(), line.strip()
     files_of = lambda x: set(re.findall(r"\S+\.(?:csv|geojson|gpkg|xlsx|ods|json|zip|txt)\b", x.lower()))
     for sent in re.split(r"(?<=[.!?])\s+", text):
         for body in sent.split(";"):                     # '...; the other file has none' is its own clause
@@ -218,6 +231,8 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             fix = " ".join(chat([{"role": "system", "content": FIX_SYS}, *FIX_SHOT,
                                  {"role": "user", "content": f"FACT: {fact}\nSENTENCE: {bad_sent[0]}"}],
                                 budget, max_new=80, think=False).split())
+            fix = re.sub(r",?\s*(?:according to|as stated in|as per|per|based on) the (?:FACTS?|data)\b", "", fix, flags=re.I)
+            fix = re.sub(r"^.*?(?:should be|correct(?:ed)? (?:sentence|statement)(?: is| would be)?):\s*", "", fix, flags=re.I)
             ok = (fix and not re.search(r"contradict|\bF\d+\b|\bfact\b", fix, re.I) and not contradiction(fix, facts)
                   and not _prune(fix, facts, row["Question"])[1])
             log(f"  rewrite: {fix[:200]}" + ("" if ok else "  [rejected, sentence dropped]"))
@@ -230,6 +245,16 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
         bad = _numbers_ok(raw, facts, row["Question"])
         msgs += [{"role": "assistant", "content": raw},
                  {"role": "user", "content": f"The number {bad} is not in the FACTS. Rewrite the answer copying numbers from the FACTS only."}]
+    if budget.ok():                              # both drafts invented every number: the facts lack the value. The model
+        raw = " ".join(chat([msgs[0], {"role": "user", "content": f"QUESTION: {row['Question']}\nFACTS:\n{facts}\n"   # says so
+            "The FACTS do not contain the value the question asks for. Write one or two sentences for the officer. Begin "   # itself,
+            "with \"The supplied data does not give\" and name that value; then state what the FACTS do establish. Never "   # in a
+            "write the words FACTS, Python or guide. Use no number that is not in the FACTS."}],   # fresh chat without the drafts
+            budget, max_new=160, think=False).split())     # Python template was unreadable (Test 0c038a49, 15 of 191)
+        text, dropped = _prune(raw, facts, row["Question"])
+        log(f"  write (no-value): {raw[:300]}" + (f"  [{dropped} dropped]" if dropped else ""))
+        if text:
+            return text
     return fallback
 
 
@@ -375,6 +400,14 @@ def answer(row, m, log=print):
                                reason if verdict else "", ents, sheet)
     if check.get("passage_obj") is not None and not verdict:
         lines.append(f"F{len(lines) + 1}. Guide: \"{guide_quote(check['passage_obj'].text, row['Question'])}\"")
+    try:
+        rfacts = raster.raster_facts(row["Question"], sids)   # GeoTIFF zonal statistics, no model call (66 of 600 Test)
+    except Exception as e:
+        rfacts = []; log(f"  raster: failed {type(e).__name__}: {str(e)[:120]}")
+    for x, sid, loc, quote in rfacts:
+        lines = [l for l in lines if "No computed value answers" not in l]
+        lines.append(f"F{len(lines) + 1}. {x}")
+        evidence.insert(0, f"{sid} | {tools.name(sid)}, {loc} | {quote}")
     for x, sid, loc, quote in guides.code_facts(row["Question"], row["Context"], sids):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")

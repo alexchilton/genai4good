@@ -249,8 +249,18 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8, measure_qu
         names = _names(measure_question or question)
         blocks = sorted(blocks, key=lambda t: (-_measure_score(t, qs), -_name_hits(t, names), -_sheet_score(t, words)))
         out += blocks[:max_sheet_blocks]
-    for i, t in enumerate(out):
+    dated = bool(DATE_PART_Q.search(measure_question or question))   # only when the question (not Context: "supplied 2026-06-23") names a year or month: 6 extra columns
+    for i, t in enumerate(out):                          # on every dated table moved the dev09n plan off its area sum
         t.tid = f"T{i + 1}"
+        if dated and t.shown is None and len(t.df) <= 1_000_000:   # a date column's year and month as their own columns: "in 2012"
+            for c in [c for c in t.df.columns if re.search(r"date|day|time|stamp", str(c), re.I)]:   # was matched to the
+                s = t.df[c]                               # row id 'instant' == 2012 (Test 8bf7bd6f)
+                if s.dtype.kind in "biufc" or s.isna().all():
+                    continue
+                d = _todate(s)
+                if d.notna().mean() >= 0.9:
+                    t.df[f"{c} year"] = d.dt.year.astype("Int64").astype(str)
+                    t.df[f"{c} month"] = d.dt.month.astype("Int64").astype(str)
         for c in t.df.columns[t.df.dtypes == object]:  # a list or dict cell (nested JSON) is unhashable: nunique and
             if t.df[c].map(lambda x: isinstance(x, (list, dict, set))).any():   # value_counts raised TypeError on 3 of
                 t.df[c] = t.df[c].map(lambda x: json.dumps(x, default=str) if isinstance(x, (list, dict, set)) else x)  # the first 29 Test rows
@@ -262,6 +272,8 @@ def candidate_predicates(tables, question, limit=40):
     """-> (shown, allowed). `T1.field == 'value'` for values that occur in a field and match the question text (whole value inside the
     question, or a question token equal to the value), longest first; the model can only filter on these."""
     q = re.sub(r"[\w.-]+\.(csv|tsv|txt|geojson|gpkg|json|xlsx|ods|sqlite|db|pdf|md|zip|tif|laz|ifc)\b", " ", question.lower())
+    q = re.sub(r"[$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:%|percent\b|per cent\b|m²|m2\b|m\b|km\b|kwh\b|mwh\b|gwh\b|ha\b|kw\b|€)", " ", q)
+    # a measured quantity is a threshold, not a value to match: '50%' became stammumfg == '50' (Test 0193ab0c)
     toks = {w for w in re.findall(r"[\w/.-]+", q) if len(w) >= 2}   # file names removed: tpo-groups.csv is not value 'group' 
     cands = []
     for t in tables:
@@ -269,6 +281,8 @@ def candidate_predicates(tables, question, limit=40):
             s = t.df[c]
             if s.dtype.kind in "fc" or s.nunique(dropna=True) > MAX_DISTINCT:
                 continue
+            if s.dtype.kind in "iu" and s.is_unique and s.is_monotonic_increasing and len(s) > 20:
+                continue                         # a row counter ('instant', 'FID') is not a value to filter on (8bf7bd6f)
             for v in s.dropna().astype(str).unique():
                 lv = v.strip().lower()
                 if lv in {"nan", "none", "true", "false", ""}:
@@ -279,8 +293,12 @@ def candidate_predicates(tables, question, limit=40):
                            for n in names):
                         cands.append((1, f"{t.tid}.{c} == {v.strip()!r}"))
                     continue
+                head = re.sub(r"\s*[(\[].*$", "", lv)    # 'poor (severe defects)': the label before its gloss (Test 04bdf36c)
                 if lv in toks or (len(lv) >= 4 and re.search(r"(?<![\w])" + re.escape(lv) + r"(?![\w])", q)):   # whole words: 'groups' is not 'group' 
                     cands.append((len(lv), f"{t.tid}.{c} == {v.strip()!r}"))
+                elif (head != lv and len(head) >= 3 and not re.search(r"\d", lv[len(head):])   # a text gloss, not WKT
+                      and re.search(r"(?<![\w])" + re.escape(head) + r"(?![\w])", q)):        # coordinates (dev01n)
+                    cands.append((len(head), f"{t.tid}.{c} == {v.strip()!r}"))
     for t in tables:                             # a sheet block's rows are named in the sheet's language (Yhteensä =
         if t.shown is not None:                  # total): offer every row label, the model maps the meaning
             for v in t.df["row_label"].astype(str).unique()[:40]:
@@ -334,7 +352,7 @@ def execute(op, tables):
     rows = t.df[m]
     cond = " and ".join(desc) or "all rows"
     prov = f"{t.locator}, rows where {cond}"
-    need_field = kind not in ("count", "share", "lookup")
+    need_field = kind not in ("count", "share", "lookup") and not (kind == "group_stat" and fld in (None, "none", "(number of records)"))
     if need_field and fld not in t.df.columns:
         return {"error": f"{kind} needs a field of {t.tid}", "also": context_stats(t, rows, fld), "provenance": prov, "sid": t.sid,
                 "what": f"rows of {t.tid} where {cond}"}
@@ -344,12 +362,28 @@ def execute(op, tables):
             val = int(len(rows))
         elif kind == "share":
             val = {"matching_rows": int(len(rows)), "table_rows": int(len(t.df)), "percent": 100.0 * len(rows) / max(len(t.df), 1)}
+            if fld in t.df.columns and op.get("where"):   # "using only rows with a recorded condition": the non-blank
+                nb = int((~_blank(t.df[fld])).sum())     # denominator beside the all-rows one (Test 04bdf36c); never
+                if len(rows) <= nb < len(t.df):          # without a filter (dd3d19ec printed 106.89%)
+                    val.update(nonblank_rows=nb, percent_of_nonblank=100.0 * len(rows) / nb, nonblank_field=fld)
         elif kind == "count_distinct":
             val = int(col[~_blank(col)].astype(str).str.strip().nunique())
         elif kind == "most_common":
             vc = col[~_blank(col)].astype(str).str.strip().value_counts()
             val = {"top": [{"value": k, "count": int(n), "percent_of_rows": 100.0 * n / max(len(rows), 1)} for k, n in vc.head(5).items()],
                    "rows": int(len(rows)), "distinct": int(len(vc))}
+        elif kind == "group_stat":               # "which month had the most rentals": the measure per group, ranked
+            by_, stat = op.get("field2"), op.get("stat", "sum")
+            if by_ not in t.df.columns:
+                return {"error": "group_stat needs field2"}
+            keys = rows[by_].astype(str).str.strip()
+            if fld in (None, "none", "(number of records)"):
+                g = keys.value_counts(); stat = "count"
+            else:
+                g = pd.to_numeric(col, errors="coerce").groupby(keys).agg(stat).dropna()
+            g = g.sort_values(ascending=op.get("order") == "asc")
+            val = {"top": [{"group": k, "value": float(v)} for k, v in g.head(5).items()], "groups": int(len(g)),
+                   "stat": stat, "by": by_, "order": op.get("order", "desc")}
         elif kind in ("sum", "mean", "min", "max"):
             x = pd.to_numeric(col, errors="coerce").dropna()
             if x.empty or fld == "row_label":        # a sheet's row labels are years and names, never a quantity
@@ -556,8 +590,11 @@ SECOND = re.compile(r"^\d{4} \(\d+\)$")      # '2023 (56)': a year header's seco
 
 WEEKDAY_Q = re.compile(r"\bon (monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b", re.I)
 REGISTER_Q = re.compile(r"\bthe (\w+?)s? (?:register|schedule)\b", re.I)
+GROUP_Q = re.compile(r"\b(?:which|what) ([\w -]{3,30}?) (?:had|has|have|saw|recorded|shows?|gets?|got) the (most|highest|largest|biggest|greatest|lowest|fewest|smallest|least)\b", re.I)
+BLANK_Q = re.compile(r"\b(?:no|missing|blank|empty|without an?|lack(?:ing)? an?)\s+([\w-]+(?: [\w-]+)?)\s+(?:value|entry|field|recorded)", re.I)
+DATE_PART_Q = re.compile(r"\b(?:19|20)\d\d\b|\b(?:month|year)s?\b|\b(?:january|february|march|april|june|july|august|september|october|november|december)\b|\b(?-i:May)\b", re.I)
 DAYS_Q = re.compile(r"\bhow many (calendar |working )?days\b", re.I)
-MOST_Q = re.compile(r"\bmost (common|frequent)\b|\bwhich \S+(?: \S+)? (?:appears|occurs) most\b", re.I)
+MOST_Q = re.compile(r"\bmost (common|frequent)\b|\bwhich \S+(?: \S+)? (?:appears|occurs) most\b|\bwhich \S+(?: \S+)? (?:has|have|had) the most\b", re.I)
 PCT_Q = re.compile(r"\b(what|which) (percentage|percent|share|proportion)\b|\bwhat % of\b", re.I)
 DISPLAYED_Q = re.compile(r"visibly formatted|as displayed|displayed values|displayed|as shown|as formatted", re.I)
 RATIO = re.compile(r"\bper\b|\bratio\b|\baverage\b|\bdivid", re.I)
@@ -708,11 +745,51 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     for o in ops:
         o["where"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where", []) if p != "none"))
         o["where2"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where2", []) if p != "none"))
+    split = []                                   # two values of one column ANDed always match 0 rows (Test 0281d61c:
+    for o in ops:                                # row_label '2007/2008' AND '2018/2019'): one op per value instead
+        by_col = {}
+        for p in o["where"]:
+            pp = _parse_pred(p)
+            by_col.setdefault(pp[:2] if pp else p, []).append(p)
+        multi = [ps for ps in by_col.values() if len(ps) > 1]
+        if not multi:
+            split.append(o); continue
+        rest = [p for p in o["where"] if p not in multi[0]]
+        split += [dict(o, where=rest + [p]) for p in multi[0]]
+        if o.get("op") == "lookup" and len(multi[0]) == 2 and not o["where2"]:   # two rows of one column: their change too,
+            t = by_id.get(o.get("table"))                  # for the op's field and every column the question names
+            named = [c for c in (t.df.columns if t is not None else []) if c != "row_label" and len(_stems(str(c)) & _stems(row["Question"])) >= 2]
+            for f in dict.fromkeys([o.get("field")] + named):      # ('energy sold' -> 'Energy (kWh) sold', Test 0281d61c)
+                split.append(dict(o, op="change", field=f, field2=None, where=rest + [multi[0][0]], where2=rest + [multi[0][1]]))
+    ops = split
     for o in list(ops):                          # the operation the question's wording names, when the plan chose another
-        if MOST_Q.search(row["Question"]) and o.get("field") not in (None, "none", "row_label") and o.get("op") != "most_common":
+        if (MOST_Q.search(row["Question"]) and not GROUP_Q.search(row["Question"])    # "which month had the most rentals" is
+                and o.get("field") not in (None, "none", "row_label") and o.get("op") != "most_common"):   # a group sum, not a mode
             ops.append(dict(o, op="most_common"))    # dev03: "which type is most common" planned as count_distinct + share
         if PCT_Q.search(row["Question"]) and o.get("where") and o.get("op") in ("count", "lookup", "list_values"):
             ops.append(dict(o, op="share"))           # dev06: "what percentage ... have Area" planned as a count
+    gq = GROUP_Q.search(row["Question"])         # "which month had the most rentals": the model picks the group column and
+    if gq and budget.ok():                       # the measure from lists, Python ranks the groups (8bf7bd6f)
+        import ground
+        low = gq.group(2).lower() in ("lowest", "fewest", "smallest", "least")
+        stat = "mean" if re.search(r"\b(mean|average)\b", row["Question"], re.I) else "sum"
+        for t in sorted(tables, key=lambda t: t.tid not in {o.get("table") for o in ops})[:1]:
+            groups = [str(c) for c in t.df.columns if c != "row_label" and 2 <= t.df[c].nunique() <= 60]
+            nums_ = [str(c) for c in t.numeric if c not in groups][:30] + ["(number of records)"]
+            if not groups:
+                continue
+            g = ground.pick(chat, budget, row["Question"], groups, "columns that name the groups being ranked", 1, log)
+            mm = ground.pick(chat, budget, row["Question"], nums_, "columns holding the quantity being ranked", 1, log)
+            if g:
+                ops.append({"op": "group_stat", "table": t.tid, "field": mm[0][0] if mm else "(number of records)",
+                            "field2": g[0][0], "stat": stat, "order": "asc" if low else "desc",
+                            "where": list(dict.fromkeys(p for o in ops if o.get("table") == t.tid for p in o.get("where", [])))[:2], "where2": []})
+    for m in BLANK_Q.finditer(row["Question"]):  # "how many records have no Height value": count_blank on that column
+        w = re.sub(r"^(?:a|an|the) ", "", m.group(1).lower())   # (dd3d19ec planned count_duplicates and share)
+        for t in tables:
+            col = next((c for c in t.df.columns if str(c).lower() == w or str(c).lower().replace("_", " ") == w), None)
+            if col is not None:
+                ops.append({"op": "count_blank", "table": t.tid, "field": col, "where": [], "where2": []})
     if DAYS_Q.search(row["Question"]):           # "how many days from its made date to its confirmed date": every table
         words = re.findall(r"\b(?:from|between)\s+(?:its|the)?\s*(\w+)[\s\w]*?\s+(?:to|and)\s+(?:its|the)?\s*(\w+)", row["Question"], re.I)
         for t in tables:                         # holding the named record and two date columns named by those words
@@ -777,7 +854,7 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
         if "also" not in r:
             continue
         res = {"file": r["provenance"].split(", rows where")[0], "what": r["what"], "also": r["also"],
-               "op": o.get("op"), "field": r.get("field"), "cond": r["provenance"].split(", rows where ", 1)[-1].split(" -> ")[0].split("; compared")[0],
+               "op": o.get("op"), "field": r.get("field") or (o.get("field") if o.get("field") not in (None, "none") else None), "cond": r["provenance"].split(", rows where ", 1)[-1].split(" -> ")[0].split("; compared")[0],
                "file2": next((t.locator for t in tables if t.tid == o.get("table2")), None), "field2": o.get("field2")}
         if "error" not in r:
             res["value"] = r["value"]
@@ -799,7 +876,7 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
                  if lab.endswith(TOTAL_TAG) or set(re.findall(r"[a-z]+", w.lower())) - MEASURE_WORDS}
         # a sector row picked for "energy consumption" or "percentage growth" is the model mapping the measure, not a
         # sector the question names (4abd19dd: Sähkölämmitys, Liikenne); those words mean the total row
-    derived = {**auto_changes(tables, row["Question"], extra), **derive_changes(ops, tables)}
+    derived = {**auto_changes(tables, row["Question"], extra), **derive_changes(ops, tables, row["Question"])}
     if derived:
         facts["changes_between_the_cells_read"] = derived
         loc = {t.locator: t for t in tables}
@@ -987,7 +1064,10 @@ def _block(t):
     return m.group(1) if m else t.where
 
 
-def derive_changes(ops, tables):
+PERIOD = re.compile(r"^\s*(?:19|20)\d\d(?:\s*[/\u2013-]\s*\d{2,4})?(?:\s*\(\d+\))?\s*$")
+
+
+def derive_changes(ops, tables, question=""):
     """The plan read one row in two columns (2023, 2024) or one column in two rows (2019, 2025): Python adds the
     difference and percent change, on stored and displayed values, so the model never subtracts."""
     by = {t.tid: t for t in tables}
@@ -997,15 +1077,28 @@ def derive_changes(ops, tables):
         if (t is None or t.shown is None or o.get("field") not in t.df.columns or SECOND.match(str(o.get("field")))
                 or o.get("field") == "row_label"):      # the label column is not a period (41108499: 'England = 63, row_label = 2,025')
             continue
-        rows = t.df[_mask(t, o.get("where", []), [])[0]]
-        if len(rows) == 1:
-            cells.append((t.tid, rows.index[0], o["field"]))
+        for w in (o.get("where", []), o.get("where2", [])):   # a change op's second row is a cell too (Test 0281d61c:
+            if not w:                                         # energy sold 2007/2008 -> 2018/2019 never became a line)
+                continue
+            rows = t.df[_mask(t, w, [])[0]]
+            if len(rows) == 1 and (t.tid, rows.index[0], o["field"]) not in cells:
+                cells.append((t.tid, rows.index[0], o["field"]))
+    cells.sort(key=lambda c: (c[0], c[1]))       # earlier row first: one direction per pair, the earlier row the base
     out = {}
     pairs = []
     for i, a in enumerate(cells):
         for b in cells[i + 1:]:
             if a[0] != b[0] or (a[1] != b[1] and a[2] != b[2]) or a == b:
                 continue
+            qs = _stems(question)
+            named = lambda c: bool(_stems(str(c)) & qs - {"numbe", "perce", "total"})
+            same_measure = bool((_stems(str(a[2])) & _stems(str(b[2]))) - {"numbe", "perce", "total", "growt"})
+            if a[1] == b[1] and not (PERIOD.match(str(a[2])) and PERIOD.match(str(b[2]))) and not (
+                    named(a[2]) and named(b[2]) and same_measure):   # 'Energy (kWh) purchased' - 'sold', both named (d808f079)
+                continue                         # one row, two measure columns ('Number of customers' vs 'Energy sold') is
+                                                 # not a change; only two period columns are (Test 0281d61c)
+            if a[1] != b[1] and not all(PERIOD.match(str(by[a[0]].df.loc[x, "row_label"]).strip()) for x in (a[1], b[1])):
+                continue                         # likewise two rows: 'Wohnen' -> 'Gesamt' is two sectors, not a change (syn17)
             pairs.append((a, b))
             la, lb = str(by[a[0]].df.loc[a[1], "row_label"]), str(by[a[0]].df.loc[b[1], "row_label"])
             for t2 in tables:                    # the same rows and columns in every other block (other cities)
