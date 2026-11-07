@@ -434,6 +434,9 @@ def answer(row, m, log=print):
     facts, used, failed = op_facts or {}, [], not op_facts   # no free-form code: with no table the guide check answers
     evidence = list(op_evidence)
     yes_no = bool(YES_NO.search(row["Question"]) or ABILITY_Q.search(row["Question"]))
+    sents = re.split(r"(?<=[.?!])\s+", row["Question"].strip())
+    if yes_no and CHOICE_Q.search(sents[-1]) and not YES_NO.search(" ".join(sents[:-1])) and not ABILITY_Q.search(row["Question"]):
+        yes_no = False                           # "Is the gap to the south or the west?" names its answers: no Yes/No lead (a5cef3fb)
     check = guide_check(row, sids, facts, budget, log, yes_no)
     if check.get("passage_obj") is not None:
         p = check["passage_obj"]
@@ -455,7 +458,7 @@ def answer(row, m, log=print):
         verdict = "No"                           # a No: 18 of 18 labelled Test yes/no rows; with no verdict line the
         reason = reason or "the supplied data does not establish it"   # 3B wrote "Yes ... remove them" (Test 0296d851)
     try:
-        rfacts = raster.raster_facts(row["Question"], sids)   # GeoTIFF zonal statistics, no model call (66 of 600 Test)
+        rfacts = raster.raster_facts(row["Question"], sids, row["Context"])   # GeoTIFF zonal statistics, no model call (66 of 600 Test)
     except Exception as e:
         rfacts = []; log(f"  raster: failed {type(e).__name__}: {str(e)[:120]}")
     lfacts = []
@@ -529,6 +532,7 @@ def answer(row, m, log=print):
 
 SUFFICIENCY_Q = re.compile(r"\b(?:is (?:that|this|it) enough|enough to|sufficient(?:ly)? to|can (?:we|i|you) (?:promise|guarantee|confidently|safely|"
                            r"just|simply)|does (?:that|this|it) (?:alone )?(?:prove|establish|show|mean)|alone)\b", re.I)
+CHOICE_Q = re.compile(r"^(?:is|are|was|were)\b[^?]*\bor (?!not\b)(?:the |a |an )?[a-z-]+(?: [a-z-]+)?\?$", re.I)
 PROOF_Q = re.compile(r"\bwhether (?:this|that|it|these|they) (?:alone )?(?:proves?|establish(?:es)?|demonstrates?)\b", re.I)   # 4400acff
 YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b(?!\s+you\b(?!\s+(?:please\s+)?(?:confirm|verify)\b))(?!\s+we\s+(please\s+)?(compare|give|tell|list|show|provide|calculate|report|explain|check|summari[sz]e|confirm|estimate|work)\b)[^?]*\?", re.I)
 # "Could you compare / express ...?" is a request, not a yes/no question (2e0fb2b9, 241eb132 got a "No." lead);

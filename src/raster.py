@@ -103,6 +103,33 @@ def _cover(geom, crs, valid_m2):
     return f" ({p:.2f}% of the zone's {_fmt(z / 1e4)} ha)" if p < 99.5 else ""   # full cover says nothing (01711f46)
 
 
+GAP_Q = re.compile(r"\btiles?\b|\bgap\b|missing (?:piece|part)|not covered|uncovered", re.I)
+
+
+def _gap(question, geom, ds, zlab, label):
+    """The part of a named zone outside the raster's extent: its bounds, on which side of the raster it lies, and the
+    tile of an N-by-N-degree grid the question states that holds it (a5cef3fb: 'which additional 2021 tile ...')."""
+    if geom is None or ds.crs is None or not ds.crs.is_geographic or not GAP_Q.search(question):
+        return None
+    from shapely.geometry import box
+    b = ds.bounds
+    rest = geom.difference(box(b.left, b.bottom, b.right, b.top))
+    if rest.is_empty or rest.area < 1e-9 * max(geom.area, 1e-12):
+        return None
+    x0, y0, x1, y1 = rest.bounds
+    side = [w for w, c in (("south", y1 <= b.bottom + 1e-9), ("north", y0 >= b.top - 1e-9), ("west", x1 <= b.left + 1e-9), ("east", x0 >= b.right - 1e-9)) if c]
+    s = (f"The part of {zlab} outside {label}'s extent (lon {b.left:g} to {b.right:g}, lat {b.bottom:g} to {b.top:g}): "
+         f"lon {x0:.4f} to {x1:.4f}, lat {y0:.4f} to {y1:.4f}, {100 * rest.area / geom.area:.2f}% of the zone's extent in degrees; "
+         f"it lies {' and '.join(side) or 'partly beside'} of the raster")
+    m = re.search(r"(\d+)[- ]by[- ]\1[- ]degree|(\d+)\s*°?\s*(?:x|×)\s*\2\s*°", question)
+    if m:
+        n = int(m.group(1) or m.group(2)); c = rest.representative_point()
+        la, lo = int(np.floor(c.y / n) * n), int(np.floor(c.x / n) * n)
+        s += (f"; on the {n}-by-{n}-degree grid it falls in the tile with lower-left corner lat {la}, lon {lo} "
+              f"({'N' if la >= 0 else 'S'}{abs(la):02d}{'E' if lo >= 0 else 'W'}{abs(lo):03d})")
+    return s + "."
+
+
 def _thresholds(question):
     out = []
     for m in THRESH.finditer(question):
@@ -115,7 +142,10 @@ def _fmt(x, d=2):
     return f"{x:,.{d}f}"
 
 
-def raster_facts(question, sids):
+PIXEL_Q = re.compile(r"\bpixels?\b|cell size|resolution|one cell|per cell|grid spacing", re.I)
+
+
+def raster_facts(question, sids, context=""):
     """-> [(fact line, sid, locator, quote)] for every cited GeoTIFF, per named zone."""
     tifs = [s for s in sids if _is_tif(s)]
     if not tifs:
@@ -130,17 +160,32 @@ def raster_facts(question, sids):
             grids.setdefault((dss[s].shape, tuple(dss[s].transform)), []).append(s)
         layers = []                                # (label, sids, kind)
         pair = next((v for v in grids.values() if len(v) == 2), None)
-        if pair and DIFF_Q.search(question):
+        notes = context + " " + " ".join(tools.text(s)[:20000] for s in sids if tools.name(s).lower().endswith((".md", ".txt")))
+        if pair and (DIFF_Q.search(question) or DIFF_Q.search(notes)):   # Analysis.md defines ">= 6 m" as raw DSM−DTM (97eb78f5)
             hi = sorted(pair, key=lambda s: not re.search(r"surface|dsm|max|top", tools.name(s), re.I))
             layers.append((f"{tools.name(hi[0])} minus {tools.name(hi[1])}", hi, "diff"))
-        used = {x for _, ss, _ in layers for x in ss}   # a difference replaces its two inputs: their own '>= 6 m' shares
-        layers += [(tools.name(s), [s], "float" if s in floats else "class") for s in tifs if s not in used]   # mislead
+        used = ({x for _, ss, _ in layers for x in ss}   # a difference the question names replaces its two inputs: their
+                if DIFF_Q.search(question) else set())   # own '>= 6 m' shares mislead; one only the Context names keeps them
+        layers += [(tools.name(s), [s], "float" if s in floats else "class") for s in tifs if s not in used]
         names = legend(sids)
         lines, areas = [], {}
+        if PIXEL_Q.search(question):                   # "what ground area does one pixel represent" (b0c7ef9d)
+            for s in tifs:
+                ds = dss[s]; xr, yr = abs(ds.transform.a), abs(ds.transform.e)
+                if ds.crs is not None and ds.crs.is_geographic:
+                    m2 = float(_cell_area(ds, np.array([ds.height // 2]))[0])
+                    lines.append((f"{tools.name(s)} pixel size {xr:.8g} by {yr:.8g} degrees; one pixel at the middle row covers {_fmt(m2)} m2 (geodesic).",
+                                  s, f"{tools.name(s)}, transform", f"pixel {xr:g} x {yr:g} deg"))
+                else:
+                    k = FT if _unit(ds.crs) == "ft" else 1.0
+                    lines.append((f"{tools.name(s)} pixel size {xr:.8g} by {yr:.8g} {'US survey feet' if k != 1.0 else 'metres'}"
+                                  + (f" = {xr * k:.6g} by {yr * k:.6g} m" if k != 1.0 else "") + f"; one pixel covers {_fmt(xr * yr * k * k, 6)} m2.",
+                                  s, f"{tools.name(s)}, transform", f"pixel {xr:g} x {yr:g}"))
         for label, ss, kind in layers:
             ds = dss[ss[0]]
             zones = _zones(question, sids, ds.crs) or [("the whole raster", None, None)]
             unit = _unit(ds.crs)
+            hits = {}                                  # threshold -> [(zone, m2)], for the union of two named zones
             for zlab, geom, zsid in zones:
                 try:
                     if geom is not None:
@@ -174,6 +219,8 @@ def raster_facts(question, sids):
                         hm2 = float((hit * area_row[:, None]).sum())
                         s += (f" Cells at or above {thr:g} {u}: {int(hit.sum()):,} ({_fmt(hm2)} m2, "
                               f"{100 * hm2 / tot:.2f}% of the valid area).")
+                        if geom is not None:
+                            hits.setdefault((thr, u, t), []).append((zlab, hm2, geom))
                     lines.append((s, ss[0], f"zonal statistics inside {zlab}", s[:120]))
                 else:
                     codes, inv = np.unique(a.compressed(), return_inverse=True)
@@ -193,7 +240,27 @@ def raster_facts(question, sids):
                     if absent:
                         s += " No cells of " + ", ".join(absent) + "."
                     lines.append((s, ss[0], f"class areas inside {zlab}", s[:120]))
+                    g = _gap(question, geom, ds, zlab, label)
+                    if g:
+                        lines.insert(0, (g, ss[0], f"extent of {tools.name(ss[0])}", g[:120]))
                     areas[(label, zlab)] = ({int(c): float(x) for c, x in zip(codes, w)}, ss[0], A, B)
+            for (thr, u, t), zs in hits.items():         # "the area covered by either study": naive sum, union, double count (97eb78f5)
+                if len(zs) < 2:
+                    continue
+                from shapely.ops import unary_union
+                ug = unary_union([g for _, _, g in zs])
+                try:
+                    ua = [rmask(dss[s], [ug.__geo_interface__], crop=True, filled=False)[0][0] for s in ss]
+                    uw = rasterio.windows.from_bounds(*ug.bounds, transform=ds.transform).round_offsets()
+                except Exception:
+                    continue
+                x = np.ma.masked_invalid(ua[0] - ua[1] if kind == "diff" else ua[0])
+                ur = _cell_area(ds, np.arange(max(int(uw.row_off), 0), max(int(uw.row_off), 0) + x.shape[0]))
+                um2 = float(((~np.ma.getmaskarray(x) & (x.filled(-np.inf) >= t)) * ur[:, None]).sum())
+                naive = sum(m for _, m, _ in zs)
+                lines.append((f"{label}, cells at or above {thr:g} {u} in {' or '.join(z for z, _, _ in zs)}: naive sum {' + '.join(_fmt(m) for _, m, _ in zs)} = "
+                              f"{_fmt(naive)} m2; union (each cell once) {_fmt(um2)} m2; double counted {_fmt(naive - um2)} m2.",
+                              ss[0], f"union of {', '.join(z for z, _, _ in zs)}", f"union {um2:.2f} m2"))
         q = question.lower()
         stem = lambda x: re.sub(r"[_-]?(?:19|20)\d\d", "", x.rsplit(".", 1)[0])
         for (la, za), (wa, sa, A, B) in list(areas.items()):   # two editions of one map (cape_town_2020 / _2021): the class
