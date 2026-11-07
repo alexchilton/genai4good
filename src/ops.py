@@ -251,6 +251,9 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8, measure_qu
         out += blocks[:max_sheet_blocks]
     for i, t in enumerate(out):
         t.tid = f"T{i + 1}"
+        for c in t.df.columns[t.df.dtypes == object]:  # a list or dict cell (nested JSON) is unhashable: nunique and
+            if t.df[c].map(lambda x: isinstance(x, (list, dict, set))).any():   # value_counts raised TypeError on 3 of
+                t.df[c] = t.df[c].map(lambda x: json.dumps(x, default=str) if isinstance(x, (list, dict, set)) else x)  # the first 29 Test rows
         t.numeric = [c for c in t.df.columns if c != "row_label" and pd.to_numeric(t.df[c], errors="coerce").notna().mean() > 0.6]
     return out
 
