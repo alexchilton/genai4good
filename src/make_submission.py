@@ -22,6 +22,8 @@ ap.add_argument("--tag", required=True)
 ap.add_argument("--write", action="store_true")
 ap.add_argument("--limit", type=int, default=0, help="answer only the first N missing questions (smoke runs)")
 a = ap.parse_args()
+ANSWER_CHARS = 600                                 # the longest answer paragraph v1 had (608) when it scored
+EVIDENCE_CHARS = 240                               # the longest evidence line v1 had (240)
 
 test = pd.read_csv(catalog.RAW / "Test.csv", keep_default_na=False)
 out = catalog.ROOT / f"logs/test_{a.tag}.jsonl"
@@ -43,6 +45,10 @@ if a.write:
         # The answer is one paragraph: a model's own "- " bullets or "#" lines would read as evidence lines or headers.
         ans = " ".join(re.sub(r"^\s*(#+|[-*]|\d+\.)\s+", "", l).strip() for l in r["answer"].splitlines() if l.strip())
         ans = ans or "The supplied sources do not support an answer."
+        if len(ans) > ANSWER_CHARS:                # v7 (answers up to 9,467 chars, 455 kB) got Zindi's "unexpected error";
+            cut = ans[:ANSWER_CHARS]               # v1 (max 608, 240 kB) scored. Cut at the last sentence end; the verdict
+            end = cut.rfind(". ")                  # and result sentences come first, so the cut drops statistics only
+            ans = cut[:end + 1] if end > ANSWER_CHARS // 3 else cut[:cut.rfind(" ")]
         ev = []
         for e in r["evidence"]:                    # exactly three fields: SOURCE_ID | locator | claim; no '|' inside a field
             sid, loc, claim = (e.replace("\n", " ").split(" | ", 2) + ["", ""])[:3]
@@ -52,6 +58,7 @@ if a.write:
             ev = [f"{sid} | {tools.name(sid)} | consulted; no value in it supports a more specific answer"]
         ev = ev[:1]                                # one line per question: the same answers with 1-12 lines failed Zindi's
                                                    # scorer twice ("unexpected error"); with one line they scored 0.0997
+        ev = [e if len(e) <= EVIDENCE_CHARS else e[:e.rfind(" ", 0, EVIDENCE_CHARS)] for e in ev]
         chunks.append(f"## {qid}\n\n{ans}\n\n### Evidence\n" + "\n".join(f"- {e}" for e in ev) + "\n")
     path = catalog.ROOT / f"submissions/{a.tag}.md"
     path.write_text("\n".join(chunks))
