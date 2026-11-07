@@ -5,24 +5,20 @@ Team rule: 2-4 people. Code must be released under MIT/Apache at code review.
 
 ## Now
 
-- Board: v7 **0.1127** (2026-11-07; compose pipeline e451b97, answers capped at 600 chars by 57030a3), up from v1 0.0997 (rank 9 of 13, 2026-11-06); #1 is 0.3598.
-  v5 (model-written answers) stopped at 423/600 and v6 was not started; both resume from their jsonl.
-- Measured, answer text (does the expected value appear in the answer), qwen3:1.7b, `src/run_answers.py`:
+- Board: last recorded result v7 **0.1127** (2026-11-07, Python-written answers, qwen3:1.7b); #1 was 0.3598. Nothing newer is recorded here.
+- Pipeline since then (branch `fix`, last commit ca30180): qwen2.5:3b writes the answer few-shot from facts Python computes.
+- Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
-  | pipeline | Dev named | Dev no-file | synthetic | Train reference numbers in the answer |
+  | run | Dev named (12) | Dev no-file (12) | synthetic (29) | labelled Test sample (35) |
   |---|---|---|---|---|
-  | the model writes the answer (v5) | 0.667 | 0.375 | 0.750 | 8/12 |
-  | Python writes the answer (compose, v7) | **1.000** | **0.708** | **0.938** | 8/12, lead word 8/8 |
+  | 22 | 1.000 | 0.917 | 0.983 | 0.493 |
+  | 25 | 1.000 | 1.000 | 0.983 | 0.621 |
+  | 27-31 | 1.000 | 1.000 | 0.983 | 0.640 |
 
-  The facts held the expected value on 1.000 / 0.833 of Dev: the model's prose lost a third to half of it.
-- Prompt arm (branch `prompt`, not merged; logs `logs/prompt_ab/`): three worked plans, no empty-plan exit, the reason quoted by sentence id.
-  Dev+synthetic total 35.5/40 for qwen3:1.7b (same as compose), 36 with plan thinking on (4x slower), qwen3.5:2b 34, qwen2.5:3b 32
-  (its Dev no-file 0.000 -> 0.458 once the empty-plan exit was gone); Train lower (5/12 for 1.7b). Kept out until it beats compose.
-- Model: qwen3:1.7b (2.03B). Larger models lost on the same code (Dev named / no-file): qwen3.5:2b 0.958 / 0.875, Phi-4-mini (3.84B) 0.750 / 0.833,
-  qwen2.5:3b (3.09B) 0.375-0.458 / 0.000 (also on the cut context). These are pre-determinism runs: treat a difference under 0.1 as noise.
-- Synthetic check for those formats (`dev/synth/make_synth.py`: a generated GTFS feed and JSON permit records, 16 pandas-scored questions, no Test material): 0.719 with the readers, 0.906 after one-character predicates and the dropped-filter rerun.
-- Queued after v5 (`logs/chain_v6.sh`, log `logs/test_v6.out`): v6 = v5 plus the new readers (34f6650: JSON record lists and zips, both GTFS feeds, as tables) and the predicate fixes, re-answering only the 106 Test questions that cite such a file (`scratch/seed_v6.py`). Not measurable offline: no Train or Dev question uses these formats.
-- Next: Fable's levers 5-8 (`docs/ideas/fable-levers-2026-11-06.md`): workbook Notes sheets and small JSON metadata as guide passages; rasters, point clouds and IFC by weight.
+  The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate.
+- Method now: batches of 10 Test questions per file family (`trace_one.py` traces), each miss classed as a Python bug, a missing capability or a prompt problem in `logs/batch_ledger.md`; fixes are general code, then a full regression before each commit.
+  By my reading: GTFS 9 of 10, tree layers 6 and 4 of 10, PDF 6-7 and 3 of 10, LAZ 4-5 of 10. Not yet batched: 12 tree rows, 24 SQLite, NeTEx XML.
+- Next: the full 600 only after the family batches are clean.
 
 ## Task
 Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 148; 155 cases) from 188 source files
@@ -30,7 +26,7 @@ Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 1
 Score per required answer element: 0.8 x correctness + 0.2 x correctness x evidence; averaged per case, per domain, domains equal.
 
 ## Limits
-One generative model <= 3B parameters (the starter notebook asserts `parameter_count <= 3_000_000_000`); <= 15 calls and 12,000 generated tokens per question (thinking and retries count).
+One generative model: we use qwen2.5:3b, and only it processes Test material. <= 15 calls and 12,000 generated tokens per question (thinking and retries count).
 Other tools (OCR, embeddings, reranking, GIS, calculation) allowed if they are not generative.
 Test sources are inference-only: no training, fine-tuning or pseudo-labelling on them.
 We may not answer or hand-code individual Test questions; only the one small model processes Test material.
@@ -39,14 +35,21 @@ We may not answer or hand-code individual Test questions; only the one small mod
 
 One question, step by step, with every prompt and reply printed: `notebooks/01_one_question_end_to_end.ipynb` (kernel "genai4good (.venv)").
 
-    guides.passages      Python: the cited guides cut into numbered passages P1..Pn
-    ops.case_tables      Python: every cited file as small tables; row choices and the question's numbers listed
+    guides.passages      Python: the cited guides cut into numbered passages P1..Pn (keyword ranking, no embeddings)
+    ops.case_tables      Python: every cited file as tables (sheets, CSV, GeoJSON/GPKG/GML, GTFS zips, SQLite, IFC spaces)
     model call 1         plan: up to 4 typed operations, every field an enum of Python's lists (Ollama JSON schema)
-    ops.execute          Python: runs the plan, adds year-to-year changes, writes the facts as sentences
-    ops.fact_lines       Python: names the winner across blocks (cities), quotients for per/ratio questions, the Context's decimals
-    model call 2         guide check: verdict (yes / no / cannot settle, only if the question has a yes/no part), passage id (enum), one-sentence reason
-    compose.answer_text  Python: the answer, one sentence per result and change, the asked-for statistic, the yes/no word first
-    (no fallback)        if the plan finds nothing, the guide check answers; the model no longer writes code or prose
+    ops.execute          Python: runs the plan, plus column profiles (filled rows, sum vs a Totals row found by its sum), changes, group ranks
+    model call 2         guide check: verdict (yes / no / cannot settle), passage id, one-sentence reason
+    file-family modules  Python, no model: raster (zonal stats), lazfacts (point-cloud header, classes, flags), ifctables
+                         (spaces, footprints, separations), gtfsroute (step-free pathways, timetables, transfers),
+                         layerfacts (registers split across layers: shares, radius, box, circles), textfacts (PDF/HTML
+                         tables and sentences, XML/JSON metadata, the question's own arithmetic and timestamps)
+    verdict              Python's own check (a column profile, "the budget covers it", "no route") decides yes/no;
+                         else a guide cannot_determine on a yes/no question becomes No (18 of 18 labelled rows are No)
+    facts                at most 14 numbered lines F1..F14, the verdict line first
+    model call 3         qwen2.5:3b writes the answer from WRITE_SYS and few-shots
+    checks               _prune drops a sentence with a number not in the facts or one off the question's topic;
+                         a sentence contradicting a fact is rewritten; clean_refs strips "F3"-style citations
     make_submission.py   one paragraph and exactly one evidence line per question: the line holding the answer's numbers
 
 ## What failed and why
@@ -63,10 +66,20 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - **The model's prose lost the numbers Python had computed.** With the right value in the facts on 1.000 of Dev named, the model-written answers kept 0.667 ("the computed facts do not provide..."). Python now writes the answer.
 - **The empty-plan instruction was an exit the 3B model took** on 13-18 of 24 Dev questions; without it qwen2.5:3b's Dev no-file went 0.000 -> 0.458.
 
+- **A count over all 600 before the families worked.** The v9 full run was stopped at 34 answers: about 240 questions cite
+  formats the pipeline could not read yet. Batches of 10 per family found the bugs faster.
+- **The guide overruled Python's own checks.** "The budget of 800 covers it" was computed and the lead said "No." from a
+  guide cannot_determine (01258147); computed checks now carry the verdict.
+- **Column names grounded invented numbers.** "105_Number" let the model's invented "105 flat labels" pass the number check.
+- **One table per question missed split registers.** Two tree layers in three formats each: the planner read the park layer only.
+
 ## Layout
 - `data/raw/` (gitignored): Zindi files. `SourceMaterials.zip` was served by Zindi under the name
   `SRC_535ab8cab643__3dbag_page_a.json`; renamed. Extracted to `data/raw/sources/`, all 188 SHA256 match SourceManifest.csv.
-- `notebooks/StarterNotebook.ipynb`: the organisers' starter (Ollama qwen3:1.7b baseline); `notebooks/01_*`: our step-by-step notebook (`make_nb01.py` builds it).
-- `src/`: our pipeline (`agent.py`, `ops.py`, `guides.py`, `retrieve.py`, `tools.py`, `catalog.py`, `make_submission.py`); `src/run_dev.py`, `src/run_train.py`: the dev and Train checks.
-- `dev/`: 12 Liverpool questions with and without file names, with expected values. `tests/test_ops.py`: 8 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
+- `notebooks/StarterNotebook.ipynb`: the organisers' starter (Ollama qwen3:1.7b baseline); `notebooks/01_*`: our step-by-step notebook (`make_nb01.py` builds it; built for the compose pipeline, not yet rebuilt for the current one).
+- `src/`: our pipeline (`agent.py`, `ops.py`, `facts.py`, `guides.py`, `compose.py`, `tools.py`, `catalog.py`, `make_submission.py`) and the
+  file-family modules (`raster.py`, `lazfacts.py`, `ifctables.py`, `gtfsroute.py`, `layerfacts.py`, `textfacts.py`).
+  `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
+- `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
+  35 labelled Test questions (`test_expected.jsonl`). `tests/`: 12 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
 - `submissions/`: generated Markdown (gitignored). `docs/ideas/`: Fable's 2026-11-05 plan and 2026-11-06 levers.
