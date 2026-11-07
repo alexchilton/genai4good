@@ -447,6 +447,22 @@ def answer(row, m, log=print):
     elif yes_no and check.get("verdict") == "cannot_determine" and not prof:   # a data check is not a premise (08632a10)   # the question's premise the data does not establish is
         verdict = "No"                           # a No: 18 of 18 labelled Test yes/no rows; with no verdict line the
         reason = reason or "the supplied data does not establish it"   # 3B wrote "Yes ... remove them" (Test 0296d851)
+    try:
+        rfacts = raster.raster_facts(row["Question"], sids)   # GeoTIFF zonal statistics, no model call (66 of 600 Test)
+    except Exception as e:
+        rfacts = []; log(f"  raster: failed {type(e).__name__}: {str(e)[:120]}")
+    lfacts = []
+    for what, fn in (("lazfacts", lambda: lazfacts.laz_facts(row["Question"], sids, DECIMALS.get("n", 2))),     # LAZ header, classes
+                     ("ifcfacts", lambda: ifctables.ifc_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # IfcSpace inventory
+                     ("gtfsroute", lambda: gtfsroute.route_facts(row["Question"], row["Context"], sids))):    # pathways, timetables
+        try:
+            lfacts += fn()
+        except Exception as e:
+            log(f"  {what}: failed {type(e).__name__}: {str(e)[:120]}")
+    cv = {t[4] for t in rfacts + lfacts if len(t) > 4 and t[4]}
+    if yes_no and len(cv) == 1 and not pv:      # Python's own check ("the budget of 800 covers it", "no route under
+        verdict, reason = cv.pop(), ""           # step-free modes") settles it; the guide said cannot_determine (01258147)
+        log(f"  verdict from the computed check: {verdict}")
     ents = []
     opts = factlist.entity_options(facts)
     if len(opts) > 2 and factlist.COMPARE.search(row["Question"]):
@@ -461,23 +477,11 @@ def answer(row, m, log=print):
                                reason if verdict else "", ents, sheet)
     if check.get("passage_obj") is not None and not verdict:
         lines.append(f"F{len(lines) + 1}. Guide: \"{guide_quote(check['passage_obj'].text, row['Question'])}\"")
-    try:
-        rfacts = raster.raster_facts(row["Question"], sids)   # GeoTIFF zonal statistics, no model call (66 of 600 Test)
-    except Exception as e:
-        rfacts = []; log(f"  raster: failed {type(e).__name__}: {str(e)[:120]}")
-    for x, sid, loc, quote in rfacts:
+    for x, sid, loc, quote, *_ in rfacts:
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
         evidence.insert(0, f"{sid} | {tools.name(sid)}, {loc} | {quote}")
-    lfacts = []
-    for what, fn in (("lazfacts", lambda: lazfacts.laz_facts(row["Question"], sids, DECIMALS.get("n", 2))),     # LAZ header, classes
-                     ("ifcfacts", lambda: ifctables.ifc_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # IfcSpace inventory
-                     ("gtfsroute", lambda: gtfsroute.route_facts(row["Question"], row["Context"], sids))):    # pathways, timetables
-        try:
-            lfacts += fn()
-        except Exception as e:
-            log(f"  {what}: failed {type(e).__name__}: {str(e)[:120]}")
-    for x, sid, loc, quote in lfacts:
+    for x, sid, loc, quote, *_ in lfacts:
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
         evidence.insert(0, f"{sid} | {loc} | {quote}")
@@ -513,7 +517,8 @@ ABILITY_Q = re.compile(r"\b(?:can|could|would) you\b[^?]*(?:\bfrom (?:these|this
 
 
 def _nums(text):
-    return [x.replace(",", "") for x in re.findall(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?", text)]
+    return [x.replace(",", "") for x in re.findall(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?!\w*_)", text)]   # not "105_Number": a
+                                                           # column name grounded the 3B's invented 105 (17c8a8c6)
 
 
 def order_evidence(evidence, answer):

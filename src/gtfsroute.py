@@ -111,6 +111,10 @@ def pathway_facts(question, context, f):
     targets = set()
     if plat and ctx_stop and ctx_stop.group(1) == plat.group(1):
         targets = {ctx_stop.group(2)}
+    pair = re.search(r"entrance\s+([\w:]+)\s+to\s+platform\s*(\d+),\s*stop\s*([\w:]+)", context, re.I)
+    if not plat and pair and len(re.findall(r"platform\s*\d+,\s*stop", context, re.I)) == 1:
+        targets = {pair.group(3)}                # the Context's one entrance -> platform pair when the question names
+                                                 # no platform ("the latest start at the Williams St entrance", b97306eb)
     ent_named = [sid for sid, nm in name.items() if lt[st.stop_id == sid].iloc[0] == 2 and re.search(r"(?<![\w])" + re.escape(nm) + r"(?![\w])", q)] \
         if len(name) < 20000 else []
     station = None
@@ -126,9 +130,14 @@ def pathway_facts(question, context, f):
     if not targets:
         street = [nm for sid, nm in name.items() if lt[st.stop_id == sid].iloc[0] == 2 and nm.lower() in q.lower()]
         return []
+    if station and ent_named:                    # "La Trobe St" names entrances at three stations; keep the target's
+        par_of = dict(zip(st.stop_id, st.parent_station.astype(str)))
+        ent_named = [x for x in ent_named if par_of.get(x) == station] or ent_named
+    if pair and pair.group(1) in ent_named and pair.group(3) in targets:
+        ent_named = [pair.group(1)]              # two stops are called "Williams St"; the Context names the entrance id
     sources = ent_named or list(st[(st.parent_station.astype(str) == station) & (lt == 2)].stop_id)
     rules = "step-free modes " + ",".join(map(str, sorted(allowed))) if allowed is not None else "all modes"
-    out, res = [], []
+    out, res, backs = [], [], []
     back = bool(re.search(r"coming back|return|each direction|both directions|out to .* and back", q, re.I))
     for s in sources:
         r = dijkstra(s, targets)
@@ -141,7 +150,8 @@ def pathway_facts(question, context, f):
                 if x and (rb is None or x[0] < rb[0]):
                     rb = x
             if rb:
-                out.append((f"From {name.get(next(iter(targets)), 'the platform')} back to {name[s]} ({s}), {rules}: {rb[0]:g} s "
+                backs.append((rb[0], s))
+                out.append((f"From {name.get(next(iter(targets)), 'the platform')} ({next(iter(targets))}) to entrance {name[s]} ({s}), {rules}: {rb[0]:g} s "
                             f"({' + '.join(f'{MODE.get(m, m)} {t:g}s' for m, t in rb[2])}).", None, "pathways.txt", f"{s} {rb[0]:g}s"))
     res.sort()
     for d, s, r in res[:6]:
@@ -150,8 +160,20 @@ def pathway_facts(question, context, f):
     if len(res) >= 2:
         out.insert(0, (f"Fastest entrance under {rules}: {name[res[0][1]]} ({res[0][1]}), {res[0][0]:g} s; next {name[res[1][1]]} "
                        f"({res[1][1]}), {res[1][0]:g} s.", None, "pathways.txt", ""))
-    if not res and sources:
-        out.append((f"No route from {', '.join(name[s] for s in sources[:4])} to {', '.join(targets)} under {rules}.", None, "pathways.txt", ""))
+    if back and res and backs:                   # "the same route time out and back?": the two minima side by side
+        (d_in, s_in), (d_out, s_out) = min((d, s) for d, s, _ in res), min(backs)
+        same = abs(d_in - d_out) < 1e-9
+        out.insert(0, (f"Minimum from the platform to {name[s_out]}: {d_out:g} s (via {s_out}); minimum from {name[s_in]} to the platform: "
+                       f"{d_in:g} s (via {s_in}); the two directions {'take the same time' if same else 'differ by %g s' % abs(d_in - d_out)}.",
+                       None, "pathways.txt", f"{d_out:g}s / {d_in:g}s", ("Yes" if same else "No") if re.search(r"\bsame\b", q, re.I) else ""))
+    route_q = bool(re.search(r"\b(?:is there|does|do|can|could)\b[^?]*\broute\b", q, re.I))
+    if not res and sources:                      # a route-existence question is settled by the search, not the guide (5affc88c)
+        names = list(dict.fromkeys(name[s] for s in sources))
+        out.append((f"No route from {', '.join(names[:4])} ({len(sources)} entrance stop{'s' if len(sources) > 1 else ''}) to "
+                     f"{', '.join(name.get(t, t) + ' (' + t + ')' for t in sorted(targets))} under {rules}; a stop's accessibility flag is "
+                     f"not a modelled route.", None, "pathways.txt", "", "No" if route_q else ""))
+    elif res and route_q and not back:
+        out[0] = out[0][:4] + ("Yes",)
     dep = re.search(r"(\d{1,2}:\d{2}(?::\d{2})?) departure", q)
     buf = re.search(r"(\d+)[- ]second (?:boarding )?buffer", q)
     if dep and res:
@@ -231,7 +253,7 @@ def timetable_facts(question, context, f):
         ok = g >= gap if gap else None
         out.append((f"Stated connection: {m.group(1)} arriving {m.group(3)}, {m.group(4)} leaving {m.group(5)}: {g:g} minutes between them; "
                     + (f"the rule needs at least {gap} minutes, so it {'meets' if ok else 'does not meet'} the rule." if gap else "no minimum stated."),
-                    None, "stop_times.txt", f"{m.group(3)} -> {m.group(5)}"))
+                    None, "stop_times.txt", f"{m.group(3)} -> {m.group(5)}", "" if ok is None else ("Yes" if ok else "No")))
     times = [_secs(x) for x in re.findall(r"\b(\d{1,2}:\d{2})\b", question)]
     keys = list(places)
     if len(keys) >= 2 and times and not m:
@@ -276,7 +298,40 @@ def timetable_facts(question, context, f):
         elif deps:
             out.append((f"Scheduled departures from {a} that later stop at {b}: first {_hms(deps[0])}, last {_hms(deps[-1])} ({len(deps)} in all).",
                         None, "stop_times.txt", ""))
+    rt = set(re.findall(r"\b([A-Z]\d{2,3}[A-Z]?)\b", question))
+    if len(keys) == 1 and rt and re.search(r"how many|departures?|first and last", question, re.I):
+        a = keys[0]                              # one named stop and a route: its departures where the trip goes on
+        bound = re.search(r"\b([\w-]+)-bound\b|\btowards?\s+([A-Z][\w]*)", question)   # (524c7138 "airport-bound N57")
+        word = (bound.group(1) or bound.group(2)).lower() if bound else ""
+        pat = re.compile(AIRPORT if word == "airport" else re.escape(word), re.I) if word else None
+        deps, onward = [], set()
+        for t, rows in by_trip.items():
+            if route(t) not in rt:
+                continue
+            ia = next((i for i, r in enumerate(rows) if r[0] in places[a] and r[3]), None)
+            later = rows[ia + 1:] if ia is not None else []
+            if not any(r[4] for r in later):
+                continue                         # the trip ends here: it goes the other way
+            names = {name.get(r[0], r[0]) for r in later}
+            if pat and not any(pat.search(n) for n in names):
+                continue
+            deps.append(rows[ia][2]); onward |= {name.get(later[-1][0], later[-1][0])}
+        deps = sorted(set(deps))
+        times = re.findall(r"\b(\d{1,2}:\d{2})\b", question)
+        excl = re.search(r"not including|before|until", question, re.I)
+        if len(times) >= 2 and deps:
+            lo, hi = _secs(times[0]), _secs(times[1])
+            w = [d for d in deps if lo <= d and (d < hi if excl else d <= hi)]
+            out.append((f"Departures from {a} on {', '.join(sorted(rt))} that continue to {', '.join(sorted(onward))}, from {times[0]} "
+                        f"{'up to but not including' if excl else 'to'} {times[1]}: {len(w)}" + (f" ({', '.join(_hms(d) for d in w)})" if w else "") + ".",
+                        None, "stop_times.txt", f"{len(w)} departures"))
+        elif deps:
+            out.append((f"Departures from {a} on {', '.join(sorted(rt))} that continue to {', '.join(sorted(onward))}: first {_hms(deps[0])}, "
+                        f"last {_hms(deps[-1])} ({len(deps)} in all).", None, "stop_times.txt", ""))
     return out
+
+
+AIRPORT = r"airport|\bKLIA|international|\bintl\b|\baeroporto|\bflughafen"   # an "airport-bound" trip names its airport
 
 
 def _where(question, ids, st):
@@ -340,7 +395,7 @@ def earliest(by_trip, origin, dest, t0, legs, gap_s, group_of, route, only=froze
 
 
 def route_facts(question, context, sids):
-    """-> [(fact line, sid, locator, quote)]."""
+    """-> [(fact line, sid, locator, quote[, verdict])]: a verdict "Yes"/"No" when the line settles the question's check."""
     if not any(tools.name(s).lower().endswith(".zip") or tools.name(s).lower() in ("stop_times.txt", "pathways.txt") for s in sids):
         return []
     timetable = bool(re.search(r"\b\d{1,2}:\d{2}\b|depart|arriv|connection|journey|itinerar", question, re.I))
@@ -357,4 +412,4 @@ def route_facts(question, context, sids):
         out += timetable_facts(question, context, f)
     except Exception:
         pass
-    return [(x, sid or src, loc, q) for x, sid, loc, q in out]
+    return [(x, sid or src, loc, q, *v) for x, sid, loc, q, *v in out]

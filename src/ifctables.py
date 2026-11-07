@@ -111,7 +111,7 @@ def _poly(sid, gid):
 
 
 def ifc_facts(question, sids, dec=2):
-    """-> [(fact line, sid, locator, quote)] for every cited IFC file."""
+    """-> [(fact line, sid, locator, quote, verdict)] for every cited IFC file; verdict "Yes"/"No" when the line settles the check."""
     out = []
     q = question.lower()
     for sid in sids:
@@ -149,14 +149,16 @@ def ifc_facts(question, sids, dec=2):
             line = f"{name}: space {r['Name']} ({r.get('LongName')}): modelled horizontal footprint {fp:,.{dec}f} m2"
             if bb:
                 line += f"; axis-aligned bounding rectangle {bb:,.{dec}f} m2 ({100 * (bb - fp) / fp:,.{dec}f}% above the footprint)"
-            out.append((line + f"; {props}.", sid, f"{name}, IfcSpace {r['Name']}", f"{r['Name']} footprint {fp:.2f}"))
+            over = ("Yes" if bb > fp else "No") if bb and _re.search(r"overstat|overestimat|inflat", q) else ""
+            out.append((line + f"; {props}.", sid, f"{name}, IfcSpace {r['Name']}", f"{r['Name']} footprint {fp:.2f}", over))
             rate = _re.search(r"[€$£]\s?(\d+(?:\.\d+)?)\s*per\s*m(?:²|2)", question)
             if rate and fp:
                 cost = float(rate.group(1)) * fp
                 bud = _re.search(r"[€$£]\s?([\d,]+(?:\.\d+)?)\s*budget", question)
                 out.append((f"Charge at {rate.group(0)} on space {r['Name']}'s footprint: {rate.group(1)} x {fp:,.{dec}f} = {cost:,.{dec}f}"
                             + (f"; the budget of {bud.group(1)} {'covers' if float(bud.group(1).replace(',', '')) >= cost else 'does not cover'} it" if bud else "")
-                            + ".", sid, f"{name}, IfcSpace {r['Name']}", f"{cost:.2f}"))
+                            + ".", sid, f"{name}, IfcSpace {r['Name']}", f"{cost:.2f}",
+                            ("Yes" if float(bud.group(1).replace(',', '')) >= cost else "No") if bud else ""))
             if _re.search(r"touch|separation|distance|apart", q) and len(rows) >= 2:
                 try:
                     polys[r["Name"]] = _poly(sid, r["GlobalId"])
@@ -166,5 +168,6 @@ def ifc_facts(question, sids, dec=2):
             (a, (pa, za)), (b, (pb, zb)) = list(polys.items())[:2]
             dist = pa.distance(pb)
             out.append((f"{name}: footprints of spaces {a} and {b} {'touch or overlap' if dist == 0 else 'do not touch'}; shortest planar "
-                        f"separation {dist:,.{dec}f} m (a straight-line gap, not a walking route).", sid, f"{name}, IfcSpace {a}/{b}", f"{dist:.2f} m"))
+                        f"separation {dist:,.{dec}f} m (a straight-line gap, not a walking route).", sid, f"{name}, IfcSpace {a}/{b}", f"{dist:.2f} m",
+                        ("Yes" if dist == 0 else "No") if _re.search(r"\btouch|\badjacent|\babut", q) else ""))
     return out
