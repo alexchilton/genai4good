@@ -22,6 +22,7 @@ import raster
 import lazfacts
 import ifctables
 import gtfsroute
+import budgetfacts
 import layerfacts
 import graphtables
 import xmltables
@@ -132,6 +133,7 @@ def _numbers_ok(text, facts_text, question):
     """The first number the model wrote that is not one of the FACTS' or the question's (at that or fewer decimals;
     'fell by 262.93' for -262.93, '87.60%' for a ratio of 0.876), or None."""
     have = [float(x) for x in _nums(facts_text + " " + question)]
+    have += [float(y) for y in re.findall(r"(?<=_)(?:19|20)\d\d(?!\d)", facts_text)]   # cape_town_2021.tif grounds "the 2021 map" (1f1d2109)
     for m in re.finditer(r"(?<![\w.])([+-]?)(\d[\d,]*(?:\.\d+)?)", text):
         sign, x = m.group(1), m.group(2).replace(",", "")
         v, d = float(x), len(x.split(".")[1]) if "." in x else 0
@@ -305,6 +307,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             "with \"The supplied data does not give\" and name that value; then state what the FACTS do establish. Never "   # in a
             "write the words FACTS, Python or guide. Use no number that is not in the FACTS."}],   # fresh chat without the drafts
             budget, max_new=160, think=False).split())     # Python template was unreadable (Test 0c038a49, 15 of 191)
+        raw = re.sub(r"\b([Tt])he FACTS\b", r"\1he records", raw)   # "The FACTS show 40.73 ha" despite the rule (0c8afc53)
         text, dropped = _prune(raw, facts, row["Question"], row["Context"])
         log(f"  write (no-value): {raw[:300]}" + (f"  [{dropped} dropped]" if dropped else ""))
         if text:
@@ -437,7 +440,8 @@ def answer(row, m, log=print):
         evidence.append(f"{p.sid} | {p.locator} | {p.text[:120]}")
     if check.get("verdict") == "yes" and not _content(str(check.get("reason", ""))) & _content(row["Question"]):
         log("  guide: a yes whose reason shares no word with the question is no settlement")   # "Use the frozen Zürich
-        check["verdict"] = "cannot_determine"    # sources" settled "does this show there are no crown models" (0b24a2ac)
+        check["verdict"] = ""                    # sources" settled "does this show there are no crown models" (0b24a2ac, now No by
+                                                 # SUFFICIENCY_Q); cannot_determine here became a No on "can we still use" (4c7b0f6d)
     VERDICT = {"yes": "Yes.", "no": "No.", "cannot_determine": "The supplied data cannot settle this."}
     lead = VERDICT.get(check.get("verdict"), "") if yes_no else ""
     reason = str(check.get("reason", "")).strip() if (yes_no or check.get("passage_obj") is not None) else ""
@@ -462,7 +466,8 @@ def answer(row, m, log=print):
                      ("graphfacts", lambda: graphtables.graph_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # links, breakdowns
                      ("surfaces", lambda: graphtables.surface_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # 3D roofs
                      ("bboxes", lambda: graphtables.bbox_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # named records' rectangles
-                     ("editions", lambda: xmltables.edition_facts(row["Question"], sids, DECIMALS.get("n", 2)))):   # two XML editions
+                     ("editions", lambda: xmltables.edition_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # two XML editions
+                     ("budget", lambda: budgetfacts.budget_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # named costs
         try:
             lfacts += fn()
         except Exception as e:
@@ -472,7 +477,8 @@ def answer(row, m, log=print):
     if yes_no and len(cv) == 1 and not pv:      # Python's own check ("the budget of 800 covers it", "no route under
         verdict, reason = cv.pop(), ""           # step-free modes") settles it; the guide said cannot_determine (01258147)
         log(f"  verdict from the computed check: {verdict}")
-    if yes_no and verdict in ("Yes", "") and not pv and not cv_yes and SUFFICIENCY_Q.search(row["Question"]):   # "" too: with table
+    proof = PROOF_Q.search(row["Question"])     # "give me the two shares ... and say whether this proves which city is greener"
+    if (yes_no or proof) and verdict in ("Yes", "") and not pv and not cv_yes and (proof or SUFFICIENCY_Q.search(row["Question"])):   # "" too: with table
         # facts the guide is asked for numbers only, and the 3B wrote its own "Yes" (15328645)
         verdict, reason = "No", "the record alone does not establish it"   # "is that enough to recommend it", "can we promise":
         log("  verdict: a sufficiency question the guide answered yes -> No")   # 4 of 4 labelled such rows are No (15328645)
@@ -523,6 +529,7 @@ def answer(row, m, log=print):
 
 SUFFICIENCY_Q = re.compile(r"\b(?:is (?:that|this|it) enough|enough to|sufficient(?:ly)? to|can (?:we|i|you) (?:promise|guarantee|confidently|safely|"
                            r"just|simply)|does (?:that|this|it) (?:alone )?(?:prove|establish|show|mean)|alone)\b", re.I)
+PROOF_Q = re.compile(r"\bwhether (?:this|that|it|these|they) (?:alone )?(?:proves?|establish(?:es)?|demonstrates?)\b", re.I)   # 4400acff
 YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b(?!\s+you\b(?!\s+(?:please\s+)?(?:confirm|verify)\b))(?!\s+we\s+(please\s+)?(compare|give|tell|list|show|provide|calculate|report|explain|check|summari[sz]e|confirm|estimate|work)\b)[^?]*\?", re.I)
 # "Could you compare / express ...?" is a request, not a yes/no question (2e0fb2b9, 241eb132 got a "No." lead);
 # "could you confirm / verify ..." still asks yes or no

@@ -6,18 +6,22 @@ Team rule: 2-4 people. Code must be released under MIT/Apache at code review.
 ## Now
 
 - Board: last recorded result v7 **0.1127** (2026-11-07, Python-written answers, qwen3:1.7b); #1 was 0.3598. Nothing newer is recorded here.
-- Pipeline since then (branch `fix`, last commit ca30180): qwen2.5:3b writes the answer few-shot from facts Python computes.
+- Pipeline since then (branch `fix`, last commit: the raster/LAZ/budget fixes of batches R1-R2, regression 39): qwen2.5:3b writes the answer few-shot from facts Python computes.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
   | run | Dev named (12) | Dev no-file (12) | synthetic (29) | labelled Test sample (35) |
   |---|---|---|---|---|
   | 22 | 1.000 | 0.917 | 0.983 | 0.493 |
   | 25 | 1.000 | 1.000 | 0.983 | 0.621 |
-  | 27-31 | 1.000 | 1.000 | 0.983 | 0.640 |
+  | 27-39 | 1.000 | 1.000 | 0.983 | 0.640 |
+
+  Every run since 27 also had Train answers identical to the run before (only timings differ).
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate.
 - Method now: batches of 10 Test questions per file family (`trace_one.py` traces), each miss classed as a Python bug, a missing capability or a prompt problem in `logs/batch_ledger.md`; fixes are general code, then a full regression before each commit.
-  By my reading: GTFS 9 of 10, tree layers 6 and 4 of 10, PDF 6-7 and 3 of 10, LAZ 4-5 of 10. Not yet batched: 12 tree rows, 24 SQLite, NeTEx XML.
+  By my reading (no labels on these rows): GTFS 9 of 10; tree layers T1 6 of 10, T3 about 6 of 10, T4 about 6 of 12; SQLite S1 and S2 about 6 of 10 each, S3 2 of 4;
+  NeTEx XML 1 of 4 before the sufficiency rule; raster R1 1 -> 7 of 10, R2 5 -> 9 of 10 (R2 includes the LAZ rows that cite a GeoTIFF); PDF 6-7 and 3 of 10.
+  Not yet batched: 46 raster rows, the rest of PDF/HTML, LAZ and IFC.
 - Next: the full 600 only after the family batches are clean.
 
 ## Task
@@ -43,9 +47,16 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
     file-family modules  Python, no model: raster (zonal stats), lazfacts (point-cloud header, classes, flags), ifctables
                          (spaces, footprints, separations), gtfsroute (step-free pathways, timetables, transfers),
                          layerfacts (registers split across layers: shares, radius, box, circles), textfacts (PDF/HTML
-                         tables and sentences, XML/JSON metadata, the question's own arithmetic and timestamps)
+                         tables and sentences, XML/JSON metadata, the question's own arithmetic and timestamps),
+                         graphtables (property-graph SQLite as tables per label and relationship: link counts, breakdowns,
+                         CityGML roof surfaces with Newell 3D area and tilt, OSM bounding boxes), xmltables (record XML such
+                         as NeTEx as tables; added/removed/shared IDs between two editions), budgetfacts (the costs of the
+                         records a question names against a budget it states)
     verdict              Python's own check (a column profile, "the budget covers it", "no route") decides yes/no;
-                         else a guide cannot_determine on a yes/no question becomes No (18 of 18 labelled rows are No)
+                         else a guide cannot_determine on a yes/no question becomes No (18 of 18 labelled rows are No);
+                         a sufficiency question ("is that enough to", "can we promise", "does this show", "say whether
+                         this proves") is No unless a computed fact says Yes (4 of 4 labelled such rows are No);
+                         a guide yes whose reason shares no word with the question gives no verdict at all
     facts                at most 14 numbered lines F1..F14, the verdict line first
     model call 3         qwen2.5:3b writes the answer from WRITE_SYS and few-shots
     checks               _prune drops a sentence with a number not in the facts or one off the question's topic;
@@ -72,14 +83,19 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
   guide cannot_determine (01258147); computed checks now carry the verdict.
 - **Column names grounded invented numbers.** "105_Number" let the model's invented "105 flat labels" pass the number check.
 - **One table per question missed split registers.** Two tree layers in three formats each: the planner read the park layer only.
+- **The 3B converts units itself and the number check then drops the sentence.** It turned 40.73 ha into 0.41 km² (correct, but not in the facts), so both drafts were dropped and a "does not give" answer came out. Area lines now carry both units for the class the question names.
+- **Years inside file names were not grounded.** "17.35% in the newer 2021 map" was dropped because 2021 only appeared as `cape_town_2021.tif`.
+- **Two verdict rules chained into a wrong No.** A guide yes demoted for sharing no word with the question became cannot_determine, which the 18-of-18 rule turned into No: "No. Yes, ..." (4c7b0f6d).
+- **Python computed the parts but not the decision.** The pair's two costs were in the table and the budget in the Context; nothing added them up (3c58d4ae, 997.01 over).
 
 ## Layout
 - `data/raw/` (gitignored): Zindi files. `SourceMaterials.zip` was served by Zindi under the name
   `SRC_535ab8cab643__3dbag_page_a.json`; renamed. Extracted to `data/raw/sources/`, all 188 SHA256 match SourceManifest.csv.
 - `notebooks/StarterNotebook.ipynb`: the organisers' starter (Ollama qwen3:1.7b baseline); `notebooks/01_*`: our step-by-step notebook (`make_nb01.py` builds it; built for the compose pipeline, not yet rebuilt for the current one).
 - `src/`: our pipeline (`agent.py`, `ops.py`, `facts.py`, `guides.py`, `compose.py`, `tools.py`, `catalog.py`, `make_submission.py`) and the
-  file-family modules (`raster.py`, `lazfacts.py`, `ifctables.py`, `gtfsroute.py`, `layerfacts.py`, `textfacts.py`).
+  file-family modules (`raster.py`, `lazfacts.py`, `ifctables.py`, `gtfsroute.py`, `layerfacts.py`, `textfacts.py`,
+  `graphtables.py`, `xmltables.py`, `budgetfacts.py`). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
   `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
 - `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
-  35 labelled Test questions (`test_expected.jsonl`). `tests/`: 12 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
+  35 labelled Test questions (`test_expected.jsonl`). `logs/batch_ledger.md`: every batch miss, its class and its fix. `tests/`: 12 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
 - `submissions/`: generated Markdown (gitignored). `docs/ideas/`: Fable's 2026-11-05 plan and 2026-11-06 levers.

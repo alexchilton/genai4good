@@ -25,9 +25,11 @@ def _summary(sid):
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / f"{sid}.json"
     if f.exists():
-        return json.loads(f.read_text())
+        old = json.loads(f.read_text())
+        if "zrange_by_class" in old:              # caches from before the elevation and single-return counts are rebuilt
+            return old
     import laspy
-    out = {"classes": {}, "withheld_by_class": {}, "returns": {}, "flags": {}}
+    out = {"classes": {}, "withheld_by_class": {}, "returns": {}, "flags": {}, "zrange_by_class": {}}
     with laspy.open(tools.path(sid)) as rd:
         h = rd.header
         crs = h.parse_crs()
@@ -47,11 +49,16 @@ def _summary(sid):
                 w = np.asarray(chunk.withheld).astype(bool)
                 for c, n in zip(*np.unique(cls[w], return_counts=True)):
                     out["withheld_by_class"][str(int(c))] = out["withheld_by_class"].get(str(int(c)), 0) + int(n)
+            z = np.asarray(chunk.z)
+            for c in np.unique(cls):
+                zc = z[cls == c]; r = out["zrange_by_class"].setdefault(str(int(c)), [float(zc.min()), float(zc.max())])
+                r[0], r[1] = min(r[0], float(zc.min())), max(r[1], float(zc.max()))
             rn = np.asarray(chunk.return_number)
             for c, n in zip(*np.unique(rn, return_counts=True)):
                 out["returns"][str(int(c))] = out["returns"].get(str(int(c)), 0) + int(n)
             nr = np.asarray(chunk.number_of_returns)
             out["flags"]["last_returns"] = out["flags"].get("last_returns", 0) + int((rn == nr).sum())
+            out["flags"]["single_returns"] = out["flags"].get("single_returns", 0) + int(((rn == 1) & (nr == 1)).sum())
             for flag in ("synthetic", "key_point", "withheld", "overlap"):
                 if flag in dims:
                     out["flags"][flag] = out["flags"].get(flag, 0) + int(np.asarray(getattr(chunk, flag)).astype(bool).sum())
@@ -92,24 +99,37 @@ def laz_facts(question, sids, dec=2):
         cls = {int(c): v for c, v in s["classes"].items()}
         parts = [f"class {c}: {v:,} ({100 * v / n:.{dec}f}%)" for c, v in sorted(cls.items(), key=lambda t: -t[1])]
         out.append((f"{name} records by classification code: " + "; ".join(parts) + ".", sid, f"{name}, classification", "; ".join(parts)[:120]))
-        named = {int(x) for x in re.findall(r"(?:class(?:es|ification)?(?: codes?)?|labell?ed|code)\s+(\d{1,3})", q)}
+        named = {int(x) for x in re.findall(r"(?:class(?:es|ification)?(?: codes?)?|labell?ed|code)[\s-]+(\d{1,3})\b", q)}   # "class-2" (8d950ba0)
         named |= {int(x) for m in re.finditer(r"class(?:es)?\s+((?:\d{1,3}\s*(?:,|or|and)\s*)+\d{1,3})", q) for x in re.findall(r"\d+", m.group(1))}
         for c in sorted(named):
             v = cls.get(c, 0)
             wh = int(s["withheld_by_class"].get(str(c), 0))
-            out.append((f"{name}: records with classification {c}: {v:,} ({100 * v / n:.{dec}f}% of {n:,}); of them withheld: {wh:,}.",
+            zr = s["zrange_by_class"].get(str(c))
+            el = (f"; their elevations z {zr[0]:,.{dec}f} to {zr[1]:,.{dec}f} ({unit})" if zr and v else "")   # 8d950ba0
+            if el and k != 1.0:
+                el += f" = {zr[0] * k:,.{dec}f} to {zr[1] * k:,.{dec}f} metres"
+            out.append((f"{name}: records with classification {c}: {v:,} ({100 * v / n:.{dec}f}% of {n:,}); of them withheld: {wh:,}{el}.",
                         sid, f"{name}, classification {c}", f"class {c}: {v}"))
         fl = s["flags"]
         rn = {int(c): v for c, v in s["returns"].items()}
         if re.search(r"return|withheld|synthetic|key.?point|overlap|flag", q):
             out.append((f"{name}: first returns (return number 1): {rn.get(1, 0):,} ({100 * rn.get(1, 0) / n:.{dec}f}%); last returns: "
                         f"{fl.get('last_returns', 0):,}; withheld: {fl.get('withheld', 0):,}; synthetic: {fl.get('synthetic', 0):,}; key point: "
-                        f"{fl.get('key_point', 0):,}" + (f"; overlap: {fl['overlap']:,}" if "overlap" in fl else "") + ".",
+                        f"{fl.get('key_point', 0):,}" + (f"; overlap: {fl['overlap']:,}" if "overlap" in fl else "") + "; single-return records "
+                        f"(both first and last): {fl.get('single_returns', 0):,}, so first or last returns, each record once: {rn.get(1, 0):,} + "
+                        f"{fl.get('last_returns', 0):,} − {fl.get('single_returns', 0):,} = {rn.get(1, 0) + fl.get('last_returns', 0) - fl.get('single_returns', 0):,}"
+                        f" (adding the two totals counts the single returns twice).",   # 917d20c9
                         sid, f"{name}, flags", f"first returns {rn.get(1, 0)}"))
         if re.search(r"exclud|remov|drop|eligible|withheld", q) and (named or "withheld" in q):
             ex = sum(cls.get(c, 0) for c in named)
             wh_other = fl.get("withheld", 0) - sum(int(s["withheld_by_class"].get(str(c), 0)) for c in named) if "withheld" in q else 0
             gone = ex + wh_other
+            both = fl.get("withheld", 0) - wh_other       # withheld records that are also in the excluded classes
             out.append((f"{name}: excluding " + ("withheld records and " if "withheld" in q else "") + f"classes {', '.join(map(str, sorted(named)))}"
-                        f" removes {gone:,} records and leaves {n - gone:,} of {n:,}.", sid, f"{name}, exclusion", f"left {n - gone}"))
+                        f" removes {gone:,} records and leaves {n - gone:,} of {n:,}" + (f"; adding the withheld count {fl.get('withheld', 0):,} and the "
+                        f"class counts {ex:,} gives {fl.get('withheld', 0) + ex:,}, " + (f"which counts the {both:,} withheld records of those classes twice" if both
+                        else "the same, since no withheld record is in those classes")
+                        if "withheld" in q else "") + ".", sid, f"{name}, exclusion", f"left {n - gone}"))   # 69df102e
+            start = next(i for i, t in enumerate(out) if t[1] == sid)   # ninth of nine, the 3B wrote its own sums (69df102e)
+            out.insert(start, out.pop())
     return out

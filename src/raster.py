@@ -184,25 +184,28 @@ def raster_facts(question, sids):
                                                      if names.get(int(codes[i]), "").lower() in q and i not in order[:8]]
                     km = re.search(r"km²|km2|\bkm\b|square kilomet", question, re.I)   # the 3B turned 43,305.41 ha into km² (14703786)
                     A = (lambda m2: f"{_fmt(m2 / 1e6)} km²") if km else (lambda m2: f"{_fmt(m2 / 1e4)} ha")
-                    parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {A(w[i])} "
+                    B = (lambda m2: f" = {_fmt(m2 / 1e4)} ha") if km else (lambda m2: f" = {_fmt(m2 / 1e6)} km²")   # the named class in both units:
+                    named = {i for i in range(len(codes)) if names.get(int(codes[i]), "").lower() in q}          # the 3B converted 40.73 ha itself (0c8afc53)
+                    parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {A(w[i])}{B(w[i]) if i in named else ''} "
                              f"({100 * w[i] / tot:.2f}%; {int(np.bincount(inv)[i]):,} cells)" for i in keep]
                     absent = [nm for c, nm in names.items() if nm.lower() in q and c not in set(int(x) for x in codes)]
                     s = f"{where}: {A(tot)} of valid cells (geodesic cell areas){_cover(geom, ds.crs, tot)}; " + "; ".join(parts) + "."
                     if absent:
                         s += " No cells of " + ", ".join(absent) + "."
                     lines.append((s, ss[0], f"class areas inside {zlab}", s[:120]))
-                    areas[(label, zlab)] = ({int(c): float(x) for c, x in zip(codes, w)}, ss[0], A)
+                    areas[(label, zlab)] = ({int(c): float(x) for c, x in zip(codes, w)}, ss[0], A, B)
         q = question.lower()
         stem = lambda x: re.sub(r"[_-]?(?:19|20)\d\d", "", x.rsplit(".", 1)[0])
-        for (la, za), (wa, sa, A) in list(areas.items()):   # two editions of one map (cape_town_2020 / _2021): the class
-            for (lb, zb), (wb, sb, _) in areas.items():      # the question names, older -> newer (170daeee)
+        for (la, za), (wa, sa, A, B) in list(areas.items()):   # two editions of one map (cape_town_2020 / _2021): the class
+            for (lb, zb), (wb, sb, _, _) in areas.items():      # the question names, older -> newer (170daeee)
                 ya, yb = re.findall(r"(?:19|20)\d\d", la), re.findall(r"(?:19|20)\d\d", lb)
                 if za != zb or la == lb or stem(la) != stem(lb) or not ya or not yb or ya[-1] >= yb[-1]:
                     continue
                 for c, nm in names.items():
                     if nm.lower() in q and (c in wa or c in wb):
                         x0, x1 = wa.get(c, 0.0), wb.get(c, 0.0)
-                        lines.append((f"{nm} (code {c}) inside {za}: {la} {A(x0)}, {lb} {A(x1)}; change {A(x1 - x0).replace('-', '−') if x1 < x0 else '+' + A(x1 - x0)}"
+                        d = (A(x1 - x0) + B(x1 - x0)).replace("-", "−")   # both units: "+12,362.57 km²" mixed them (4c7b0f6d)
+                        lines.append((f"{nm} (code {c}) inside {za}: {la} {A(x0)}{B(x0)}, {lb} {A(x1)}{B(x1)}; change {d if x1 < x0 else '+' + d}"
                                       + (f" ({100 * (x1 - x0) / x0:+.2f}% of the {ya[-1]} figure)" if x0 else "") + ".",
                                       sb, f"{nm} change {ya[-1]}->{yb[-1]}", f"{A(x1 - x0)}"))
         cls = [s_ for s_ in tifs if not dss[s_].dtypes[0].startswith("float")]
