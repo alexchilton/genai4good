@@ -136,7 +136,7 @@ def raster_facts(question, sids):
         used = {x for _, ss, _ in layers for x in ss}   # a difference replaces its two inputs: their own '>= 6 m' shares
         layers += [(tools.name(s), [s], "float" if s in floats else "class") for s in tifs if s not in used]   # mislead
         names = legend(sids)
-        lines = []
+        lines, areas = [], {}
         for label, ss, kind in layers:
             ds = dss[ss[0]]
             zones = _zones(question, sids, ds.crs) or [("the whole raster", None, None)]
@@ -182,13 +182,44 @@ def raster_facts(question, sids):
                     q = question.lower()
                     keep = [i for i in order[:8]] + [i for i in range(len(codes))
                                                      if names.get(int(codes[i]), "").lower() in q and i not in order[:8]]
-                    parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {_fmt(w[i] / 1e4)} ha "
-                             f"({100 * w[i] / tot:.2f}%)" for i in keep]
+                    km = re.search(r"km²|km2|\bkm\b|square kilomet", question, re.I)   # the 3B turned 43,305.41 ha into km² (14703786)
+                    A = (lambda m2: f"{_fmt(m2 / 1e6)} km²") if km else (lambda m2: f"{_fmt(m2 / 1e4)} ha")
+                    parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {A(w[i])} "
+                             f"({100 * w[i] / tot:.2f}%; {int(np.bincount(inv)[i]):,} cells)" for i in keep]
                     absent = [nm for c, nm in names.items() if nm.lower() in q and c not in set(int(x) for x in codes)]
-                    s = f"{where}: {_fmt(tot / 1e4)} ha of valid cells{_cover(geom, ds.crs, tot)}; " + "; ".join(parts) + "."
+                    s = f"{where}: {A(tot)} of valid cells (geodesic cell areas){_cover(geom, ds.crs, tot)}; " + "; ".join(parts) + "."
                     if absent:
                         s += " No cells of " + ", ".join(absent) + "."
                     lines.append((s, ss[0], f"class areas inside {zlab}", s[:120]))
+                    areas[(label, zlab)] = ({int(c): float(x) for c, x in zip(codes, w)}, ss[0], A)
+        q = question.lower()
+        stem = lambda x: re.sub(r"[_-]?(?:19|20)\d\d", "", x.rsplit(".", 1)[0])
+        for (la, za), (wa, sa, A) in list(areas.items()):   # two editions of one map (cape_town_2020 / _2021): the class
+            for (lb, zb), (wb, sb, _) in areas.items():      # the question names, older -> newer (170daeee)
+                ya, yb = re.findall(r"(?:19|20)\d\d", la), re.findall(r"(?:19|20)\d\d", lb)
+                if za != zb or la == lb or stem(la) != stem(lb) or not ya or not yb or ya[-1] >= yb[-1]:
+                    continue
+                for c, nm in names.items():
+                    if nm.lower() in q and (c in wa or c in wb):
+                        x0, x1 = wa.get(c, 0.0), wb.get(c, 0.0)
+                        lines.append((f"{nm} (code {c}) inside {za}: {la} {A(x0)}, {lb} {A(x1)}; change {A(x1 - x0).replace('-', '−') if x1 < x0 else '+' + A(x1 - x0)}"
+                                      + (f" ({100 * (x1 - x0) / x0:+.2f}% of the {ya[-1]} figure)" if x0 else "") + ".",
+                                      sb, f"{nm} change {ya[-1]}->{yb[-1]}", f"{A(x1 - x0)}"))
+        cls = [s_ for s_ in tifs if not dss[s_].dtypes[0].startswith("float")]
+        if len(cls) >= 2 and re.search(r"different label|changed? (?:label|class)|jointly valid|both (?:maps|editions)", question, re.I):
+            for i, s1 in enumerate(cls):                     # cell-by-cell on the same grid: the share of jointly valid
+                for s2 in cls[i + 1:]:                       # cells whose label differs (1f1d2109)
+                    d1, d2 = dss[s1], dss[s2]
+                    if d1.shape != d2.shape or tuple(d1.transform) != tuple(d2.transform):
+                        continue
+                    a1, a2 = d1.read(1, masked=True), d2.read(1, masked=True)
+                    both = ~np.ma.getmaskarray(a1) & ~np.ma.getmaskarray(a2)
+                    rows = np.arange(a1.shape[0]); am = _cell_area(d1, rows)[:, None]
+                    jw = float((both * am).sum()); dw = float(((both & (a1.filled(0) != a2.filled(0))) * am).sum())
+                    nb, nd = int(both.sum()), int((both & (a1.filled(0) != a2.filled(0))).sum())
+                    lines.append((f"{tools.name(s1)} vs {tools.name(s2)} on the same grid: {nb:,} jointly valid cells, {nd:,} with a different label "
+                                  f"({100 * nd / nb:.2f}% of the cells, {100 * dw / jw:.2f}% of their geodesic area).", s2, "cell-by-cell label change",
+                                  f"{100 * nd / nb:.2f}%"))
         return lines
     finally:
         for d in dss.values():

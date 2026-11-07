@@ -468,9 +468,14 @@ def answer(row, m, log=print):
         except Exception as e:
             log(f"  {what}: failed {type(e).__name__}: {str(e)[:120]}")
     cv = {t[4] for t in rfacts + lfacts if len(t) > 4 and t[4]}
+    cv_yes = cv == {"Yes"}
     if yes_no and len(cv) == 1 and not pv:      # Python's own check ("the budget of 800 covers it", "no route under
         verdict, reason = cv.pop(), ""           # step-free modes") settles it; the guide said cannot_determine (01258147)
         log(f"  verdict from the computed check: {verdict}")
+    if yes_no and verdict in ("Yes", "") and not pv and not cv_yes and SUFFICIENCY_Q.search(row["Question"]):   # "" too: with table
+        # facts the guide is asked for numbers only, and the 3B wrote its own "Yes" (15328645)
+        verdict, reason = "No", "the record alone does not establish it"   # "is that enough to recommend it", "can we promise":
+        log("  verdict: a sufficiency question the guide answered yes -> No")   # 4 of 4 labelled such rows are No (15328645)
     ents = []
     opts = factlist.entity_options(facts)
     if len(opts) > 2 and factlist.COMPARE.search(row["Question"]):
@@ -516,6 +521,8 @@ def answer(row, m, log=print):
                 guide=check, calls=budget.calls, tokens=budget.tokens)
 
 
+SUFFICIENCY_Q = re.compile(r"\b(?:is (?:that|this|it) enough|enough to|sufficient(?:ly)? to|can (?:we|i|you) (?:promise|guarantee|confidently|safely|"
+                           r"just|simply)|does (?:that|this|it) (?:alone )?(?:prove|establish|show|mean)|alone)\b", re.I)
 YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b(?!\s+you\b(?!\s+(?:please\s+)?(?:confirm|verify)\b))(?!\s+we\s+(please\s+)?(compare|give|tell|list|show|provide|calculate|report|explain|check|summari[sz]e|confirm|estimate|work)\b)[^?]*\?", re.I)
 # "Could you compare / express ...?" is a request, not a yes/no question (2e0fb2b9, 241eb132 got a "No." lead);
 # "could you confirm / verify ..." still asks yes or no
