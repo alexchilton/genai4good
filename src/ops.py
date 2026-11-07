@@ -241,6 +241,9 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8, measure_qu
                 for (name,) in con.execute("select name from sqlite_master where type='table'"):
                     if not name.startswith(("sqlite_", "gpkg_", "rtree_")):
                         out.append(Table("", sid, f"table {name}", pd.read_sql(f'select * from "{name}"', con)))
+            elif f.endswith(".ifc"):                     # IfcSpace entities with their properties and areas
+                import ifctables
+                out.append(Table("", sid, "IfcSpace entities", ifctables.space_table(sid)))
         except Exception:
             continue
     if blocks:                                   # many sheets x blocks: keep the ones the question's words point at

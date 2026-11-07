@@ -1,0 +1,115 @@
+"""Point-cloud facts from the LAZ files a question cites (38 of 600 Test questions), without the model.
+
+One pass per file, cached as JSON beside the file's id: the header (count, version, creation date, extrema, CRS and
+its unit) and the point counts by classification, by withheld flag within each class, by return number, plus the
+synthetic / key-point / overlap flags. Fact lines then answer counts, shares, the x/y rectangle and its density,
+the header's creation date, and the records left after the exclusions the question states.
+"""
+import json
+import os
+import re
+
+import numpy as np
+
+import catalog
+import tools
+
+FT = 0.3048006096012192                           # US survey foot in metres
+CACHE = catalog.ROOT / "data" / "cache" / "laz"
+POINT_Q = re.compile(r"\bpoints?\b|\brecords?\b|\bclass(?:es|ification)?\b|\blabell?ed\b|\breturns?\b|\blaz\b|\blas\b|\bheader\b"
+                     r"|\bdensity\b|\bflown\b|\bflight\b|\bwithheld\b|\bcoordinate system\b|\bvertical\b|\bextrema\b|\bpulse", re.I)
+
+
+def _summary(sid):
+    """{header..., classes: {code: n}, withheld_by_class: {code: n}, returns: {k: n}, flags: {...}} (cached)."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    f = CACHE / f"{sid}.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    import laspy
+    out = {"classes": {}, "withheld_by_class": {}, "returns": {}, "flags": {}}
+    with laspy.open(tools.path(sid)) as rd:
+        h = rd.header
+        crs = h.parse_crs()
+        wkt = crs.to_wkt() if crs is not None else ""
+        out.update(points=int(h.point_count), version=str(h.version), point_format=int(h.point_format.id),
+                   creation_date=str(h.creation_date) if h.creation_date else None,
+                   mins=[float(x) for x in h.mins], maxs=[float(x) for x in h.maxs],
+                   crs=(crs.name if crs is not None else None),
+                   unit="ft" if re.search(r"foot|feet|ftUS", wkt, re.I) else ("m" if wkt else None),
+                   system_identifier=str(h.system_identifier).strip("\x00 "), generating_software=str(h.generating_software).strip("\x00 "))
+        dims = set(h.point_format.dimension_names)
+        for chunk in rd.chunk_iterator(2_000_000):
+            cls = np.asarray(chunk.classification)
+            for c, n in zip(*np.unique(cls, return_counts=True)):
+                out["classes"][str(int(c))] = out["classes"].get(str(int(c)), 0) + int(n)
+            if "withheld" in dims:
+                w = np.asarray(chunk.withheld).astype(bool)
+                for c, n in zip(*np.unique(cls[w], return_counts=True)):
+                    out["withheld_by_class"][str(int(c))] = out["withheld_by_class"].get(str(int(c)), 0) + int(n)
+            rn = np.asarray(chunk.return_number)
+            for c, n in zip(*np.unique(rn, return_counts=True)):
+                out["returns"][str(int(c))] = out["returns"].get(str(int(c)), 0) + int(n)
+            nr = np.asarray(chunk.number_of_returns)
+            out["flags"]["last_returns"] = out["flags"].get("last_returns", 0) + int((rn == nr).sum())
+            for flag in ("synthetic", "key_point", "withheld", "overlap"):
+                if flag in dims:
+                    out["flags"][flag] = out["flags"].get(flag, 0) + int(np.asarray(getattr(chunk, flag)).astype(bool).sum())
+    f.write_text(json.dumps(out))
+    return out
+
+
+def _fmt(x, d=2):
+    return f"{x:,.{d}f}"
+
+
+def laz_facts(question, sids, dec=2):
+    """-> [(fact line, sid, locator, quote)] for every cited LAZ file."""
+    out = []
+    q = question.lower()
+    if not POINT_Q.search(question):             # a raster question beside a LAZ file: the header and class lines made
+        return []                                # the 3B garble the raster figure (01711f46)
+    for sid in sids:
+        if not tools.name(sid).lower().endswith((".laz", ".las")):
+            continue
+        try:
+            s = _summary(sid)
+        except Exception:
+            continue
+        n, name = s["points"], tools.name(sid)
+        k = FT if s.get("unit") == "ft" else 1.0
+        dx, dy = (s["maxs"][0] - s["mins"][0]) * k, (s["maxs"][1] - s["mins"][1]) * k
+        area = dx * dy
+        unit = {"ft": "US survey feet", "m": "metres"}.get(s.get("unit"), "unstated units (no CRS in the header)")
+        out.append((f"{name} header: {n:,} point records; LAS {s['version']} point format {s['point_format']}; header creation date "
+                    f"{s['creation_date'] or 'blank'} (the file's creation, not necessarily the flight); x {s['mins'][0]:,.2f} to {s['maxs'][0]:,.2f}, "
+                    f"y {s['mins'][1]:,.2f} to {s['maxs'][1]:,.2f}, z {s['mins'][2]:,.2f} to {s['maxs'][2]:,.2f} ({unit}); "
+                    f"CRS {s.get('crs') or 'none recorded'}.", sid, f"{name}, header", f"points {n}, created {s['creation_date']}"))
+        if re.search(r"rectangle|extent|extrema|bounding|density|per square", q):
+            out.append((f"{name} x/y rectangle from the header extrema: {_fmt(dx)} m by {_fmt(dy)} m = {_fmt(area)} m2; "
+                        f"{n:,} records / {_fmt(area)} m2 = {n / area:.{max(dec, 4)}f} records per m2 (a mean over the rectangle, "
+                        f"not a uniform pulse density).", sid, f"{name}, header extrema", f"area {area:.2f} m2"))
+        cls = {int(c): v for c, v in s["classes"].items()}
+        parts = [f"class {c}: {v:,} ({100 * v / n:.{dec}f}%)" for c, v in sorted(cls.items(), key=lambda t: -t[1])]
+        out.append((f"{name} records by classification code: " + "; ".join(parts) + ".", sid, f"{name}, classification", "; ".join(parts)[:120]))
+        named = {int(x) for x in re.findall(r"(?:class(?:es|ification)?(?: codes?)?|labell?ed|code)\s+(\d{1,3})", q)}
+        named |= {int(x) for m in re.finditer(r"class(?:es)?\s+((?:\d{1,3}\s*(?:,|or|and)\s*)+\d{1,3})", q) for x in re.findall(r"\d+", m.group(1))}
+        for c in sorted(named):
+            v = cls.get(c, 0)
+            wh = int(s["withheld_by_class"].get(str(c), 0))
+            out.append((f"{name}: records with classification {c}: {v:,} ({100 * v / n:.{dec}f}% of {n:,}); of them withheld: {wh:,}.",
+                        sid, f"{name}, classification {c}", f"class {c}: {v}"))
+        fl = s["flags"]
+        rn = {int(c): v for c, v in s["returns"].items()}
+        if re.search(r"return|withheld|synthetic|key.?point|overlap|flag", q):
+            out.append((f"{name}: first returns (return number 1): {rn.get(1, 0):,} ({100 * rn.get(1, 0) / n:.{dec}f}%); last returns: "
+                        f"{fl.get('last_returns', 0):,}; withheld: {fl.get('withheld', 0):,}; synthetic: {fl.get('synthetic', 0):,}; key point: "
+                        f"{fl.get('key_point', 0):,}" + (f"; overlap: {fl['overlap']:,}" if "overlap" in fl else "") + ".",
+                        sid, f"{name}, flags", f"first returns {rn.get(1, 0)}"))
+        if re.search(r"exclud|remov|drop|eligible|withheld", q) and (named or "withheld" in q):
+            ex = sum(cls.get(c, 0) for c in named)
+            wh_other = fl.get("withheld", 0) - sum(int(s["withheld_by_class"].get(str(c), 0)) for c in named) if "withheld" in q else 0
+            gone = ex + wh_other
+            out.append((f"{name}: excluding " + ("withheld records and " if "withheld" in q else "") + f"classes {', '.join(map(str, sorted(named)))}"
+                        f" removes {gone:,} records and leaves {n - gone:,} of {n:,}.", sid, f"{name}, exclusion", f"left {n - gone}"))
+    return out

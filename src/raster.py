@@ -99,7 +99,8 @@ def _cover(geom, crs, valid_m2):
             FT * FT if _unit(crs) == "ft" else 1.0)
     except Exception:
         return ""
-    return f" ({100 * valid_m2 / z:.2f}% of the zone's {_fmt(z / 1e4)} ha)" if z > 0 else ""
+    p = 100 * valid_m2 / z if z > 0 else 100
+    return f" ({p:.2f}% of the zone's {_fmt(z / 1e4)} ha)" if p < 99.5 else ""   # full cover says nothing (01711f46)
 
 
 def _thresholds(question):

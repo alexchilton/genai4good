@@ -19,6 +19,8 @@ import ground
 import guides
 import ops
 import raster
+import lazfacts
+import textfacts
 import retrieve
 import tools
 
@@ -156,6 +158,22 @@ def profile_verdict(question, profiles):
         lab = "max" if not re.search(r"\blowest|\bminimum|\bsmallest", q) else "min"
         return "Yes" if len({p[lab][0] for p in profiles}) == 1 else "No"
     return ""
+
+
+FACT_REF = re.compile(r",?\s*(?:as\s+|which is\s+|this is\s+)?(?:stated|shown|supported|established|indicated|given|listed|noted|seen)"
+                      r"\s+(?:in|by)\s+(?:the\s+)?(?:provided\s+)?(?:FACTS?|Facts?)(?:\s+F\d+(?:\s*(?:,|and)\s*F\d+)*)?|\s*\(F\d+(?:,\s*F\d+)*\)"
+                      r"|\s+(?:in|by|from)\s+(?:Fact\s+)?F\d+\b")
+
+
+def clean_refs(text):
+    """The answer never cites the fact list: "This is supported by FACTS F4 and F5, which show ..." is dropped when
+    another sentence remains, "as stated in the FACTS" and "(F3)" are cut (Test 06ac27b3, 094b1a00, 0a6abad0)."""
+    sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+    cite = re.compile(r"\bFACTS?\b|\bFact F\d|\bF\d+\b")
+    keep = [x for x in sents if not (cite.search(x) and re.match(r"(?:This|These|That|It|As)\b", x))] or sents
+    keep = [x for x in keep if not re.search(r"\bF\d+\b", x)] or [re.sub(r"\s*(?:,|and)?\s*\bF\d+\b", "", x) for x in keep]
+    out = " ".join(FACT_REF.sub("", x) for x in keep)
+    return re.sub(r"\s+([.,;])", r"\1", out).strip()
 
 
 def _prune(text, facts_text, question, context=""):
@@ -404,7 +422,7 @@ def answer(row, m, log=print):
     op_facts, op_evidence, _ = ops.plan_and_run(row, sids, chat, budget, guides.passages(row["Question"], row["Context"], sids), log)
     facts, used, failed = op_facts or {}, [], not op_facts   # no free-form code: with no table the guide check answers
     evidence = list(op_evidence)
-    yes_no = bool(YES_NO.search(row["Question"]))
+    yes_no = bool(YES_NO.search(row["Question"]) or ABILITY_Q.search(row["Question"]))
     check = guide_check(row, sids, facts, budget, log, yes_no)
     if check.get("passage_obj") is not None:
         p = check["passage_obj"]
@@ -446,20 +464,43 @@ def answer(row, m, log=print):
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
         evidence.insert(0, f"{sid} | {tools.name(sid)}, {loc} | {quote}")
+    try:
+        lfacts = lazfacts.laz_facts(row["Question"], sids, DECIMALS.get("n", 2))   # LAZ header, classes, flags
+    except Exception as e:
+        lfacts = []; log(f"  lazfacts: failed {type(e).__name__}: {str(e)[:120]}")
+    for x, sid, loc, quote in lfacts:
+        lines = [l for l in lines if "No computed value answers" not in l]
+        lines.append(f"F{len(lines) + 1}. {x}")
+        evidence.insert(0, f"{sid} | {loc} | {quote}")
+    try:
+        tfacts = textfacts.text_facts(row["Question"], sids, DECIMALS.get("n", 2))   # PDF / HTML / note figures
+    except Exception as e:
+        tfacts = []; log(f"  textfacts: failed {type(e).__name__}: {str(e)[:120]}")
+    for x, sid, loc, quote in tfacts:
+        if len(lines) >= 14:
+            break
+        lines = [l for l in lines if "No computed value answers" not in l]
+        lines.append(f"F{len(lines) + 1}. {x}")
+        if sid:
+            evidence.insert(0, f"{sid} | {loc} | {quote}")
     for x, sid, loc, quote in guides.code_facts(row["Question"], row["Context"], sids):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")
             evidence.insert(0, f"{sid} | {loc} | {quote}")
     log("  facts:\n    " + "\n    ".join(lines))
-    text_ = write_answer(row, lines, verdict, budget, fallback, log)
+    text_ = clean_refs(write_answer(row, lines, verdict, budget, fallback, log))
     evidence = order_evidence(evidence, text_)
     check.pop("passage_obj", None)
     return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=0, code_failed=failed,
                 guide=check, calls=budget.calls, tokens=budget.tokens)
 
 
-YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b(?!\s+(you|we)\s+(please\s+)?(compare|give|tell|list|show|provide|calculate|report|explain|check|summari[sz]e|confirm|estimate|work)\b)[^?]*\?", re.I)
-# "Could you compare ...?" is a request, not a yes/no question (2e0fb2b9 got a "No." lead from it)
+YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b(?!\s+you\b(?!\s+(?:please\s+)?(?:confirm|verify)\b))(?!\s+we\s+(please\s+)?(compare|give|tell|list|show|provide|calculate|report|explain|check|summari[sz]e|confirm|estimate|work)\b)[^?]*\?", re.I)
+# "Could you compare / express ...?" is a request, not a yes/no question (2e0fb2b9, 241eb132 got a "No." lead);
+# "could you confirm / verify ..." still asks yes or no
+ABILITY_Q = re.compile(r"\b(?:can|could|would) you\b[^?]*(?:\bfrom (?:these|this|the supplied|the) (?:files?|data|case|packet|snapshot)\b"
+                       r"|\balone\b|\bwhat is missing\b|\bor (?:assume|would)\b)[^?]*\?|\b(?:from (?:this|these) \w+ alone)\b[^?]*\?", re.I)
+# "Can you rank routes from these files, or tell me what is missing?" asks whether the data can (12ab2471: No)
 
 
 def _nums(text):
