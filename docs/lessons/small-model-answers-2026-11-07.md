@@ -74,6 +74,9 @@ Fable's reviews with the full evidence: `docs/ideas/fable-3b-review-2026-11-07.m
 | 27 | syn21-23: sheet BUS01a never became a table | A data row "2019 ... 2133" had two 4-digit cells and counted as a year header, so every row became its own header | A year header needs >= 2 increasing years 1950-2050 outside the label column |
 | 29 | 41108499: no km-per-journey number at all | No operation divided two sheets' cells; the units ("billions", "millions") sit in the row above the header | `ratio_of_measures`: the two best measures that hold the named place and year, "X per Y" puts Y in the denominator, units from the raw title: 22.3 billion / 3,672 million = 6.07 |
 | 30 | 2e0fb2b9 run 11: "against England 85.18%" for London | The 3B picked "England" for "the rest of England" and dropped London | Python corrects the pick: a place the question names verbatim is in; a place inside "the rest of / outside / excluding X" maps to the option holding X and a complement word |
+| 31 | 41108499 and 0840316b: the right answer cited the plan's useless lookup (bus08) as evidence; the 0.2 evidence share lost | The ratio and the code facts added fact lines but no evidence line | Each adds its own: the two cells the ratio divides (bus01.ods BUS01a P29, as the reference), the Notes row and shorthand line it quotes (bus04ii.ods, as the reference) |
+| 32 | 2e0fb2b9 cited BUS01d | The evidence line with most of the answer's numbers goes first; the years 2019 and 2025 counted as numbers, and the change line lacked the "87.60% of 2019" ratio | Years are not counted; change lines carry the period ratio |
+| 33 | 1bbb3964 cited an arbitrary tpo-groups.csv row | An unfiltered lookup still produced an evidence line (row 11 removed only its fact line) | Unfiltered lookups give no evidence line either |
 | 28 | syn19 scored wrong although the answer said "decreased by 302.40 GWh" for -302.4 | The synthetic checker required the sign | The checker accepts the number when words carry the sign |
 
 ## Tried and did not work (sheet choice, rows 22-25)
@@ -108,5 +111,4 @@ It is a second opinion; hand reading and the synthetic checks stay the gate.
 
 - 41108499's reason: the answer says "calendar year 2025" for the survey; the reference says 2024. The note that names the survey year does not reach the facts (code_facts needs a shorthand code in the question).
 - Attribution check: a right number given to the wrong place passes the number check.
-- `code_facts` adds facts but no evidence line, so 0840316b does not cite note 4 (the 0.2 evidence share).
 - Model choice: qwen2.5:3b is in use; llama3.2:3b wrote best from clean facts in Fable's test.

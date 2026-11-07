@@ -308,9 +308,10 @@ def answer(row, m, log=print):
                                reason if verdict else "", ents, sheet)
     if check.get("passage_obj") is not None and not verdict:
         lines.append(f"F{len(lines) + 1}. Guide: \"{check['passage_obj'].text[:300]}\"")
-    for x in guides.code_facts(row["Question"], row["Context"], sids):
+    for x, sid, loc, quote in guides.code_facts(row["Question"], row["Context"], sids):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")
+            evidence.insert(0, f"{sid} | {loc} | {quote}")
     log("  facts:\n    " + "\n    ".join(lines))
     text_ = write_answer(row, lines, verdict, budget, fallback, log)
     evidence = order_evidence(evidence, text_)
@@ -330,7 +331,10 @@ def _nums(text):
 def order_evidence(evidence, answer):
     """The evidence line that reaches Zindi is the first one: put first the line holding most of the answer's numbers
     (each compared at the answer's own decimals); ties keep the operation order."""
-    want = [(float(x), len(x.split(".")[1]) if "." in x else 0) for x in _nums(answer)]
+    want = [(float(x), len(x.split(".")[1]) if "." in x else 0) for x in _nums(answer)
+            if not re.fullmatch(r"(19|20)\d{2}", x)]       # years name the period, not the cell (2e0fb2b9 cited BUS01d)
+    evidence = [e for e in evidence if not ("rows where all rows" in e and "| lookup in" in e)]   # an unfiltered lookup
+                                                           # shows an arbitrary first row (1bbb3964 cited tpo-groups.csv)
     def hits(line):
         have = [float(x) for x in _nums(line.split(" | ", 1)[-1])]
         return sum(any(round(h, d) == round(v, d) or round(100 * h, d) == round(v, d) for h in have) for v, d in want)

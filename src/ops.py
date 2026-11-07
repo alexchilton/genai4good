@@ -595,20 +595,22 @@ def _unit(title):
     return UNIT[m.group(1)] if m else 1.0
 
 
-def _cell(t, name, year, displayed):
+def _cell(t, name, year, displayed, address=False):
     """The value for a place and a year, wherever the sheet puts them (place as column and year as row, or the
     reverse); the displayed text when the Context asks for it. None when the sheet has no such single cell."""
     df, sh = t.df, t.shown if displayed and t.shown is not None else t.df
     cols = [c for c in df.columns if str(c).strip().lower() == name]
     rows = df.index[df["row_label"].astype(str).str.strip().str.startswith(year)]
     if cols and len(rows) == 1:
-        v = sh.loc[rows[0], cols[0]]
+        v = (t.addr if address and t.addr is not None else sh).loc[rows[0], cols[0]]
     else:
         cols = [c for c in df.columns if str(c).strip() == year]
         rows = df.index[df["row_label"].astype(str).str.strip().str.lower() == name]
         if not (cols and len(rows) == 1):
             return None
-        v = sh.loc[rows[0], cols[0]]
+        v = (t.addr if address and t.addr is not None else sh).loc[rows[0], cols[0]]
+    if address:
+        return v
     try:
         return float(str(v).replace(",", ""))
     except ValueError:
@@ -642,13 +644,14 @@ def ratio_of_measures(tables, question, displayed):
     out = {}
     for n in sorted(names):
         x, y = _cell(a, n, years[-1], displayed), _cell(b, n, years[-1], displayed)
+        ca, cb = _cell(a, n, years[-1], displayed, address=True), _cell(b, n, years[-1], displayed, address=True)
         if x is None or not y:
             continue
         ua, ub = _unit(a.title), _unit(b.title)   # the raw title keeps the rows above the header ('... (billions)')
         out[f"{ha} / {hb}, {n}, {years[-1]}"] = dict(value=x * ua / (y * ub), numerator=x, denominator=y,
                                                       numerator_measure=ha, denominator_measure=hb, place=n,
                                                       period=years[-1], units=f"{ua:g} / {ub:g}",
-                                                      sheets=[a.locator, b.locator])
+                                                      sheets=[a.locator, b.locator], cells=[ca, cb], sids=[a.sid, b.sid])
     return out
 
 
@@ -737,7 +740,9 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
             t = loc.get(lab.split(" | ")[0]); st = c.get("stored", {})
             if t is not None and st:
                 evidence.append(f"{t.sid} | {t.locator}, cells {', '.join(map(str, c.get('cells', [])))} | {lab.split(' | ', 1)[-1]}: "
-                                f"{st.get('from')} -> {st.get('to')}, difference {st.get('difference')}, percent {st.get('percent_change')}")
+                                f"{st.get('from')} -> {st.get('to')}, difference {st.get('difference')}, percent {st.get('percent_change')}"
+                                + (f", ratio {c['displayed']['ratio']:.4f}" if (c.get('displayed') or {}).get('ratio') else
+                                   f", ratio {st['ratio']:.4f}" if st.get('ratio') else ""))   # "87.60% of 2019" (2e0fb2b9)
     if RATIO.search(row["Question"]):            # "per", "ratio", "average": Python divides the single values it read
         single = [(k, v["value"]) for k, v in facts.items() if k.startswith("result_") and isinstance(v.get("value"), (int, float))
                   and not isinstance(v.get("value"), bool)]
@@ -748,6 +753,11 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
         rm = ratio_of_measures(tables, row["Question"], bool(DISPLAYED_Q.search(row["Question"] + " " + row["Context"])))
         if rm:
             facts["ratio_of_two_measures"] = rm
+            for lab, r in rm.items():             # the two cells the ratio divides are the evidence (nb01: the line
+                for sid, loc, cell, x, meas in zip(r["sids"], r["sheets"], r["cells"],   # cited the plan's bus08 lookup)
+                                                   (r["numerator"], r["denominator"]), (r["numerator_measure"], r["denominator_measure"])):
+                    evidence.insert(0, f"{sid} | {loc.split(', block')[0]}, cell {str(cell).split('!')[-1]} | {meas}, {r['place'].title()} "
+                                       f"{r['period']}: {x:g}; ratio {r['value']:.2f}")
     return facts, evidence, ops
 
 

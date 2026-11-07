@@ -123,21 +123,27 @@ CODE = re.compile(r"\[([a-z])\]")
 def code_facts(question, context, sids):
     """Fact lines Python reads straight from the workbooks, outside the passage budget: the definition of every
     shorthand code the question names ("[z] = not applicable"), and the Notes row that shares the question's year and
-    most of its words (0840316b: both were cut by the 7,000-character passage budget, and the 3B guessed [z] = zero)."""
+    most of its words (0840316b: both were cut by the 7,000-character passage budget, and the 3B guessed [z] = zero).
+    Each comes with its source and locator, so the note can be the evidence line (Fable review: it was never cited)."""
     books = [s for s in sids if tools.name(s).lower().endswith((".xlsx", ".xls", ".ods"))]
     codes = set(CODE.findall(question))
-    units = [u for s in books for u in workbook_units(s)]
-    out = []
-    for c in sorted(codes):
-        for loc, x in units:
-            m = re.search(r"\[" + c + r"\]\s*=\s*([^,;\[]+)", x)
-            if m:
-                out.append(f"The workbook's shorthand: [{c}] means {m.group(1).strip().rstrip('.')} ({loc.split(', row')[0]}).")
-                break
+    units = [(s, loc, x) for s in books for loc, x in workbook_units(s)]
     years = set(re.findall(r"\b(?:19|20)\d{2}\b", question))
     t = retrieve.terms(question + " " + context)
-    notes = [(retrieve._score(x, t), loc, x) for loc, x in units if NOTES_SHEET.search(loc) and years & set(re.findall(r"\b\d{4}\b", x))]
-    if codes and notes:
-        sc, loc, x = max(notes)
-        out.append(f"Workbook note ({loc}): \"{x[:300]}\"")
-    return out
+    notes = [(retrieve._score(x, t), loc, sid, x) for sid, loc, x in units
+             if NOTES_SHEET.search(loc) and years & set(re.findall(r"\b\d{4}\b", x))]
+    best = max(notes) if codes and notes else None
+    if best:                                      # the shorthand line of the workbook whose note matches comes first
+        units = sorted(units, key=lambda u: u[0] != best[2])
+    out = []
+    for c in sorted(codes):
+        for sid, loc, x in units:
+            m = re.search(r"\[" + c + r"\]\s*=\s*([^,;\[]+)", x)
+            if m:
+                out.append((f"The workbook's shorthand: [{c}] means {m.group(1).strip().rstrip('.')} ({loc.split(', row')[0]}).",
+                            sid, loc, x[:120]))
+                break
+    if best:
+        sc, loc, sid, x = best
+        out.append((f"Workbook note ({loc}): \"{x[:300]}\"", sid, loc, x[:160]))
+    return out                                    # [(fact line, source id, locator, quoted text)]: the note is evidence
