@@ -134,10 +134,22 @@ def _numbers_ok(text, facts_text, question):
     return None
 
 
-def _prune(text, facts_text, question):
+GENERIC_STEMS = {"betwe", "there", "which", "about", "their", "these", "those", "where", "provi", "given", "based",
+                 "suppl", "data", "give", "does", "recor", "value", "numbe", "total", "facts", "infor", "avail", "becau"}
+
+
+def _content(text):
+    return {x for x in ops._stems(text) if len(x) >= 4} - GENERIC_STEMS
+
+
+def _prune(text, facts_text, question, context=""):
     """Drop each sentence that carries a number outside the facts; the rest of the answer stands."""
     sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
     keep = [s for s in sents if not _numbers_ok(s, facts_text, question)]
+    ground = _content(facts_text + " " + question + " " + context)   # a sentence none of whose words are in the facts or the question
+    off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground]   # is a few-shot's topic copied
+    if len(off) < len(keep):                     # ("No calendar days elapsed between the made and confirmed dates" on
+        keep = [s for s in keep if s not in off]  # a raster question, Test 01711f46)
     return " ".join(keep), len(sents) - len(keep)
 
 
@@ -220,7 +232,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             break
         raw = " ".join(chat(msgs, budget, max_new=250, think=False).split())
         raw = re.sub(r"\s+-\s+", " ", raw)               # a list the model wrote despite the rule
-        text, dropped = _prune(raw, facts, row["Question"])
+        text, dropped = _prune(raw, facts, row["Question"], row["Context"])
         sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
         text = " ".join(dict.fromkeys(sents[:3]))         # at most three sentences, none repeated
         log(f"  write: {raw[:300]}" + (f"  [{dropped} sentence(s) with a number outside the facts dropped]" if dropped else ""))
@@ -234,7 +246,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             fix = re.sub(r",?\s*(?:according to|as stated in|as per|per|based on) the (?:FACTS?|data)\b", "", fix, flags=re.I)
             fix = re.sub(r"^.*?(?:should be|correct(?:ed)? (?:sentence|statement)(?: is| would be)?):\s*", "", fix, flags=re.I)
             ok = (fix and not re.search(r"contradict|\bF\d+\b|\bfact\b", fix, re.I) and not contradiction(fix, facts)
-                  and not _prune(fix, facts, row["Question"])[1])
+                  and not _prune(fix, facts, row["Question"], row["Context"])[1])
             log(f"  rewrite: {fix[:200]}" + ("" if ok else "  [rejected, sentence dropped]"))
             sents = [fix if x.strip() == bad_sent[0] else x for x in sents[:3]] if ok else [x for x in sents[:3] if x.strip() != bad_sent[0]]
             text = " ".join(dict.fromkeys(sents)) or text
@@ -251,7 +263,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             "with \"The supplied data does not give\" and name that value; then state what the FACTS do establish. Never "   # in a
             "write the words FACTS, Python or guide. Use no number that is not in the FACTS."}],   # fresh chat without the drafts
             budget, max_new=160, think=False).split())     # Python template was unreadable (Test 0c038a49, 15 of 191)
-        text, dropped = _prune(raw, facts, row["Question"])
+        text, dropped = _prune(raw, facts, row["Question"], row["Context"])
         log(f"  write (no-value): {raw[:300]}" + (f"  [{dropped} dropped]" if dropped else ""))
         if text:
             return text

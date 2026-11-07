@@ -118,6 +118,25 @@ def change_records(facts, displayed):
     return out
 
 
+PERIOD_HEAD = re.compile(r"^\s*(?:financial |calendar |fiscal )?(?:year|period|date|month|quarter)s?\s*$", re.I)
+ENERGY = {"wh": 1, "kwh": 1e3, "mwh": 1e6, "gwh": 1e9, "twh": 1e12}
+UNIT = re.compile(r"(?<![a-z])([kmgt]?wh)\b", re.I)
+
+
+def unit_note(measure, question, v, dec):
+    """'; in GWh: ...' when the measure is in one energy unit and the question asks for another: the 3B copied
+    714,829,464.17 kWh for a gap asked in GWh (Test d808f079)."""
+    have, want = UNIT.search(measure), UNIT.findall(question)
+    if not have or not want:
+        return ""
+    src, dst = have.group(1).lower(), want[0].lower()
+    if src == dst or src not in ENERGY or dst not in ENERGY:
+        return ""
+    k = ENERGY[src] / ENERGY[dst]
+    return (f"; in {want[0]}: {fmt(v['from'] * k, dec)} to {fmt(v['to'] * k, dec)}, "
+            f"change {signed(v['difference'] * k, dec)} {want[0]}")
+
+
 def _words(s):
     return {w for w in re.findall(r"[a-zà-ÿ0-9]{3,}", s.lower())}
 
@@ -171,9 +190,12 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
                 line += f" ({signed(v['percent_change'], dec)}%)"
             if v.get("ratio"):
                 line += f"; {c['b']} is {fmt(100 * v['ratio'], dec)}% of {c['a']}"
+            line += unit_note(" ".join(map(str, (c["entity"], c["measure"], c["a"], c["b"]))), question, v, dec)
             lines.append(line + ("; displayed values" if displayed else "") + "."); shown += 1
         if COMPARE.search(question):              # winners Python decides, among the compared entities
             for m, cs in by_measure.items():
+                if PERIOD_HEAD.match(m):          # years down the rows, measures across: the "entities" are different
+                    continue                      # measures (customers vs kWh), never one winner (Test 0281d61c)
                 cs = [c for c in cs if (m, c["entity"]) not in sums]
                 if len(cs) < 2:
                     continue
