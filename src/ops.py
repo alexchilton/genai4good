@@ -682,11 +682,10 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
             + ("\nA sheet's row is also selected as Tn.row_label == '<row label>', for any row label listed in TABLES."
                if len(preds) > len(shown) else "")
             + f"\nNUMBERS IN THE QUESTION: {nums or 'none'}")
-    try:
-        plan = json.loads(chat([{"role": "system", "content": SYS}, {"role": "user", "content": user[:14000]}], budget, 600,
-                               think=False, fmt=plan_schema(tables, preds, nums)))
-    except Exception as e:
-        log(f"  ops: plan failed {type(e).__name__}: {str(e)[:120]}")
+    import ground
+    plan = ground.json_call(chat, [{"role": "system", "content": SYS}, {"role": "user", "content": user[:14000]}], budget, 600,
+                            plan_schema(tables, preds, nums), log, "ops: plan")
+    if plan is None:
         return {}, [], []
     ops = [o for o in plan.get("ops", [])][:4]
     by_id = {t.tid: t for t in tables}

@@ -43,6 +43,19 @@ SHEET_SHOTS = [   # invented: look-alike sheet titles; a ratio question needs th
 ]
 
 
+
+def json_call(chat, messages, budget, cap, fmt, log, what):
+    """A structured call, retried once with twice the token cap when it fails (Fable change 3): at temperature 0 and
+    seed 0 the same input returns the same failure, and the one seen failure (run 8) was JSON cut off at the cap."""
+    for n in (cap, 2 * cap):
+        try:
+            return json.loads(chat(messages, budget, n, think=False, fmt=fmt))
+        except Exception as e:
+            log(f"  {what}: failed {type(e).__name__}: {str(e)[:120]}" + (" (retrying with a larger cap)" if n == cap else ""))
+            if not budget.ok():
+                break
+    return None
+
 def pick(chat, budget, question, options, what, max_items=4, log=print):
     """-> [(label, the question's words)] chosen from `options`; [] when the call fails or nothing fits."""
     options = list(dict.fromkeys(str(o) for o in options if str(o).strip()))[:40]
@@ -56,11 +69,9 @@ def pick(chat, budget, question, options, what, max_items=4, log=print):
     for q, labs, ans in (SHEET_SHOTS if what.startswith(("sheets", "tables")) else SHOTS):
         shots += [{"role": "user", "content": f"QUESTION: {q}\nWhich of these {what} does the question ask about?\nLABELS:\n"
                    + "\n".join(f"- {o}" for o in labs)}, {"role": "assistant", "content": json.dumps({"picks": ans})}]
-    try:
-        out = json.loads(chat([{"role": "system", "content": SYS}] + shots + [{"role": "user", "content": user}], budget, 120 + max_items * (40 + max(len(o) for o in options) // 3),
-                              think=False, fmt=schema))
-    except Exception as e:
-        log(f"  pick {what}: failed {type(e).__name__}")
+    out = json_call(chat, [{"role": "system", "content": SYS}] + shots + [{"role": "user", "content": user}], budget,
+                    120 + max_items * (40 + max(len(o) for o in options) // 3), schema, log, f"pick {what}")
+    if out is None:
         return []
     low = {o.lower(): o for o in options}
     got = [(low.get(str(p.get("question_words", "")).strip().lower(), p["label"]), str(p.get("question_words", "")))

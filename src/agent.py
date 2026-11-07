@@ -439,11 +439,9 @@ def guide_check(row, sids, facts, budget, log=print, yes_no=True):
     user = (f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\n"
             f"COMPUTED FACTS: {facts_text(facts)[:1500] if facts else 'none'}\nGUIDE PASSAGES:\n"
             + "\n".join(f"{p.pid} [{p.locator}]: {p.text}" for p in ps))
-    try:
-        out = json.loads(chat([{"role": "system", "content": GUIDE_SYS}, {"role": "user", "content": user}], budget, 300,
-                              think=False, fmt=schema))
-    except Exception as e:
-        log(f"  guide check failed: {type(e).__name__}: {str(e)[:120]}")
+    out = ground.json_call(chat, [{"role": "system", "content": GUIDE_SYS}, {"role": "user", "content": user}], budget, 300,
+                           schema, log, "guide check")
+    if out is None:
         return {"verdict": "cannot_determine", "reason": "", "passage": "none", "n_passages": len(ps)}
     by = {p.pid: p for p in ps}
     out["passage_obj"] = by.get(out.get("passage"))
