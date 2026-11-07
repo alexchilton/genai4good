@@ -60,6 +60,8 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - **Our Dev scores were not reproducible.** Predicate order came from a Python set, which changes per process; at temperature 0 that changed answers. The 1.000 no-file score was a lucky order; deterministic it is 0.833.
 - **The model ignores instructions about form.** It ignored "LEAD WITH" on 2 of 3 Train yes/no questions, returned `partly` on 6 of 8, and named the wrong city after Python had printed the winner's numbers. Python now writes the lead word and names the winner, at the top of the facts.
 - **The evidence line cited the first operation**, not the cells behind the answer's numbers (2 of 8 on the reference's cells). Python's own changes had no evidence line at all.
+- **The model's prose lost the numbers Python had computed.** With the right value in the facts on 1.000 of Dev named, the model-written answers kept 0.667 ("the computed facts do not provide..."). Python now writes the answer.
+- **The empty-plan instruction was an exit the 3B model took** on 13-18 of 24 Dev questions; without it qwen2.5:3b's Dev no-file went 0.000 -> 0.458.
 
 ## Layout
 - `data/raw/` (gitignored): Zindi files. `SourceMaterials.zip` was served by Zindi under the name
@@ -68,6 +70,3 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - `src/`: our pipeline (`agent.py`, `ops.py`, `guides.py`, `retrieve.py`, `tools.py`, `catalog.py`, `make_submission.py`); `src/run_dev.py`, `src/run_train.py`: the dev and Train checks.
 - `dev/`: 12 Liverpool questions with and without file names, with expected values. `tests/test_ops.py`: 8 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
 - `submissions/`: generated Markdown (gitignored). `docs/ideas/`: Fable's 2026-11-05 plan and 2026-11-06 levers.
-
-- **The model's prose lost the numbers Python had computed.** With the right value in the facts on 1.000 of Dev named, the model-written answers kept 0.667 ("the computed facts do not provide..."). Python now writes the answer.
-- **The empty-plan instruction was an exit the 3B model took** on 13-18 of 24 Dev questions; without it qwen2.5:3b's Dev no-file went 0.000 -> 0.458.
