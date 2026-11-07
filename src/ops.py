@@ -127,6 +127,25 @@ def sheet_tables(sid):
                       shown=pd.DataFrame(shw), addr=pd.DataFrame(adr), title=title)
             t.notes = total_rows(t.df)
             out.append(t)
+        if not any(x.sid == sid and x.where.startswith(f"sheet {sheet},") for x in out) and order:
+            hr = order[0]                        # a flat sheet: its first row is the header whatever it looks like ('Year |
+            hd = rows[hr]                        # Average FBE claims', 'X1 .. Y2', an all-text ReadMe); 72 Test citations of
+            body = [r for r in order[1:] if rows[r]]   # 3 workbooks gave no table at all (sweep 2026-11-07)
+            if len(hd) >= 2 and all(not isinstance(c.stored, (int, float)) for c in hd.values()) and len(body) >= 1:
+                names, seen = {}, set()
+                for ci, c in sorted(hd.items()):
+                    n = str(c.shown).strip() or f"col{ci}"
+                    n = n if n not in seen else f"{n} ({ci})"
+                    seen.add(n); names[ci] = n
+                first = min(hd)
+                lab = lambda r: str(rows[r][first].shown).strip() if first in rows[r] else ""
+                rec = [{"row_label": lab(r), **{n: rows[r][ci].stored if ci in rows[r] else None for ci, n in names.items()}} for r in body]
+                shw = [{"row_label": lab(r), **{n: rows[r][ci].shown if ci in rows[r] else None for ci, n in names.items()}} for r in body]
+                adr = [{"row_label": f"{sheet}!A{r}", **{n: f"{sheet}!{rows[r][ci].addr}" if ci in rows[r] else None for ci, n in names.items()}} for r in body]
+                t = Table("", sid, f"sheet {sheet}, flat table (header row {hr})", pd.DataFrame(rec),
+                          shown=pd.DataFrame(shw), addr=pd.DataFrame(adr), title=str(sheet))
+                t.notes = total_rows(t.df)
+                out.append(t)
     return out
 
 
@@ -377,6 +396,27 @@ def _mask(t, preds, num_preds):
         m &= {">=": x >= v, ">": x > v, "<=": x <= v, "<": x < v, "==": x == v}[cmp]
         desc.append(f"{c} {cmp} {v:g}")
     return m, desc
+
+
+MAX_Q = re.compile(r"\b(?:largest|highest|biggest|greatest|maximum|tallest|longest|peak)\b", re.I)
+MIN_Q = re.compile(r"\b(?:smallest|lowest|minimum|shortest|fewest)\b", re.I)
+MEAN_Q = re.compile(r"\b(?:mean|average)\b", re.I)
+SUM_Q = re.compile(r"\b(?:total|sum|combined|altogether)\b", re.I)
+AREA_Q = re.compile(r"footprint|square met|\bm²|\bm2\b|hectare|\barea\b", re.I)
+
+
+def measure_column(df, question):
+    """The numeric column the question names most (stems shared with its name), or _area_m2 for a footprint / square-metre
+    question; None when no numeric column shares a stem."""
+    qs = _stems(question)
+    best, score = None, 0
+    for c in df.columns:
+        if c == "row_label" or not pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_bool_dtype(df[c]):
+            continue
+        sc = len(_stems(str(c)) & qs) + (2 if c in ("_area_m2", "_area_ha") and AREA_Q.search(question) else 0)
+        if sc > score:
+            best, score = c, sc
+    return best
 
 
 def execute(op, tables):
@@ -835,6 +875,17 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
             ops.append(dict(o, op="most_common"))    # dev03: "which type is most common" planned as count_distinct + share
         if PCT_Q.search(row["Question"]) and o.get("where") and o.get("op") in ("count", "lookup", "list_values"):
             ops.append(dict(o, op="share"))           # dev06: "what percentage ... have Area" planned as a count
+    q = row["Question"]                          # the aggregate the question's words name, when the plan has only lookups and
+    for kind, rx in (("max", MAX_Q), ("min", MIN_Q), ("mean", MEAN_Q), ("sum", SUM_Q)):   # counts (27 of the first 145 v10
+        if not rx.search(q):                     # answers: "largest footprint" planned as lookup + count, 1c7bc3e3)
+            continue
+        for o in list(ops):
+            t = by_id.get(o.get("table"))
+            if t is None or any(x.get("op") == kind and x.get("table") == o.get("table") for x in ops):
+                continue
+            f = measure_column(t.df, q)
+            if f:
+                ops.append(dict(o, op=kind, field=f, field2=None))
     gq = GROUP_Q.search(row["Question"])         # "which month had the most rentals": the model picks the group column and
     if gq and budget.ok():                       # the measure from lists, Python ranks the groups (8bf7bd6f)
         import ground

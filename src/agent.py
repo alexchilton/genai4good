@@ -23,6 +23,7 @@ import lazfacts
 import ifctables
 import gtfsroute
 import budgetfacts
+import panelfacts
 import layerfacts
 import graphtables
 import xmltables
@@ -231,6 +232,45 @@ def _stems6(text):         # measure words only: 'recorded' vs 'Records: 1,571' 
     return {w[:6] for w in re.findall(r"[a-z]{6,}", re.sub(r"\S+\.(csv|geojson|gpkg|xlsx|ods|json|zip|txt)\b", " ", text.lower()))} - GENERIC6
 
 
+AFFIRM = re.compile(r"\b(?:is|are) (?:an? )?(?:okay|ok|fine|appropriate|acceptable|suitable|valid)\b|\bcould be described as\b|\bcan be described as\b"
+                    r"|\bprov(?:es|ing) (?:it|that|this)\b|\bproving\b|\bis (?:indeed )?(?:the|a) (?:correct|right)\b", re.I)
+
+
+def bound_numbers(text, facts, verdict=""):
+    """The sentences to keep: a No lead followed by an affirming sentence ("No. 'Measured canopy area' is an okay
+    label", a672a8a9) loses that sentence; a number written beside a year must sit in one fact segment with that year
+    (a file name's _2020 counts: e356b57c put the 2021 total under 2020), and a number in an 'excluding ...' or
+    'including ...' sentence must come from a segment that does or does not exclude (e9b4268e swapped the two shares)."""
+    segs = [g for l in facts.splitlines() if l.strip() for g in re.split(r";\s+(?=[A-Za-z])", l)]
+    line_of = {}
+    for l in facts.splitlines():
+        for g in re.split(r";\s+(?=[A-Za-z])", l):
+            line_of[g] = l
+    keep = []
+    for x in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text):
+        if verdict == "No" and AFFIRM.search(x) and not re.search(r"\bnot\b|n't\b", x):
+            continue
+        ok = True
+        for m in re.finditer(r"(?<![\w.])(?:\d[\d,]*\.\d+|\d{1,3}(?:,\d{3})+)", x):
+            n = m.group(0)
+            has = [g for g in segs if n in g]
+            if not has:
+                continue                            # the number check owns numbers that are in no fact
+            after = re.search(r"\b((?:19|20)\d\d)\b", x[m.end(): m.end() + 30])
+            before = re.findall(r"\b((?:19|20)\d\d)\b", x[max(0, m.start() - 40): m.start()])
+            y = after.group(1) if after else (before[-1] if before else None)
+            if y and not any(re.search(r"(?<!\d)" + y + r"(?!\d)", line_of[g]) for g in has):
+                ok = False
+            clause = x[max(0, m.start() - 80): m.start()]
+            if re.search(r"\bexclud|\bwithout\b", clause, re.I) and not any(re.search(r"exclud|without", g, re.I) for g in has):
+                ok = False
+            if re.search(r"\binclud", clause, re.I) and not re.search(r"\bexclud|\bwithout\b", clause, re.I) and all(re.search(r"exclud|without", g, re.I) for g in has):
+                ok = False
+        if ok:
+            keep.append(x)
+    return " ".join(keep)
+
+
 def contradiction(text, facts):
     """-> (sentence, fact clause) when a sentence says no / none / neither about a measure a fact clause gives a positive
     count for, else None. syn26: F2 'hydrants.csv HAS duplicate reference values: 1', written 'neither file contains
@@ -263,15 +303,135 @@ def contradiction(text, facts):
     return None
 
 
+# Few-shots per file family (invented places, files and numbers; no Train or Test material). One set for every row
+# made the 3B write a raster area as a table change and answer a 400 m zone question with order PO12 (v10 30da4003).
+FAMILY_SHOTS = {
+    "raster": [
+        ("""QUESTION: What share of the mapped part of Eastvale is Grassland in the 2022 map, and how many square kilometres is that?
+CONTEXT: Report areas in km² and shares to two decimal places.
+FACTS:
+F1. eastvale_2022.tif inside Eastvale (districts.geojson): 18,400.00 ha of valid cells (geodesic cell areas) (91.20% of the zone's 20,175.44 ha); Grassland (code 30) 4,232.00 ha = 42.32 km² (23.00%; 470,212 cells); Tree cover (code 10) 3,100.50 ha (16.85%; 344,500 cells).
+F2. eastvale_2021.tif inside Eastvale (districts.geojson): 18,400.00 ha of valid cells; Grassland (code 30) 4,500.10 ha (24.46%; 500,011 cells).""",
+         "In the 2022 map, Grassland covers 42.32 km², 23.00% of the mapped part of Eastvale. The map covers 91.20% of the district, so this is not a figure for the whole district."),
+        ("""QUESTION: Can we call the >= 5 m cells in Harbour Row the number of buildings there?
+CONTEXT: Hypothetical study areas.
+FACTS:
+F1. Verdict on the yes/no part: No. Reason: the grid stores a height difference per cell, not building outlines.
+F2. dsm.tif minus dtm.tif inside Harbour Row (study_areas.geojson): 52,000 valid cells, 3,250.00 m2; Cells at or above 5 m: 9,880 (617.50 m2, 19.00% of the valid area).""",
+         "No. 9,880 cells (617.50 m2, 19.00% of Harbour Row) are at or above 5 m, but each cell is a height difference, not a building, so the count is not a number of buildings."),
+    ],
+    "points": [
+        ("""QUESTION: How many ground (class 2) records does the tile have, and what share of all records is that?
+CONTEXT: Report shares to two decimal places.
+FACTS:
+F1. tile_77.laz header: 4,500,000 point records; LAS 1.4 point format 6; z 12.10 to 310.40 (metres); CRS ETRS89 / UTM 33N.
+F2. tile_77.laz: records with classification 2: 1,215,000 (27.00% of 4,500,000); of them withheld: 0; their elevations z 12.10 to 98.70 (metres).""",
+         "The tile has 1,215,000 ground (class 2) records, 27.00% of its 4,500,000 records."),
+        ("""QUESTION: The highest point is 310.40. Is that the height of the tallest building?
+CONTEXT: Point-cloud tile.
+FACTS:
+F1. Verdict on the yes/no part: No. Reason: Z is an elevation above the vertical datum, not a height above ground.
+F2. tile_77.laz header: z 12.10 to 310.40 (metres); CRS ETRS89 / UTM 33N.""",
+         "No. 310.40 m is the highest elevation in the tile above the vertical datum, not a building's height above ground."),
+    ],
+    "transit": [
+        ("""QUESTION: Which route serves stop Mill Lane, and when is the first weekday departure from there?
+CONTEXT: Use the supplied feed only.
+FACTS:
+F1. Route 14 (Mill Lane - Quayside) serves stop Mill Lane (stop_id ML01).
+F2. First departure of route 14 from Mill Lane on a weekday service day: 05:42:00; last 23:10:00; 61 departures.""",
+         "Route 14 serves Mill Lane; its first weekday departure from there is at 05:42:00."),
+        ("""QUESTION: Is there a step-free route from entrance A to platform 3 at Central?
+CONTEXT: Pathways in the feed.
+FACTS:
+F1. Verdict on the yes/no part: No. Reason: every pathway from entrance A to platform 3 includes stairs (pathway_mode 2).
+F2. Central: 4 pathways from entrance A towards platform 3; step-free ones: 0.""",
+         "No. None of the 4 pathways from entrance A to platform 3 at Central is step-free; each includes stairs."),
+    ],
+    "geometry": [
+        ("""QUESTION: Which of the listed buildings has the largest footprint, and how large is it?
+CONTEXT: Areas in square metres to two decimals.
+FACTS:
+F1. Largest _area_m2 among 40 records of buildings.geojson: building B-118, 2,410.55 m2; then B-021 1,980.10 m2.
+F2. Records: 40 (file buildings.geojson).""",
+         "Building B-118 has the largest footprint, 2,410.55 m2."),
+        ("""QUESTION: How many register trees are within 50 m of tree T-9, counting T-9 itself?
+CONTEXT: Planar distances in EPSG:25833.
+FACTS:
+F1. Records within 50 m of T-9 (planar, EPSG:25833), including T-9: 7 (park layer 5, street layer 2).""",
+         "7 register trees are within 50 m of T-9, counting T-9 itself: 5 in the park layer and 2 in the street layer."),
+    ],
+    "document": [
+        ("""QUESTION: What share of survey respondents said they walk to the park, and how many respondents were there?
+CONTEXT: Use the report only.
+FACTS:
+F1. green_survey.pdf, page 4: "Of the 1,240 respondents, 38% said they usually walk to their nearest park."
+F2. green_survey.pdf, page 4: the sample is residents aged 16 and over.""",
+         "38% of the 1,240 respondents said they usually walk to their nearest park."),
+        ("""QUESTION: Does the report give a cost per kilometre for the new lanes?
+CONTEXT: Use the report only.
+FACTS:
+F1. Verdict on the yes/no part: No. Reason: the report gives the total budget but not the lane length.
+F2. lanes_report.pdf, page 2: "The programme budget is 4.2 million."
+""",
+         "No. The report gives a programme budget of 4.2 million but not the lane length, so a cost per kilometre cannot be derived from it."),
+    ],
+}
+FAMILY_HINT = {
+    "raster": "- For a map or grid, say which zone and which map year each number belongs to, as the fact line says.",
+    "points": "- For a point cloud, call the numbers records (not objects) and keep the unit the fact gives (feet or metres).",
+    "transit": "- For a timetable or pathway, name the route, stop or station and the time exactly as the facts give them.",
+    "geometry": "- For records with geometry, name the record (ID or name) the fact names and keep its unit (m2, m, ha).",
+    "document": "- For a report, give the figure with the wording the quoted passage uses; do not generalise beyond it.",
+}
+
+
+REFUSE = re.compile(r"does not (?:give|provide|contain|include|specify)|do not (?:give|provide|contain|include|specify)|cannot be determined|no information", re.I)
+
+
+def relevant_fact(facts, question):
+    """The fact line (verdict and guide lines aside) with a number that shares most content words with the question,
+    when it shares at least two; else None."""
+    qs = _content(question)
+    best, score = None, 1
+    for l in facts.splitlines():
+        body = re.sub(r"^F\d+\.\s*", "", l.strip())
+        if not re.search(r"\d", body) or body.startswith(("Verdict", "Guide", "Records:", "Distinct")):
+            continue
+        sc = len(_content(body) & qs)
+        if sc > score:
+            best, score = body[:300], sc
+    return best
+
+
+def writer_family(row):
+    """The file family that picks the few-shots: by the cited files' extensions."""
+    names = [tools.name(s).lower() for s in json.loads(row["Source_IDs"])]
+    ex = {n.rsplit(".", 1)[-1] for n in names}
+    if ex & {"tif", "tiff"}:
+        return "raster"
+    if ex & {"laz", "las"}:
+        return "points"
+    if "zip" in ex or any(n.endswith(".xml") and "netex" in n for n in names):   # GTFS feeds, NeTEx; not a service's
+        return "transit"                                                         # capabilities or CSW metadata XML
+    if ex & {"csv", "xlsx", "xls", "ods", "tsv"}:      # before geometry: a CSV beside a GeoJSON keeps the table shots
+        return "table"                                 # (dev10n: the geometry shots wrote F3's 1 for F4's 28)
+    if ex & {"geojson", "gpkg", "gml", "ifc", "sqlite", "db", "kml", "shp"}:
+        return "geometry"
+    return "document" if ex & {"pdf", "html", "htm", "md", "txt", "docx"} else "table"
+
+
 def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     """The model writes the final text from Python's numbered facts, shown the answer style by invented examples.
     A sentence with a number outside the facts is dropped; if nothing is left, one retry, then Python's text."""
     facts = "\n".join(fact_lines)
-    msgs = [{"role": "system", "content": WRITE_SYS}]
-    for u, a in WRITE_SHOTS:
+    fam = writer_family(row)
+    msgs = [{"role": "system", "content": WRITE_SYS + ("\n" + FAMILY_HINT[fam] if fam in FAMILY_HINT else "")}]
+    shots = WRITE_SHOTS if fam == "table" else FAMILY_SHOTS[fam] + [WRITE_SHOTS[2]]   # [2]: the Westshire verdict shot
+    for u, a in shots:
         msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
     msgs.append({"role": "user", "content": f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nFACTS:\n{facts}"})
-    for _ in range(2):
+    for attempt in range(2):
         if not budget.ok():
             break
         raw = " ".join(chat(msgs, budget, max_new=250, think=False).split())
@@ -294,6 +454,24 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             log(f"  rewrite: {fix[:200]}" + ("" if ok else "  [rejected, sentence dropped]"))
             sents = [fix if x.strip() == bad_sent[0] else x for x in sents[:3]] if ok else [x for x in sents[:3] if x.strip() != bad_sent[0]]
             text = " ".join(dict.fromkeys(sents)) or text
+        bound = bound_numbers(text, facts, verdict)
+        if bound != text:
+            gone = [x for x in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text) if x not in bound]
+            log(f"  bound: dropped {gone}")
+            if attempt == 0 and budget.ok():         # one more draft, told which sentence put a number under the wrong label
+                msgs += [{"role": "assistant", "content": raw},
+                         {"role": "user", "content": f"This sentence attaches a number to the wrong year, label or condition, or "
+                          f"contradicts the verdict: \"{gone[0]}\". Rewrite the answer; copy each number together with the "
+                          f"year, place and condition written next to it in the FACTS."}]
+                continue
+            text = bound or text
+        hit = relevant_fact(facts, row["Question"]) if REFUSE.search(text or "") else None
+        if hit and attempt == 0 and budget.ok():     # "does not give" while a fact line holds the question's measure (29 of the
+            log(f"  refusal with a relevant fact: {hit[:120]}")   # first 165 v10 answers refused with non-empty facts)
+            msgs += [{"role": "assistant", "content": raw},
+                     {"role": "user", "content": f"The FACTS do contain what the question asks, for example: \"{hit}\". "
+                      "Rewrite the answer from the FACTS, copying their numbers; say what is missing only for a part no fact covers."}]
+            continue
         if text:
             if verdict and not text.lower().startswith(verdict.lower()):   # the verdict Python and the guide settled leads
                 text = f"{verdict}. {text}"
@@ -470,7 +648,8 @@ def answer(row, m, log=print):
                      ("surfaces", lambda: graphtables.surface_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # 3D roofs
                      ("bboxes", lambda: graphtables.bbox_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # named records' rectangles
                      ("editions", lambda: xmltables.edition_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # two XML editions
-                     ("budget", lambda: budgetfacts.budget_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # named costs
+                     ("budget", lambda: budgetfacts.budget_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # named costs
+                     ("panel", lambda: panelfacts.panel_facts(row["Question"], sids, DECIMALS.get("n", 2)))):   # daily + hourly series
         try:
             lfacts += fn()
         except Exception as e:
