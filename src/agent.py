@@ -20,7 +20,7 @@ import retrieve
 import tools
 
 OLLAMA = "http://127.0.0.1:11434/api/chat"
-MODEL = os.getenv("MUNICIPAL_QA_MODEL", "qwen3:1.7b")      # one generative checkpoint, <= 3B total parameters
+MODEL = os.getenv("MUNICIPAL_QA_MODEL", "qwen2.5:3b")      # the one generative model
 MAX_CALLS, MAX_TOKENS, CODE_TRIES = 15, 12000, 6
 REF_BUDGET = 16000                              # characters of references per prompt
 RESERVE = 1200                                  # tokens kept for the guide check and the answer after the code calls
@@ -72,6 +72,68 @@ If the user message says LEAD WITH, start with exactly that word, then the numbe
 Give every number the question asks for, with its unit and the rounding the question or context asks for.
 If something the question needs is missing from both, say exactly what is missing.
 Do not mention Python, code, references, passages or the facts dictionary."""
+
+
+WRITE_SYS = """You write the final answer to a question about city data, for a busy official.
+You get the QUESTION and the FACTS that Python computed from the data. The FACTS are correct but hard to read.
+Rules:
+- 1 to 3 plain sentences. No lists, no headings, no file names, sheet names, layer names or column names.
+- If the question asks yes/no ("Can we", "Is", "Does", "Did"), the first word is Yes or No, taken from the VERDICT line.
+- Answer exactly what the question asks, with every number it asks for, with its unit (GWh, hectares, days, %).
+- Copy every number from the FACTS. Never calculate, never invent, never change a number.
+- If a VERDICT line has a REASON, give that reason in your own words.
+- If the FACTS do not contain something the question asks for, say in one short sentence what is missing.
+- Never say "the data does not provide" about a number that is in the FACTS."""
+
+WRITE_SHOTS = [   # invented cities and tables: no Train or Test material
+    ("Which of Northby and Southby grew more from 2022 to 2023 in water use, in megalitres and percent?",
+     "Across Northby, Southby for Total: 2022 -> 2023: largest difference Northby (+120.05); largest percent change Northby (+10.00%).\n"
+     "Northby, Total: 2022 -> 2023: from 1,200.50 to 1,320.55, a change of +120.05 (+10.00%).\n"
+     "Southby, Total: 2022 -> 2023: from 1,600.00 to 1,640.00, a change of +40.00 (+2.50%).",
+     "Northby grew more: its water use rose by 120.05 megalitres (+10.00%), against 40.00 megalitres (+2.50%) for Southby."),
+    ("Can we report the [x] cells in the 2021 column as zero permits?",
+     "VERDICT: No. REASON: [x] means the figure was not collected, which is not the same as zero.\n"
+     "permits.ods, sheet P2, block 'Year': 3 records where row_label is 2021.",
+     "No. The [x] cells mean the figure was not collected, not that there were zero permits, so they cannot be reported as zero."),
+    ("When was permit P-77 issued and decided, and how many days passed between them?",
+     "permits.csv: the record where id is P-77: id P-77; issued 2021-03-01; decided 2021-03-15; ward C.\n"
+     "permits.csv: 14 days from issued (2021-03-01) to decided (2021-03-15).",
+     "Permit P-77 was issued on 1 March 2021 and decided on 15 March 2021, 14 days later."),
+    ("What is the mean fee of permits in ward C, and how many permits are there?",
+     "permits.csv: 312 records where ward is C.",
+     "There are 312 permits in ward C; the mean fee was not computed from the data, so it cannot be given."),
+]
+
+
+def _numbers_ok(text, facts_text, question):
+    """Every number the model wrote must be one of the FACTS' or the question's, at that or fewer decimals."""
+    have = [float(x) for x in _nums(facts_text + " " + question)]
+    for x in _nums(text):
+        v, d = float(x), len(x.split(".")[1]) if "." in x else 0
+        if not any(abs(abs(round(h, d)) - abs(v)) < 1e-9 for h in have):    # "fell by 262.93" for -262.93
+            return x
+    return None
+
+
+def write_answer(row, draft, lead, reason, budget, fallback, log=print):
+    """The model writes the final text from Python's fact sentences, shown the answer style by invented examples.
+    A number that is not in the facts gets one retry with the offending number named; then Python's text (fallback) stands."""
+    facts = draft if not lead else f"VERDICT: {lead.rstrip('.')}." + (f" REASON: {reason}" if reason else "") + "\n" + draft
+    msgs = [{"role": "system", "content": WRITE_SYS}]
+    for q, f, a in WRITE_SHOTS:
+        msgs += [{"role": "user", "content": f"QUESTION: {q}\nFACTS:\n{f}"}, {"role": "assistant", "content": a}]
+    msgs.append({"role": "user", "content": f"QUESTION: {row['Question']}\nFACTS:\n{facts}"})
+    for _ in range(2):
+        if not budget.ok():
+            break
+        text = " ".join(chat(msgs, budget, max_new=300, think=False).split())
+        bad = _numbers_ok(text, facts, row["Question"])
+        log(f"  write: {text[:200]}" + (f"  [number {bad} not in the facts]" if bad else ""))
+        if not bad and text:
+            return text
+        msgs += [{"role": "assistant", "content": text},
+                 {"role": "user", "content": f"The number {bad} is not in the FACTS. Rewrite the answer copying numbers from the FACTS only."}]
+    return fallback
 
 
 class Budget:
@@ -178,7 +240,11 @@ def answer(row, m, log=print):
     VERDICT = {"yes": "Yes.", "no": "No.", "cannot_determine": "The supplied data cannot settle this."}
     lead = VERDICT.get(check.get("verdict"), "") if yes_no else ""
     reason = str(check.get("reason", "")).strip() if (yes_no or check.get("passage_obj") is not None) else ""
-    text_ = compose.answer_text(facts, row["Question"], DECIMALS.get("n", 2), lead, reason)   # Python writes the answer
+    draft = compose.answer_text(facts, row["Question"], DECIMALS.get("n", 2), "", "")   # Python's fact sentences
+    if draft.startswith("The supplied sources do not contain"):
+        draft = "No computed facts."
+    fallback = compose.answer_text(facts, row["Question"], DECIMALS.get("n", 2), lead, reason)
+    text_ = write_answer(row, "\n".join(re.split(r"(?<=\.) (?=[A-Z][^ ]*[,:])", draft)), lead, reason, budget, fallback, log)
     evidence = order_evidence(evidence, text_)
     check.pop("passage_obj", None)
     return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=0, code_failed=failed,
