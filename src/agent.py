@@ -458,7 +458,8 @@ def answer(row, m, log=print):
                      ("ifcfacts", lambda: ifctables.ifc_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # IfcSpace inventory
                      ("gtfsroute", lambda: gtfsroute.route_facts(row["Question"], row["Context"], sids)),     # pathways, timetables
                      ("layerfacts", lambda: layerfacts.layer_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # both layers
-                     ("graphfacts", lambda: graphtables.graph_facts(row["Question"], sids, DECIMALS.get("n", 2)))):   # links, breakdowns
+                     ("graphfacts", lambda: graphtables.graph_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # links, breakdowns
+                     ("surfaces", lambda: graphtables.surface_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # 3D roofs
         try:
             lfacts += fn()
         except Exception as e:

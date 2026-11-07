@@ -127,3 +127,88 @@ def graph_facts(question, sids, dec=2):
                                 f" ({len(d):,} in all" + (f", {len(d) - len(vals):,} blank" if len(vals) < len(d) else "") + ").",
                                 sid, f"{tools.name(sid)}, {label} by {c}", "; ".join(f"{k} {n}" for k, n in vc.items())[:100]))
     return out
+
+
+def _ring(pos):
+    import numpy as np
+    v = np.array([float(x) for x in str(pos).split()], dtype=float)
+    return v.reshape(-1, 3) if len(v) % 3 == 0 and len(v) >= 9 else None
+
+
+def _area3d(p):
+    """Planar polygon area and unit normal by Newell's method (closed or open ring)."""
+    import numpy as np
+    n = np.zeros(3)
+    for a, b in zip(p, np.roll(p, -1, axis=0)):
+        n += np.cross(a - p[0], b - p[0])
+    a = np.linalg.norm(n) / 2
+    return a, (n / (2 * a) if a else n)
+
+
+def surface_facts(question, context, sids, dec=2):
+    """-> [(fact line, sid, locator, quote)]: a CityGML building the Context or question names (BID_...), its boundary
+    surfaces of the type asked (RoofSurface ...) from their 3D rings: surface area (holes excluded), plan area, tilt
+    above horizontal, beside the stored area / roofpitch fields (84a433c1, 9a369e5e, a106b266, 6644b254)."""
+    import math
+    out = []
+    text = question + " " + context
+    kinds = [k for k in ("Roof", "Wall", "Ground") if re.search(k, text, re.I)]
+    if not kinds or not re.search(r"surface|tilt|pitch|area|plane|panel|face", question, re.I):
+        return []
+    for sid in sids:
+        if not tools.name(sid).lower().endswith((".sqlite", ".db")):
+            continue
+        try:
+            if not is_graph(sqlite3.connect(tools.path(sid))):
+                continue
+            tabs = dict((k.split(" (")[0], v) for k, v in graph_tables(sid))
+        except Exception:
+            continue
+        need = ("Building nodes", "HAS_BOUNDARY edges", "BoundarySurface nodes", "HAS_POLYGON edges", "HAS_EXTERIOR_RING edges", "GeometryRing nodes")
+        if not all(k in tabs for k in need):
+            continue
+        b = tabs["Building nodes"]
+        ids = set(re.findall(r"BID_[0-9a-f-]{36}", text))
+        hit = b[b.original_id.astype(str).isin(ids)]
+        bs, hb, hp = tabs["BoundarySurface nodes"], tabs["HAS_BOUNDARY edges"], tabs["HAS_POLYGON edges"]
+        ext, inn = tabs["HAS_EXTERIOR_RING edges"], tabs.get("HAS_INTERIOR_RING edges")
+        ring = dict(zip(tabs["GeometryRing nodes"].node_id, tabs["GeometryRing nodes"].pos_list))
+        for _, br in hit.iterrows():
+            surf = bs[bs.node_id.isin(hb[hb.start_node_id == br.node_id].end_node_id)]
+            for kind in kinds:
+                rows = surf[surf.surface_type.astype(str).str.lower() == kind.lower() + "surface"]
+                if rows.empty:
+                    continue
+                parts, tot_s, tot_p = [], 0.0, 0.0
+                for _, s in rows.iterrows():
+                    a3 = ap = 0.0
+                    nz = None
+                    for poly in hp[hp.start_node_id == s.node_id].end_node_id:
+                        for sign, edges in ((1, ext), (-1, inn)):
+                            if edges is None:
+                                continue
+                            for rid in edges[edges.start_node_id == poly].end_node_id:
+                                p = _ring(ring.get(rid))
+                                if p is None:
+                                    continue
+                                a, n = _area3d(p)
+                                a3 += sign * a; ap += sign * a * abs(n[2])
+                                if sign == 1 and nz is None:
+                                    nz = abs(n[2])
+                    tilt = math.degrees(math.acos(min(1.0, nz))) if nz is not None else float("nan")
+                    tot_s += a3; tot_p += ap
+                    parts.append(f"{s.original_id.split('_')[-2][:8] if '_' in str(s.original_id) else s.node_id}: surface {a3:,.{dec}f} m2, "
+                                 f"plan {ap:,.{dec}f} m2, tilt {tilt:.{dec}f} deg (stored area {s.get('area')}, roofpitch {s.get('roofpitch')})")
+                line = (f"Building {br.original_id}: {len(rows)} {kind}Surface plane{'s' if len(rows) > 1 else ''} from the 3D rings (holes excluded): "
+                        + "; ".join(parts) + f". Total surface {tot_s:,.{dec}f} m2, total plan (from above) {tot_p:,.{dec}f} m2; "
+                        f"plan understates the surface by {100 * (tot_s - tot_p) / tot_s:,.{dec}f}%." if tot_s else "")
+                if not line:
+                    continue
+                out.append((line, sid, f"{tools.name(sid)}, {br.original_id} {kind}Surface", f"surface {tot_s:.2f} m2"))
+                use = re.search(r"(\d+(?:\.\d+)?)\s*%", question)
+                wp = re.search(r"(\d+(?:\.\d+)?)\s*W[p]?\s*per\s*(?:square metre|m2|m²)", question, re.I)
+                if use and wp:
+                    kwp = tot_s * float(use.group(1)) / 100 * float(wp.group(1)) / 1000
+                    out.append((f"Panel screen: {use.group(1)}% of {tot_s:,.{dec}f} m2 = {tot_s * float(use.group(1)) / 100:,.{dec}f} m2 at "
+                                f"{wp.group(1)} Wp/m2 = {kwp:,.{dec}f} kWp.", sid, f"{tools.name(sid)}, panel screen", f"{kwp:.2f} kWp"))
+    return out

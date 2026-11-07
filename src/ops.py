@@ -508,8 +508,12 @@ def execute(op, tables):
 def _todate(s):
     """ISO dates year-first, others day-first: dayfirst=True read '2022-12-04' as 12 April (syn25, 735 days for 499)."""
     iso = s.astype(str).str.match(r"^\d{4}-\d{2}-\d{2}")
-    return pd.to_datetime(s.where(iso), errors="coerce", format="mixed").fillna(
-        pd.to_datetime(s.where(~iso), errors="coerce", dayfirst=True))
+    try:
+        return pd.to_datetime(s.where(iso), errors="coerce", format="mixed").fillna(
+            pd.to_datetime(s.where(~iso), errors="coerce", dayfirst=True))
+    except (ValueError, TypeError):              # offsets mixed within the column ('+02:00' and 'Z'): raised and stopped
+        return pd.to_datetime(s.where(iso), errors="coerce", format="mixed", utc=True).fillna(   # the whole run (SQLite
+            pd.to_datetime(s.where(~iso), errors="coerce", dayfirst=True, utc=True))              # d04f0ac0); compare in UTC
 
 
 def _dates(s):
