@@ -139,6 +139,20 @@ def _prune(text, facts_text, question):
     return " ".join(keep), len(sents) - len(keep)
 
 
+
+def guide_quote(text, question, limit=400):
+    """The guide's sentences that share most measure words with the question, in their own order, up to `limit`
+    characters. A 300-character slice cut 41108499's note before "the calendar year 2024", and the 3B wrote 2025."""
+    sents = [x.strip() for x in re.split(r"(?<=[.;])\s+", text) if x.strip()]
+    qs = ops._stems(question)
+    ranked = sorted(range(len(sents)), key=lambda i: -len(ops._stems(sents[i]) & qs))
+    keep, n = set(), 0
+    for i in ranked:
+        if n + len(sents[i]) > limit and keep:
+            continue
+        keep.add(i); n += len(sents[i]) + 1
+    return " ".join(sents[i] for i in sorted(keep))[:limit]
+
 def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     """The model writes the final text from Python's numbered facts, shown the answer style by invented examples.
     A sentence with a number outside the facts is dropped; if nothing is left, one retry, then Python's text."""
@@ -307,7 +321,7 @@ def answer(row, m, log=print):
     lines = factlist.fact_list(facts, row["Question"], row["Context"], DECIMALS.get("n", 2), verdict,
                                reason if verdict else "", ents, sheet)
     if check.get("passage_obj") is not None and not verdict:
-        lines.append(f"F{len(lines) + 1}. Guide: \"{check['passage_obj'].text[:300]}\"")
+        lines.append(f"F{len(lines) + 1}. Guide: \"{guide_quote(check['passage_obj'].text, row['Question'])}\"")
     for x, sid, loc, quote in guides.code_facts(row["Question"], row["Context"], sids):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")

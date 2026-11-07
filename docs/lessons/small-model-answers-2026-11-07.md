@@ -43,6 +43,7 @@ Fable's reviews with the full evidence: `docs/ideas/fable-3b-review-2026-11-07.m
 | 13-14 | evidence lines from the ratio, code facts and change lines; years not counted as evidence numbers | 7, and 41108499 half; run 14 0840316b lost the "[z] means not applicable" wording | 0.877 of 23 (run 13) |
 | 15 | question-intent operations (most common, percentage, days between dates); an operation moves to its filter's table | 7, and 41108499 half; 0840316b reason is the split note, not [z] | 0.920 of 23. Dev named 0.667 -> 1.000, Dev no-file 0.500 -> 0.917 (compose: 1.000, 0.708). Of these, dev07, dev11, dev07n and dev11n come from the checker accepting "no" for 0, not from the pipeline |
 | 16 | register by its noun (key values matched to another table's column); ISO dates read year first | 7, and 41108499 half (unchanged) | 0.927 of 25 (syn24, syn25 new, both right). Dev named 1.000, Dev no-file 1.000 |
+| 17 | guide quote keeps the sentences that match the question, not the first 300 characters | 8 (41108499 now says calendar year 2024; 0840316b's reason is still the split note, not [z]) | 0.927 of 25. Dev named 1.000, Dev no-file 1.000 |
 
 ## Errors and fixes
 
@@ -86,6 +87,7 @@ Fable's reviews with the full evidence: `docs/ideas/fable-3b-review-2026-11-07.m
 | 37 | dev07, dev11: "No trees have a felled date" scored wrong for an expected 0 | The Dev checker wanted the digit 0 | The checker accepts no / none / zero for 0. A checker fix, not a pipeline fix |
 | 38 | dev02n: "The order register contains 1,571 distinct references" (449) | No file named; the plan counted tpo-trees.csv, one row per tree. Nothing in the file names or the SourceGuide says which file is the order register | "the X register / schedule": the table whose key values are the values of another table's column ending in X. Measured: 295 of 449 trees-dataset references are tpo-groups `tree-preservation-order` values, 0 of 1,571 tpo-trees references are. Synthetic twin syn24 (licences / premises.licence / inspections) |
 | 39 | syn25: 735 days where the answer is 499 | `pd.to_datetime(dayfirst=True)` read ISO 2022-12-04 as 12 April. Liverpool's 2018-04-20 passed only because 20 cannot be a month | ISO dates are read year first, other strings day first. Found by the synthetic twin, not by Train or Dev |
+| 40 | 41108499: "calendar year 2025" for the survey | The guide fact line was the note's first 300 characters; "the calendar year 2024" came after it. The guide step itself had read 2024 | `guide_quote`: the note's sentences ranked by shared measure words with the question, kept in their order, up to 400 characters |
 | 28 | syn19 scored wrong although the answer said "decreased by 302.40 GWh" for -302.4 | The synthetic checker required the sign | The checker accepts the number when words carry the sign |
 
 ## Tried and did not work (sheet choice, rows 22-25)
@@ -118,6 +120,6 @@ It is a second opinion; hand reading and the synthetic checks stay the gate.
 
 ## Still open
 
-- 41108499's reason: the answer says "calendar year 2025" for the survey; the reference says 2024. The note that names the survey year does not reach the facts (code_facts needs a shorthand code in the question).
+- 0840316b's reason: the answer gives the split note, not "[z] means not applicable".
 - Attribution check: a right number given to the wrong place passes the number check.
 - Model choice: qwen2.5:3b is in use; llama3.2:3b wrote best from clean facts in Fable's test.
