@@ -138,13 +138,34 @@ for name, (title, v, fmt) in SHEETS.items():
         for j in range(len(AREAS)):
             ws.cell(ws.max_row, 2 + j).number_format = fmt
 bw.save(FILES / "ruritania_bus.xlsx")
+# ---------------------------------------------------------------- a register named by its noun only (twin of dev02n/dev08n)
+# licences.csv has one row per licence; premises.csv has one row per premises with more references, and a "licence"
+# column holding most licence references; inspections.csv has the most references of all. "the licence register" is
+# licences.csv only through those shared values.
+r2 = np.random.default_rng(11)
+lic_ids = [f"LIC{i:03d}" for i in range(1, 121)]
+gr = pd.to_datetime("2020-01-01") + pd.to_timedelta(r2.integers(0, 1500, len(lic_ids)), unit="D")
+licences = pd.DataFrame({"reference": lic_ids, "holder": [f"Holder {i}" for i in range(1, 121)],
+                         "granted_date": gr.strftime("%Y-%m-%d"),
+                         "expiry_date": (gr + pd.to_timedelta(r2.integers(200, 900, len(lic_ids)), unit="D")).strftime("%Y-%m-%d")})
+prem = []
+for lid in r2.choice(lic_ids, 90, replace=False):
+    for k in range(1, int(r2.integers(2, 5))):
+        prem.append(dict(reference=f"{lid}.P{k}", licence=lid, address=f"{int(r2.integers(1, 200))} High Street",
+                         inspection_date=f"2025-{int(r2.integers(1, 13)):02d}-01"))
+premises = pd.DataFrame(prem)
+inspections = pd.DataFrame({"reference": [f"INS{i:04d}" for i in range(1, 2 * len(premises) + 1)],
+                            "premises": r2.choice(premises.reference, 2 * len(premises)), "result": r2.choice(["Pass", "Fail"], 2 * len(premises))})
+for name, df in (("licences", licences), ("premises", premises), ("inspections", inspections)):
+    df.to_csv(FILES / f"{name}.csv", index=False)
 
 man = pd.DataFrame([dict(Source_ID=f"SRC_synth{i:02d}", File=f"dev/synth/files/{f}", Original_File=f) for i, f in
                     enumerate(["ruritania_gtfs.zip", "permits.json", "permits_metadata.json", "README.txt",
-                               "ruritania_energy.xlsx", "ruritania_bus.xlsx"], 1)])
+                               "ruritania_energy.xlsx", "ruritania_bus.xlsx", "licences.csv", "premises.csv", "inspections.csv"], 1)])
 man.to_csv(HERE / "manifest.csv", index=False)
 SIDS = json.dumps(list(man.Source_ID[:4]))
-WB_SIDS = json.dumps(list(man.Source_ID[4:]))
+WB_SIDS = json.dumps(list(man.Source_ID[4:6]))
+REG_SIDS = json.dumps(list(man.Source_ID[6:]))
 
 # ---------------------------------------------------------------- questions with pandas-computed answers
 P = pd.json_normalize(recs)
@@ -210,4 +231,13 @@ with open(HERE.parent / "dev_synth.jsonl", "a") as f:
     for i, (q, exp) in enumerate(WQ, len(Q) + 1):
         f.write(json.dumps(dict(ID=f"syn{i:02d}", Domain="transport" if "bus" in q else "buildings_energy", Question=q,
                                 Context=DCTX, Source_IDs=WB_SIDS, expected=exp)) + "\n")
-print(f"wrote {len(Q) + len(WQ)} questions; files in {FILES}")
+l7 = licences.set_index("reference").loc["LIC007"]
+RQ = [("How many distinct references does the licence register contain?", [licences.reference.nunique()]),
+      ("For LIC007 in the licence register, how many calendar days passed from its granted date to its expiry date?",
+       [int((pd.Timestamp(l7.expiry_date) - pd.Timestamp(l7.granted_date)).days)])]
+RCTX = "Ruritania licensing files supplied 2026-06-30. Counts mean records unless distinct references are requested."
+with open(HERE.parent / "dev_synth.jsonl", "a") as f:
+    for i, (q, exp) in enumerate(RQ, len(Q) + len(WQ) + 1):
+        f.write(json.dumps(dict(ID=f"syn{i:02d}", Domain="urban_greenery", Question=q, Context=RCTX, Source_IDs=REG_SIDS,
+                                expected=exp)) + "\n")
+print(f"wrote {len(Q) + len(WQ) + len(RQ)} questions; files in {FILES}")

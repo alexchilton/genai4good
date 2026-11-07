@@ -5,3 +5,6 @@ SRC_synth03,dev/synth/files/permits_metadata.json,permits_metadata.json
 SRC_synth04,dev/synth/files/README.txt,README.txt
 SRC_synth05,dev/synth/files/ruritania_energy.xlsx,ruritania_energy.xlsx
 SRC_synth06,dev/synth/files/ruritania_bus.xlsx,ruritania_bus.xlsx
+SRC_synth07,dev/synth/files/licences.csv,licences.csv
+SRC_synth08,dev/synth/files/premises.csv,premises.csv
+SRC_synth09,dev/synth/files/inspections.csv,inspections.csv

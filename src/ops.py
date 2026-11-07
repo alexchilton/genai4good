@@ -405,7 +405,7 @@ def execute(op, tables):
             if f2 not in t.df.columns:                # the matched rows still carry every date pair (context_stats)
                 return {"error": "date_diff_days needs field2", "also": context_stats(t, rows, fld), "provenance": prov,
                         "sid": t.sid, "what": f"rows of {t.tid} where {cond}"}
-            a = pd.to_datetime(rows[fld], errors="coerce", dayfirst=True); b = pd.to_datetime(rows[f2], errors="coerce", dayfirst=True)
+            a = _todate(rows[fld]); b = _todate(rows[f2])
             d = (b - a).dt.days.dropna()
             val = {"days": [int(x) for x in d.head(5)], "from": [str(x.date()) for x in a.dropna().head(5)],
                    "to": [str(x.date()) for x in b.dropna().head(5)], "rows": int(len(rows))}
@@ -419,10 +419,17 @@ def execute(op, tables):
             "provenance": prov, "sid": t.sid, "field": fld if need_field else None}
 
 
+def _todate(s):
+    """ISO dates year-first, others day-first: dayfirst=True read '2022-12-04' as 12 April (syn25, 735 days for 499)."""
+    iso = s.astype(str).str.match(r"^\d{4}-\d{2}-\d{2}")
+    return pd.to_datetime(s.where(iso), errors="coerce", format="mixed").fillna(
+        pd.to_datetime(s.where(~iso), errors="coerce", dayfirst=True))
+
+
 def _dates(s):
     if s.dtype.kind in "biufc":
         return None
-    d = pd.to_datetime(s, errors="coerce", dayfirst=True)
+    d = _todate(s)
     return d if d.notna().sum() >= max(1, 0.6 * s.notna().sum()) else None
 
 
@@ -544,6 +551,7 @@ def plan_schema(tables, preds, nums):
 SECOND = re.compile(r"^\d{4} \(\d+\)$")      # '2023 (56)': a year header's second occurrence, another series (4abd19dd)
 
 
+REGISTER_Q = re.compile(r"\bthe (\w+?)s? (?:register|schedule)\b", re.I)
 DAYS_Q = re.compile(r"\bhow many (calendar |working )?days\b", re.I)
 MOST_Q = re.compile(r"\bmost (common|frequent)\b|\bwhich \S+(?: \S+)? (?:appears|occurs) most\b", re.I)
 PCT_Q = re.compile(r"\b(what|which) (percentage|percent|share|proportion)\b|\bwhat % of\b", re.I)
@@ -713,6 +721,21 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
             pr = [p for p in preds if p.startswith(t.tid + ".") and "row_label" not in p]
             if c1 and c2 and pr:                 # dev08n: the plan read tpo-trees.csv with a filter from another table
                 ops.append({"op": "date_diff_days", "table": t.tid, "field": c1[0], "field2": c2[0], "where": [pr[0]], "where2": []})
+    reg = REGISTER_Q.search(row["Question"])     # "the order register" with no file named: the table whose key values are
+    if reg:                                      # the values of another table's '...order' column (dev02n: 295 of 449
+        noun = reg.group(1).lower()              # trees-dataset references are tpo-groups.tree-preservation-order values,
+        vals = set()                             # 0 of 1,571 tpo-trees references are)
+        for t in tables:
+            for c in t.df.columns:
+                if str(c).lower().rstrip("s").endswith(noun):
+                    vals |= set(t.df[c].dropna().astype(str))
+        for o in ops:
+            f = o.get("field")
+            best = max(((len(set(t.df[f].dropna().astype(str)) & vals) / max(t.df[f].nunique(), 1), t.tid)
+                        for t in tables if f in t.df.columns), default=(0, None))
+            if vals and best[0] > 0.5 and best[1] != o.get("table"):
+                o["table"] = best[1]
+                o["where"] = [p for p in o.get("where", []) if p.startswith(best[1] + ".")]
     seen_ops = []
     for o in ops:
         if o not in seen_ops:
