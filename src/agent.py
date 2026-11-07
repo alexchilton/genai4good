@@ -14,6 +14,8 @@ import urllib.request
 
 import catalog
 import compose
+import facts as factlist
+import ground
 import guides
 import ops
 import retrieve
@@ -74,64 +76,92 @@ If something the question needs is missing from both, say exactly what is missin
 Do not mention Python, code, references, passages or the facts dictionary."""
 
 
-WRITE_SYS = """You write the final answer to a question about city data, for a busy official.
-You get the QUESTION and the FACTS that Python computed from the data. The FACTS are correct but hard to read.
+WRITE_SYS = """You write the final answer to a question about municipal data for a council officer.
+Python has already computed every number; they are listed as numbered FACTS.
 Rules:
-- 1 to 3 plain sentences. No lists, no headings, no file names, sheet names, layer names or column names.
-- If the question asks yes/no ("Can we", "Is", "Does", "Did"), the first word is Yes or No, taken from the VERDICT line.
-- Answer exactly what the question asks, with every number it asks for, with its unit (GWh, hectares, days, %).
-- Copy every number from the FACTS. Never calculate, never invent, never change a number.
-- If a VERDICT line has a REASON, give that reason in your own words.
-- If the FACTS do not contain something the question asks for, say in one short sentence what is missing.
-- Never say "the data does not provide" about a number that is in the FACTS."""
+- Write 1 or 2 plain sentences (3 only if the question has three parts). No lists, no headings.
+- If a FACT gives a verdict on the yes/no part, the answer's first word is that verdict (Yes or No), then the reason from the facts.
+- Give every number the question asks for: a question with two parts gets both parts' numbers.
+- Copy every number exactly as written in the facts, with its unit (GWh, %, hectares, km, days, records).
+- Use only numbers that appear in the facts. Never compute or round a number yourself.
+- When a fact names a winner (largest, closer), say that winner; do not pick another.
+- Do not mention file names, sheets, cells, Python, or the word "facts".
+- If the facts do not hold what the question asks, say in one sentence what is missing; never say a number is missing when a fact holds it."""
 
-WRITE_SHOTS = [   # invented cities and tables: no Train or Test material
-    ("Which of Northby and Southby grew more from 2022 to 2023 in water use, in megalitres and percent?",
-     "Across Northby, Southby for Total: 2022 -> 2023: largest difference Northby (+120.05); largest percent change Northby (+10.00%).\n"
-     "Northby, Total: 2022 -> 2023: from 1,200.50 to 1,320.55, a change of +120.05 (+10.00%).\n"
-     "Southby, Total: 2022 -> 2023: from 1,600.00 to 1,640.00, a change of +40.00 (+2.50%).",
-     "Northby grew more: its water use rose by 120.05 megalitres (+10.00%), against 40.00 megalitres (+2.50%) for Southby."),
-    ("Can we report the [x] cells in the 2021 column as zero permits?",
-     "VERDICT: No. REASON: [x] means the figure was not collected, which is not the same as zero.\n"
-     "permits.ods, sheet P2, block 'Year': 3 records where row_label is 2021.",
-     "No. The [x] cells mean the figure was not collected, not that there were zero permits, so they cannot be reported as zero."),
-    ("When was permit P-77 issued and decided, and how many days passed between them?",
-     "permits.csv: the record where id is P-77: id P-77; issued 2021-03-01; decided 2021-03-15; ward C.\n"
-     "permits.csv: 14 days from issued (2021-03-01) to decided (2021-03-15).",
-     "Permit P-77 was issued on 1 March 2021 and decided on 15 March 2021, 14 days later."),
-    ("What is the mean fee of permits in ward C, and how many permits are there?",
-     "permits.csv: 312 records where ward is C.",
-     "There are 312 permits in ward C; the mean fee was not computed from the data, so it cannot be given."),
+WRITE_SHOTS = [   # invented places and tables (Fable 2026-11-07): no Train or Test material
+    ("""QUESTION: How much did Ruritania's total electricity use rise from 2021 to 2022, in GWh and percent? Did the transport sector rise by the same number of GWh?
+CONTEXT: Report GWh values and percentages to two decimal places.
+FACTS:
+F1. Verdict on the yes/no part: No.
+F2. Ruritania (the whole area: the sum of North, South), Gesamt (the total row): 2021 = 1,234.50, 2022 = 1,300.25; change +65.75 (+5.33%); 2022 is 105.33% of 2021.
+F3. Ruritania, Verkehr (= transport sector): 2021 = 300.10, 2022 = 310.40; change +10.30 (+3.43%); 2022 is 103.43% of 2021.""",
+     "Total electricity use rose by 65.75 GWh, or 5.33%. No, the transport sector rose by only 10.30 GWh."),
+    ("""QUESTION: Which is closer to its 2018 ridership: Northtown or Southtown? Compare 2023 with 2018 for each as a percentage.
+CONTEXT: Use the numbers as visibly formatted. Report percentages to two decimal places.
+FACTS:
+F1. Northtown, J1: Journeys by town (thousands): 2018 = 120, 2023 = 96; change -24 (-20.00%); 2023 is 80.00% of 2018; displayed values.
+F2. Southtown, J1: Journeys by town (thousands): 2018 = 50, 2023 = 45; change -5 (-10.00%); 2023 is 90.00% of 2018; displayed values.
+F3. Closer to its 2018 value: Southtown (90.00% of 2018, against Northtown 80.00%).""",
+     "Southtown was closer to its 2018 ridership: its 2023 figure was 90.00% of 2018, against 80.00% for Northtown."),
+    ("""QUESTION: Can we report a zero for Westshire's 2020 grant? A colleague has treated the workbook's [x] entry as zero.
+CONTEXT: Use the numbers as visibly formatted.
+FACTS:
+F1. Verdict on the yes/no part: No. Reason: Shorthand: [x] = not available.
+F2. Records where Westshire is [x]: 1 (file grants.ods).
+F3. Guide: "Note 2: Westshire's grant for 2020 cannot be separated from the county total." """,
+     "No. The workbook uses [x] to mean not available, not a measured zero, and Westshire's 2020 grant cannot be separated from the county total, so it cannot be reported as zero."),
+    ("""QUESTION: What were the made and confirmed dates of order PO12 in the register, and how many calendar days elapsed between them?
+CONTEXT: Use the supplied frozen register.
+FACTS:
+F1. The record where reference is PO12: reference PO12; made_date 2019-03-04 (4 March 2019); confirmed_date 2019-04-15 (15 April 2019) (file register.csv).
+F2. Days from made_date (2019-03-04 (4 March 2019)) to confirmed_date (2019-04-15 (15 April 2019)): 42.""",
+     "PO12 was made on 4 March 2019 and confirmed on 15 April 2019. The elapsed time was 42 calendar days, excluding the starting day."),
 ]
 
 
 def _numbers_ok(text, facts_text, question):
-    """Every number the model wrote must be one of the FACTS' or the question's, at that or fewer decimals."""
+    """The first number the model wrote that is not one of the FACTS' or the question's (at that or fewer decimals;
+    'fell by 262.93' for -262.93, '87.60%' for a ratio of 0.876), or None."""
     have = [float(x) for x in _nums(facts_text + " " + question)]
-    for x in _nums(text):
+    for m in re.finditer(r"(?<![\w.])([+-]?)(\d[\d,]*(?:\.\d+)?)", text):
+        sign, x = m.group(1), m.group(2).replace(",", "")
         v, d = float(x), len(x.split(".")[1]) if "." in x else 0
-        if not any(abs(abs(round(h, d)) - abs(v)) < 1e-9 for h in have):    # "fell by 262.93" for -262.93
-            return x
+        ok = [h for h in have if abs(abs(round(h, d)) - v) < 1e-9 or abs(abs(round(100 * h, d)) - v) < 1e-9]
+        if not ok or (sign == "+" and all(h < 0 for h in ok)) or (sign == "-" and all(h > 0 for h in ok)):
+            return sign + x                       # a written sign must match the fact's ("+12.40%" for -12.40)
     return None
 
 
-def write_answer(row, draft, lead, reason, budget, fallback, log=print):
-    """The model writes the final text from Python's fact sentences, shown the answer style by invented examples.
-    A number that is not in the facts gets one retry with the offending number named; then Python's text (fallback) stands."""
-    facts = draft if not lead else f"VERDICT: {lead.rstrip('.')}." + (f" REASON: {reason}" if reason else "") + "\n" + draft
+def _prune(text, facts_text, question):
+    """Drop each sentence that carries a number outside the facts; the rest of the answer stands."""
+    sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+    keep = [s for s in sents if not _numbers_ok(s, facts_text, question)]
+    return " ".join(keep), len(sents) - len(keep)
+
+
+def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
+    """The model writes the final text from Python's numbered facts, shown the answer style by invented examples.
+    A sentence with a number outside the facts is dropped; if nothing is left, one retry, then Python's text."""
+    facts = "\n".join(fact_lines)
     msgs = [{"role": "system", "content": WRITE_SYS}]
-    for q, f, a in WRITE_SHOTS:
-        msgs += [{"role": "user", "content": f"QUESTION: {q}\nFACTS:\n{f}"}, {"role": "assistant", "content": a}]
-    msgs.append({"role": "user", "content": f"QUESTION: {row['Question']}\nFACTS:\n{facts}"})
+    for u, a in WRITE_SHOTS:
+        msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
+    msgs.append({"role": "user", "content": f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nFACTS:\n{facts}"})
     for _ in range(2):
         if not budget.ok():
             break
-        text = " ".join(chat(msgs, budget, max_new=300, think=False).split())
-        bad = _numbers_ok(text, facts, row["Question"])
-        log(f"  write: {text[:200]}" + (f"  [number {bad} not in the facts]" if bad else ""))
-        if not bad and text:
+        raw = " ".join(chat(msgs, budget, max_new=250, think=False).split())
+        raw = re.sub(r"\s+-\s+", " ", raw)               # a list the model wrote despite the rule
+        text, dropped = _prune(raw, facts, row["Question"])
+        sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+        text = " ".join(dict.fromkeys(sents[:3]))         # at most three sentences, none repeated
+        log(f"  write: {raw[:300]}" + (f"  [{dropped} sentence(s) with a number outside the facts dropped]" if dropped else ""))
+        if text:
+            if verdict and not text.lower().startswith(verdict.lower()):   # the verdict Python and the guide settled leads
+                text = f"{verdict}. {text}"
             return text
-        msgs += [{"role": "assistant", "content": text},
+        bad = _numbers_ok(raw, facts, row["Question"])
+        msgs += [{"role": "assistant", "content": raw},
                  {"role": "user", "content": f"The number {bad} is not in the FACTS. Rewrite the answer copying numbers from the FACTS only."}]
     return fallback
 
@@ -240,11 +270,23 @@ def answer(row, m, log=print):
     VERDICT = {"yes": "Yes.", "no": "No.", "cannot_determine": "The supplied data cannot settle this."}
     lead = VERDICT.get(check.get("verdict"), "") if yes_no else ""
     reason = str(check.get("reason", "")).strip() if (yes_no or check.get("passage_obj") is not None) else ""
-    draft = compose.answer_text(facts, row["Question"], DECIMALS.get("n", 2), "", "")   # Python's fact sentences
-    if draft.startswith("The supplied sources do not contain"):
-        draft = "No computed facts."
     fallback = compose.answer_text(facts, row["Question"], DECIMALS.get("n", 2), lead, reason)
-    text_ = write_answer(row, "\n".join(re.split(r"(?<=\.) (?=[A-Z][^ ]*[,:])", draft)), lead, reason, budget, fallback, log)
+    verdict = {"yes": "Yes", "no": "No"}.get(check.get("verdict"), "") if yes_no else ""   # never a "cannot settle" frame
+    ents = []
+    opts = factlist.entity_options(facts)
+    if len(opts) > 2 and factlist.COMPARE.search(row["Question"]):
+        ents = [lab for lab, _ in ground.pick(chat, budget, row["Question"], opts, "places or groups", 4, log)]
+    sheets = factlist.sheet_options(facts)
+    sheet = ""
+    if len(sheets) > 1:                          # several sheets hold the same rows (journeys, per head, concessionary share)
+        got = ground.pick(chat, budget, row["Question"], sheets, "tables (each line says what the table measures)", 1, log)
+        sheet = got[0][0] if got else ""
+    lines = factlist.fact_list(facts, row["Question"], row["Context"], DECIMALS.get("n", 2), verdict,
+                               reason if verdict else "", ents, sheet)
+    if check.get("passage_obj") is not None and not verdict:
+        lines.append(f"F{len(lines) + 1}. Guide: \"{check['passage_obj'].text[:300]}\"")
+    log("  facts:\n    " + "\n    ".join(lines))
+    text_ = write_answer(row, lines, verdict, budget, fallback, log)
     evidence = order_evidence(evidence, text_)
     check.pop("passage_obj", None)
     return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=0, code_failed=failed,

@@ -69,9 +69,42 @@ def _units(sid):
     return out
 
 
+NOTES_SHEET = re.compile(r"note|cover|about|definition|symbol|shorthand|readme", re.I)
+
+
+def workbook_units(sid):
+    """(locator, text) from a workbook: every row of its Notes / Cover sheets ("note 4: Operating revenue figures ...
+    cannot be split ..."), and each data sheet's shorthand line above the table ("[z] = not applicable"), once."""
+    out, seen = [], set()
+    try:
+        sheets = tools.cells(sid)
+    except Exception:
+        return []
+    f = tools.name(sid)
+    for sheet, cells in sheets.items():
+        rows = {}
+        for c in cells.values():
+            col = "".join(ch for ch in c.addr if ch.isalpha()); r = int(c.addr[len(col):])
+            rows.setdefault(r, []).append((col, str(c.shown).strip()))
+        if NOTES_SHEET.search(sheet):
+            for r in sorted(rows):
+                x = " ".join(v for _, v in sorted(rows[r]) if v)
+                if len(x) > 15 and x not in seen:
+                    seen.add(x); out.append((f"{f}, sheet {sheet}, row {r}", x[:MAX_CHUNK]))
+            continue
+        for r in sorted(rows)[:6]:                # the lines above a data table: title, notes pointer, shorthand
+            x = " ".join(v for _, v in sorted(rows[r]) if v)
+            if re.search(r"\[[a-z]\]\s*=", x) and x not in seen:
+                seen.add(x); out.append((f"{f}, sheet {sheet}, row {r}", x[:MAX_CHUNK]))
+    return out
+
+
 def passages(question, context, sids, budget=7000):
-    """Numbered passages of every guide the question cites; over budget, the best-scoring ones in document order."""
+    """Numbered passages of every guide the question cites, and of its workbooks' Notes sheets and shorthand lines;
+    over budget, the best-scoring ones in document order."""
     units = [(sid, loc, x) for sid in sids if is_guide(sid) for loc, x in _units(sid)]
+    units += [(sid, loc, x) for sid in sids if tools.name(sid).lower().endswith((".xlsx", ".xls", ".ods"))
+              for loc, x in workbook_units(sid)]
     if sum(len(x) for _, _, x in units) > budget:
         t = retrieve.terms(question + " " + context)
         ranked = sorted(range(len(units)), key=lambda i: -retrieve._score(units[i][2], t))

@@ -109,6 +109,9 @@ def sheet_tables(sid):
                 adr.append({"row_label": f"{sheet}!A{r}", **{n: f"{sheet}!{rows[r][ci].addr}" if ci in rows[r] else None for ci, n in names.items()}})
             above = [r for r in order if r < hr][-3:]
             title = " / ".join(str(rows[r][min(rows[r])].shown).strip()[:80] for r in above)
+            a1 = str(rows[order[0]][min(rows[order[0]])].shown).strip() if order else ""   # the sheet's own title
+            if a1 and a1[:80] not in title:
+                title = a1[:160] + " / " + title
             label = str(rows[hr][first].shown).strip()[:40]
             t = Table("", sid, f"sheet {sheet}, block '{label}' (header row {hr})", pd.DataFrame(rec),
                       shown=pd.DataFrame(shw), addr=pd.DataFrame(adr), title=title)
@@ -468,15 +471,15 @@ SYS = """You plan record operations that answer a question about municipal data.
 runs the operations you choose on the tables listed. Choose 1-4 operations; each picks a table, an op and, where needed,
 a field and predicates. Use only predicates from the PREDICATES list (they are the values that really occur in the
 data), and numeric conditions only on numbers that appear in the question. Follow the guide's definitions (which
-values a rule selects, records vs distinct keys). If the question has no record part (only a yes/no about meaning,
-rights or method), return an empty list.
+values a rule selects, records vs distinct keys). Every question gets at least one operation: for a yes/no about
+meaning, read the record or cell it is about.
 OPERATIONS:
 """ + OP_DOC
 
 
 def plan_schema(tables, preds, nums):
     tids = [t.tid for t in tables]
-    fields = sorted({str(c) for t in tables for c in t.df.columns}) + ["none"]
+    fields = sorted({str(c) for t in tables for c in t.df.columns if not SECOND.match(str(c))}) + ["none"]
     numeric = sorted({str(c) for t in tables for c in t.numeric}) or ["none"]
     op = {"type": "object", "properties": {
         "op": {"type": "string", "enum": OPS},
@@ -490,11 +493,34 @@ def plan_schema(tables, preds, nums):
         "table2": {"type": "string", "enum": tids + ["none"]},
         "field2": {"type": "string", "enum": fields}},
         "required": ["op", "table", "field", "where"]}
-    return {"type": "object", "properties": {"ops": {"type": "array", "items": op, "maxItems": 4}}, "required": ["ops"]}
+    return {"type": "object", "properties": {"ops": {"type": "array", "items": op, "minItems": 1, "maxItems": 4}}, "required": ["ops"]}
+
+
+SECOND = re.compile(r"^\d{4} \(\d+\)$")      # '2023 (56)': a year header's second occurrence, another series (4abd19dd)
 
 
 RATIO = re.compile(r"\bper\b|\bratio\b|\baverage\b|\bdivid", re.I)
 KEY_CHECK = re.compile(r"only in|present in (only )?one|missing from|absent from|\bjoin|in both|match(es)? (between|across)", re.I)
+
+
+KIND = [(re.compile(r"\bgeopackage|\bgpkg\b", re.I), (".gpkg",)), (re.compile(r"\bgeojson\b", re.I), (".geojson",)),
+        (re.compile(r"\bcsv\b", re.I), (".csv",)), (re.compile(r"\bjson\b", re.I), (".json",)),
+        (re.compile(r"\bspreadsheet|\bworkbook|\bexcel\b", re.I), (".xlsx", ".xls", ".ods"))]
+
+
+def join_pair(cands, question):
+    """The two tables a join check compares: one per file kind the question names ("the point CSV", "the GeoPackage"),
+    a CSV with a geometry column first when the question says point; else the first two."""
+    pick = []
+    for rx, ext in sorted(KIND, key=lambda k: (k[0].search(question) or re.search("$", question)).start()):
+        if not rx.search(question):
+            continue
+        ts = [t for t in cands if tools.name(t.sid).lower().endswith(ext) and t not in pick]
+        if re.search(r"\bpoint", question, re.I):
+            ts.sort(key=lambda t: not any("geom" in str(c).lower() or str(c).lower() in ("x", "lon", "longitude") for c in t.df.columns))
+        if ts:
+            pick.append(ts[0])
+    return pick[:2] if len(pick) >= 2 else cands[:2]
 
 
 def retarget(op, tables):
@@ -548,9 +574,12 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     ops += [e for i, e in enumerate(extra) if e not in ops and e not in extra[:i]][:4]
     if len(tables) >= 2 and KEY_CHECK.search(row["Question"]):     # a join check needs both directions; add it
         key = next((o.get("field") for o in ops if o.get("field") not in (None, "none")), None)
-        two = [t for t in tables if key in t.df.columns][:2]
-        if len(two) == 2 and not any(o.get("op") == "only_in_first" for o in ops):
+        two = join_pair([t for t in tables if key in t.df.columns], row["Question"])
+        if len(two) == 2:
+            ops = [o for o in ops if o.get("op") not in ("only_in_first", "count_duplicates")]   # the plan's pair is the weak slot
             ops.append({"op": "only_in_first", "table": two[0].tid, "field": key, "where": [], "table2": two[1].tid, "field2": key})
+            if re.search(r"duplicate", row["Question"], re.I):
+                ops += [{"op": "count_duplicates", "table": x.tid, "field": key, "where": []} for x in two]
     facts, evidence = {}, []
     by = {t.tid: t for t in tables}
     for i, o in enumerate(ops):
@@ -572,7 +601,16 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
             res["same operation on other files"] = others
         facts[f"result_{i + 1}"] = res
         evidence.append(f"{r['sid']} | {r['provenance']} | {r['what']}: {json.dumps(r.get('value', r['also']), default=str)[:160]}")
-    derived = {**auto_changes(tables, row["Question"]), **derive_changes(ops, tables)}
+    extra = {}
+    cand = year_row_labels(tables, row["Question"])
+    if cand:                                     # rows named in the sheet's language: the model maps the meaning
+        import ground
+        extra = {lab.replace(TOTAL_TAG, ""): w for lab, w in ground.pick(chat, budget, row["Question"], cand,
+                                                                          "row labels (measures or sectors)", 3, log)
+                 if lab.endswith(TOTAL_TAG) or set(re.findall(r"[a-z]+", w.lower())) - MEASURE_WORDS}
+        # a sector row picked for "energy consumption" or "percentage growth" is the model mapping the measure, not a
+        # sector the question names (4abd19dd: Sähkölämmitys, Liikenne); those words mean the total row
+    derived = {**auto_changes(tables, row["Question"], extra), **derive_changes(ops, tables)}
     if derived:
         facts["changes_between_the_cells_read"] = derived
         loc = {t.locator: t for t in tables}
@@ -678,7 +716,29 @@ def _same_rows(a):
     return keep
 
 
-def auto_changes(tables, question):
+TOTAL_TAG = " (the total of all rows)"
+MEASURE_WORDS = {"energy", "consumption", "use", "usage", "total", "overall", "growth", "percentage", "percent", "increase",
+                 "rise", "change", "fastest", "largest", "highest", "value", "values", "amount", "in", "of", "the", "gwh",
+                 "mwh", "kwh", "metropolitan", "area", "city", "and", "a", "by"}
+
+
+def year_row_labels(tables, question):
+    """Row labels of the sheet blocks whose columns hold two of the question's years, minus the total rows and the
+    labels the question's words already hit: the rows only a translation can find (Asuminen = residential)."""
+    years = sorted(set(re.findall(r"\b(?:19|20)\d{2}\b", question)))
+    words = {w for w in re.findall(r"[a-zà-ÿ]{4,}", question.lower())}
+    out = []
+    for t in tables:
+        if t.shown is None or len([c for c in t.df.columns if str(c).strip() in years]) < 2:
+            continue
+        for lab in t.df["row_label"].astype(str):
+            x = lab + TOTAL_TAG if lab in t.notes else lab     # the total row is an option too, said to be the total
+            if lab.strip() and not any(w in lab.lower() for w in words) and x not in out:
+                out.append(x)
+    return out if len(years) >= 2 else []
+
+
+def auto_changes(tables, question, extra=None):
     """Changes Python computes without any plan: the question's years matched to year columns (across) or year rows
     (down) of every sheet block, for the block's total rows and the rows / columns the question's words name."""
     years = sorted(set(re.findall(r"\b(?:19|20)\d{2}\b", question)))
@@ -693,13 +753,18 @@ def auto_changes(tables, question):
         cols = [c for c in t.df.columns if c != "row_label"]
         ycols = [c for y in years for c in cols if str(c).strip() == y]
         if len(ycols) >= 2:
-            rows = [i for i in t.df.index if str(t.df.loc[i, "row_label"]) in t.notes or hit(t.df.loc[i, "row_label"])]
+            extra = extra or {}
+            rows = [i for i in t.df.index if (str(t.df.loc[i, "row_label"]) in t.notes and not extra) or hit(t.df.loc[i, "row_label"])
+                    or str(t.df.loc[i, "row_label"]) in extra]
+            rows = sorted(rows, key=lambda i: str(t.df.loc[i, "row_label"]) not in extra and str(t.df.loc[i, "row_label"]) not in t.notes)
             for i in rows[:6]:
                 lab = str(t.df.loc[i, "row_label"])
                 r = execute({"op": "change", "table": t.tid, "field": ycols[0], "field2": ycols[-1],
                              "where": [f"{t.tid}.row_label == {lab!r}"]}, tables)
                 if "error" not in r:
-                    out[f"{t.locator} | {lab}{' (a total)' if lab in t.notes else ''}: {ycols[0]} -> {ycols[-1]}"] = r["value"]
+                    out[f"{t.locator} | {lab}{' (a total)' if lab in t.notes else ''}: {ycols[0]} -> {ycols[-1]}"] = dict(
+                        r["value"], entity=_block(t), measure=lab + (f" (= {extra[lab]})" if extra.get(lab) else ""), total=lab in t.notes,
+                        sheet=sheet_title(t), periods=[ycols[0], ycols[-1]])
         yrows = [i for y in years for i in t.df.index if str(t.df.loc[i, "row_label"]).strip() == y]
         if len(yrows) >= 2:
             a, b = str(t.df.loc[yrows[0], "row_label"]), str(t.df.loc[yrows[-1], "row_label"])
@@ -707,8 +772,20 @@ def auto_changes(tables, question):
                 r = execute({"op": "change", "table": t.tid, "field": c, "where": [f"{t.tid}.row_label == {a!r}"],
                              "where2": [f"{t.tid}.row_label == {b!r}"]}, tables)
                 if "error" not in r:
-                    out[f"{t.locator} | {c}: {a} -> {b}"] = r["value"]
+                    out[f"{t.locator} | {c}: {a} -> {b}"] = dict(r["value"], entity=str(c), measure=sheet_title(t), total=False,
+                                                                sheet=sheet_title(t), periods=[a, b])
     return out
+
+
+def sheet_title(t):
+    """'BUS01a: Passenger journeys [note 1] on local bus services ... (millions)' -> the title without note marks."""
+    x = t.title.split(" / ")[0] if t.title else t.where
+    return re.sub(r"\s*\[note \d+\]", "", x).strip()
+
+
+def _block(t):
+    m = re.search(r"block '([^']+)'", t.where)
+    return m.group(1) if m else t.where
 
 
 def derive_changes(ops, tables):
@@ -718,7 +795,7 @@ def derive_changes(ops, tables):
     cells = []
     for o in ops:
         t = by.get(o.get("table"))
-        if t is None or t.shown is None or o.get("field") not in t.df.columns:
+        if t is None or t.shown is None or o.get("field") not in t.df.columns or SECOND.match(str(o.get("field"))):
             continue
         rows = t.df[_mask(t, o.get("where", []), [])[0]]
         if len(rows) == 1:
@@ -745,5 +822,10 @@ def derive_changes(ops, tables):
             if "error" not in r:
                 lab = (f"{t.df.loc[a[1], 'row_label']}: {a[2]} -> {b[2]}" if a[1] == b[1]
                        else f"{a[2]}: {t.df.loc[a[1], 'row_label']} -> {t.df.loc[b[1], 'row_label']}")
-                out[f"{t.locator} | {lab}"] = r["value"]
+                same_row = a[1] == b[1]
+                out[f"{t.locator} | {lab}"] = dict(
+                    r["value"], entity=_block(t) if same_row else str(a[2]),
+                    measure=str(t.df.loc[a[1], "row_label"]) if same_row else sheet_title(t),
+                    total=same_row and str(t.df.loc[a[1], "row_label"]) in t.notes, sheet=sheet_title(t),
+                    periods=[a[2], b[2]] if same_row else [str(t.df.loc[a[1], "row_label"]), str(t.df.loc[b[1], "row_label"])])
     return out
