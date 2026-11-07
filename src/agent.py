@@ -22,6 +22,7 @@ import raster
 import lazfacts
 import ifctables
 import gtfsroute
+import layerfacts
 import textfacts
 import retrieve
 import tools
@@ -454,7 +455,8 @@ def answer(row, m, log=print):
     lfacts = []
     for what, fn in (("lazfacts", lambda: lazfacts.laz_facts(row["Question"], sids, DECIMALS.get("n", 2))),     # LAZ header, classes
                      ("ifcfacts", lambda: ifctables.ifc_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # IfcSpace inventory
-                     ("gtfsroute", lambda: gtfsroute.route_facts(row["Question"], row["Context"], sids))):    # pathways, timetables
+                     ("gtfsroute", lambda: gtfsroute.route_facts(row["Question"], row["Context"], sids)),     # pathways, timetables
+                     ("layerfacts", lambda: layerfacts.layer_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # both layers
         try:
             lfacts += fn()
         except Exception as e:

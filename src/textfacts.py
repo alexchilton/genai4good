@@ -182,8 +182,30 @@ def sentence_facts(question, sids, limit=4):
     return out
 
 
+TS = re.compile(r"\b(\d{1,2}):(\d{2}):(\d{2}(?:\.\d+)?)\s*(Z|[+-]\d{2}:?\d{2})(?![\w:])")
+
+
+def timestamp_gap(question):
+    """Two clock times with UTC offsets in the question ('13:02:07.609+01:00' and '12:02:07.655Z'): both in UTC and
+    the separation in seconds, at the precision written (4283d79d)."""
+    ts = list(TS.finditer(question))
+    if len(ts) != 2:
+        return []
+    def utc(m):
+        h, mi, s, z = int(m.group(1)), int(m.group(2)), float(m.group(3)), m.group(4)
+        off = 0 if z == "Z" else (1 if z[0] == "+" else -1) * (int(z[1:3]) * 60 + int(z[-2:]))
+        return h * 3600 + mi * 60 + s - off * 60
+    a, b = utc(ts[0]), utc(ts[1])
+    d = max(len(m.group(3).split(".")[1]) if "." in m.group(3) else 0 for m in ts)
+    hms = lambda x: f"{int(x // 3600) % 24:02d}:{int(x % 3600 // 60):02d}:{x % 60:0{3 + d if d else 2}.{d}f}"
+    return [(f"In UTC: {ts[0].group(0)} is {hms(a)}Z and {ts[1].group(0)} is {hms(b)}Z; separation {abs(b - a):.{d}f} s.", None, "the question's own timestamps", "")]
+
+
 def question_arithmetic(question, dec=2):
     """'goes from 69% to 54% ... in percentage points and as a relative percentage change'."""
+    tg = timestamp_gap(question)
+    if tg:
+        return tg
     m = re.search(r"from\s+(" + NUM + r")\s*(%|percent)?\s+to\s+(" + NUM + r")\s*(%|percent)?", question, re.I)
     if not m or not re.search(r"percentage points?|relative|percent(?:age)? change|how much (?:did|has)", question, re.I):
         return []
