@@ -212,3 +212,34 @@ def surface_facts(question, context, sids, dec=2):
                     out.append((f"Panel screen: {use.group(1)}% of {tot_s:,.{dec}f} m2 = {tot_s * float(use.group(1)) / 100:,.{dec}f} m2 at "
                                 f"{wp.group(1)} Wp/m2 = {kwp:,.{dec}f} kWp.", sid, f"{tools.name(sid)}, panel screen", f"{kwp:.2f} kWp"))
     return out
+
+
+def bbox_facts(question, sids, dec=2):
+    """-> [(fact line, sid, locator, quote)]: the stored bounding rectangle of each record the question names by an
+    OSM id ("relations 64489 and 76186"), its area in m2 and hectares (efd50e33)."""
+    out = []
+    ids = set(re.findall(r"\b\d{4,}\b", question))
+    if not ids or not re.search(r"bounding|bbox|rectangle|extent", question, re.I):
+        return []
+    for sid in sids:
+        if not tools.name(sid).lower().endswith((".sqlite", ".db")):
+            continue
+        try:
+            if not is_graph(sqlite3.connect(tools.path(sid))):
+                continue
+            tabs = graph_tables(sid)
+        except Exception:
+            continue
+        for nm, d in tabs:
+            if "bbox" not in d.columns or "osm_id" not in d.columns:
+                continue
+            for _, r in d[d.osm_id.astype(str).isin(ids)].iterrows():
+                try:
+                    x0, y0, x1, y1 = json.loads(r.bbox) if isinstance(r.bbox, str) else list(r.bbox)
+                except Exception:
+                    continue
+                a = (x1 - x0) * (y1 - y0)
+                out.append((f"{nm.split(' (')[0]} {r.original_id}: stored bounding rectangle {x1 - x0:,.{dec}f} m by {y1 - y0:,.{dec}f} m = "
+                            f"{a:,.{dec}f} m2 = {a / 1e4:,.{dec}f} ha (a rectangle around the feature, not its own area).",
+                            sid, f"{tools.name(sid)}, {r.original_id} bbox", f"{a / 1e4:.2f} ha"))
+    return out

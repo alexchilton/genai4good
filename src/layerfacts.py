@@ -88,7 +88,7 @@ def layer_facts(question, context, sids, dec=2):
                                                   # the 3B wrote "395 remain" past "1,232 of 1,233" (92a82540)
 
     # a value the question names, in a shared label column: per-layer share, pooled share, simple mean of the shares
-    words = set(re.findall(r"\b[A-ZÄÖÜ][\w-]{2,}\b", question)) | set(re.findall(r"[\"“']([^\"”']{2,40})[\"”']", question))
+    words = set(re.findall(r"\b[A-ZÄÖÜ][\w-]{2,}\b", question)) | set(re.findall(r"[\"“']([^\"”']{1,40})[\"”']", question))
     for c in shared:
         kinds = {g[c].dtype.kind for g in L.values()}
         if not kinds <= set("OSU"):
@@ -144,7 +144,9 @@ def layer_facts(question, context, sids, dec=2):
             d = a.geometry.distance(b.geometry)
             area = _lens(d, r1, r2)
             gap = d - r1 - r2
-            said = (f"the circles overlap; the area covered by both is {area:,.{dec}f} m2" if area > 0 else
+            union = math.pi * (r1 * r1 + r2 * r2) - area   # "covered by at least one circle" (d91eaaf6)
+            said = (f"the circles overlap; the area covered by both is {area:,.{dec}f} m2 and the area covered by at least one "
+                    f"is {union:,.{dec}f} m2" if area > 0 else
                     f"the circles do not overlap; {gap:,.{dec}f} m separate their edges")
             out.append((f"Circles from {dcol} (diameters {2 * r1:g} m and {2 * r2:g} m) with centres {d:,.{dec}f} m apart: {said} "
                         f"(each circle {math.pi * r1 * r1:,.{dec}f} and {math.pi * r2 * r2:,.{dec}f} m2).",
@@ -157,7 +159,12 @@ def layer_facts(question, context, sids, dec=2):
         f = "; ".join(f"{c} {r[c]}" for c in cols)
         nul = [c for c in g.columns if c != "geometry" and (pd.isna(r[c]) or str(r[c]).strip() == "")]
         pt = r.geometry
-        xy = f"; point x {pt.x:,.{dec}f}, y {pt.y:,.{dec}f}" if getattr(pt, "geom_type", "") == "Point" else ""
+        xy = f"; point x {pt.x:,.{dec}f}, y {pt.y:,.{dec}f} ({g.crs.to_string() if g.crs is not None else 'CRS not declared'})" \
+            if getattr(pt, "geom_type", "") == "Point" else ""
+        if xy and g.crs is not None and re.search(r"longitude|latitude|lon/lat|wgs ?84|4326", question, re.I):
+            import geopandas as gpd               # "which CRS, and what longitude and latitude" (cf900a74)
+            ll = gpd.GeoSeries([pt], crs=g.crs).to_crs(4326).iloc[0]
+            xy += f"; in EPSG:4326 longitude {ll.x:.6f}, latitude {ll.y:.6f}"
         records.append((f"{k} record {_label(r, g)}: {f}{xy}" + (f"; blank or null: {', '.join(nul)}" if nul else "") + ".",
                     sid_of.get(k), f"record {_label(r, g)}", _label(r, g)))
         dcol = _col(g, r"diam|durch|crown")
@@ -168,6 +175,22 @@ def layer_facts(question, context, sids, dec=2):
         if ccol and pd.notna(r[ccol]) and re.search(r"circumference|girth", question, re.I):
             out.append((f"Circumference {ccol} {r[ccol]:g}: diameter = {r[ccol]:g} / pi = {r[ccol] / math.pi:,.{dec}f} (same unit as {ccol}).",
                         sid_of.get(k), ccol, f"{r[ccol] / math.pi:.2f}"))
+
+    if len(L) == 2 and re.search(r"smallest|closest|nearest|minimum", question, re.I) and re.search(r"distance|apart|centre-to-centre|center-to-center", question, re.I):
+        (ka, ga), (kb, gb) = list(L.items())   # the closest pair across the two layers (c13d0d1b)
+        filt = ""
+        dcol = _col(ga, r"diam|durch|crown")
+        if dcol and re.search(r"positive", question, re.I) and dcol in gb:
+            ga, gb = ga[ga[dcol] > 0], gb[gb[dcol] > 0]
+            filt = f" among records with {dcol} > 0 ({len(ga):,} and {len(gb):,})"
+        if len(ga) and len(gb) and len(ga) * len(gb) <= 5_000_000:
+            import numpy as np
+            A = np.c_[ga.geometry.x, ga.geometry.y]; B = np.c_[gb.geometry.x, gb.geometry.y]
+            d = np.sqrt(((A[:, None, :] - B[None, :, :]) ** 2).sum(-1))
+            i, j = np.unravel_index(np.argmin(d), d.shape)
+            out.append((f"Closest {ka} / {kb} pair{filt}: {_label(ga.iloc[i], ga)} and {_label(gb.iloc[j], gb)}, {d[i, j]:,.{dec}f} m apart "
+                        f"(planar, {ga.crs.to_string() if ga.crs is not None else 'native CRS'}).",
+                        sid_of.get(ka), "closest pair", f"{d[i, j]:.2f} m"))
 
     box = re.search(r"(\d[\d,.]*)\s*(?:≤|<=)\s*(?:easting|x)\s*(?:≤|<=)\s*(\d[\d,.]*).*?(\d[\d,.]*)\s*(?:≤|<=)\s*(?:northing|y)\s*(?:≤|<=)\s*(\d[\d,.]*)", question, re.I)
     if box:                                       # an inclusive coordinate box (4b3ce667, 92a82540)
@@ -198,6 +221,14 @@ def layer_facts(question, context, sids, dec=2):
             else:                                 # columns' counts (43f6db7e)
                 full.append(c)
         at = len(out)                             # the zero lines go above the null line they follow (585a7a0d)
+        nulls = {c: {k: g[c].isna() | (g[c].astype(str).str.strip() == "") for k, g in L.items()} for c in shared}
+        withnull = [c for c in shared if any(m.any() for m in nulls[c].values())]
+        for a in withnull:                        # "missing planting years that still have an age" (e6c6b765)
+            for b in withnull:
+                if a != b:
+                    n_ab = sum(int((nulls[a][k] & ~nulls[b][k]).sum()) for k in L)
+                    if n_ab:
+                        parts.append(f"{a} null while {b} is present in {n_ab} records")
         out.append(("Null fields across both layers: " + ("; ".join(parts) if parts else "none in the shared columns") +
                     (f"; null in 0 records: {', '.join(full)}" if full else "") + ".", None, "null counts", "; ".join(parts)[:100]))
         if re.search(r"\bzero\b", question, re.I):
