@@ -153,6 +153,47 @@ def guide_quote(text, question, limit=400):
         keep.add(i); n += len(sents[i]) + 1
     return " ".join(sents[i] for i in sorted(keep))[:limit]
 
+FIX_SYS = ("The SENTENCE disagrees with the FACT. Write the one sentence an analyst would write instead: same point, "
+           "agreeing with the FACT, numbers and names copied from it. Reply with the sentence only.")
+FIX_SHOT = [{"role": "user", "content": "FACT: depots.csv HAS duplicate depot_id values: 2 (D07 occurs 3 times, D11 occurs 2 times)\n"
+                                        "SENTENCE: Neither file contains duplicate depot_id values."},
+            {"role": "assistant", "content": "depots.csv contains 2 duplicated depot_id values (D07 three times, D11 twice); "
+                                             "the other file has none."}]
+NEG = re.compile(r"\b(no|neither|none|nor|not any)\b", re.I)
+NEG_FACT = re.compile(r"\b(no|not|none|neither|blank|missing|absent|empty|without|null)\b", re.I)
+
+
+GENERIC6 = {"record", "values", "number", "contai", "entrie", "matchi", "distin", "should", "though", "because"[:6]}
+
+
+def _stems6(text):         # measure words only: 'recorded' vs 'Records: 1,571' is not a clash (dev07 shape)
+    return {w[:6] for w in re.findall(r"[a-z]{6,}", re.sub(r"\S+\.(csv|geojson|gpkg|xlsx|ods|json|zip|txt)\b", " ", text.lower()))} - GENERIC6
+
+
+def contradiction(text, facts):
+    """-> (sentence, fact clause) when a sentence says no / none / neither about a measure a fact clause gives a positive
+    count for, else None. syn26: F2 'hydrants.csv HAS duplicate reference values: 1', written 'neither file contains
+    duplicate reference values'. A sentence naming files is checked only against clauses about those files."""
+    clauses = []
+    for line in facts.splitlines():
+        for c in line.split(";"):
+            n = [float(x.replace(",", "")) for x in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", c)]
+            if n and max(n) > 0 and not NEG_FACT.search(c):
+                clauses.append(c.strip())
+    files_of = lambda x: set(re.findall(r"\S+\.(?:csv|geojson|gpkg|xlsx|ods|json|zip|txt)\b", x.lower()))
+    for sent in re.split(r"(?<=[.!?])\s+", text):
+        for body in sent.split(";"):                     # '...; the other file has none' is its own clause
+            body = re.sub(r"^(yes|no)[,.]\s*", "", body.strip(), flags=re.I)
+            if not NEG.search(body):
+                continue
+            files = files_of(body)
+            for c in clauses:                            # two shared words: the field name alone ('reference') is not a
+                if len(_stems6(body) & _stems6(c)) >= 2 and (   # measure (dev11)
+                        re.search(r"\bneither\b", body, re.I) or not files or files <= files_of(c)):
+                    return sent.strip(), c
+    return None
+
+
 def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     """The model writes the final text from Python's numbered facts, shown the answer style by invented examples.
     A sentence with a number outside the facts is dropped; if nothing is left, one retry, then Python's text."""
@@ -170,6 +211,18 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
         sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
         text = " ".join(dict.fromkeys(sents[:3]))         # at most three sentences, none repeated
         log(f"  write: {raw[:300]}" + (f"  [{dropped} sentence(s) with a number outside the facts dropped]" if dropped else ""))
+        bad_sent = contradiction(text, facts) if text else None
+        if bad_sent and budget.ok():                     # Fable change 2: the clashing sentence alone is rewritten against
+            log(f"  contradiction: '{bad_sent[0][:120]}' vs '{bad_sent[1][:120]}'")   # its fact; a whole-answer
+            fact = re.sub(r"^F\d+\.\s*", "", bad_sent[1])                # rewrite came back identical (syn26)
+            fix = " ".join(chat([{"role": "system", "content": FIX_SYS}, *FIX_SHOT,
+                                 {"role": "user", "content": f"FACT: {fact}\nSENTENCE: {bad_sent[0]}"}],
+                                budget, max_new=80, think=False).split())
+            ok = (fix and not re.search(r"contradict|\bF\d+\b|\bfact\b", fix, re.I) and not contradiction(fix, facts)
+                  and not _prune(fix, facts, row["Question"])[1])
+            log(f"  rewrite: {fix[:200]}" + ("" if ok else "  [rejected, sentence dropped]"))
+            sents = [fix if x.strip() == bad_sent[0] else x for x in sents[:3]] if ok else [x for x in sents[:3] if x.strip() != bad_sent[0]]
+            text = " ".join(dict.fromkeys(sents)) or text
         if text:
             if verdict and not text.lower().startswith(verdict.lower()):   # the verdict Python and the guide settled leads
                 text = f"{verdict}. {text}"

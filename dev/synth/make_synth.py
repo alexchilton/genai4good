@@ -158,14 +158,29 @@ inspections = pd.DataFrame({"reference": [f"INS{i:04d}" for i in range(1, 2 * le
                             "premises": r2.choice(premises.reference, 2 * len(premises)), "result": r2.choice(["Pass", "Fail"], 2 * len(premises))})
 for name, df in (("licences", licences), ("premises", premises), ("inspections", inspections)):
     df.to_csv(FILES / f"{name}.csv", index=False)
+# ---------------------------------------------------------------- a join check with a real mismatch (Fable twin 4)
+# hydrants.csv (points with WKT) and hydrants.geojson share 45 references; 3 are CSV-only, 2 GeoJSON-only, and one CSV
+# reference occurs twice. 1bbb3964 is the 0/0/0 case and cannot see a wrong join.
+r3 = np.random.default_rng(13)
+hy = [f"HY{i:03d}" for i in range(1, 51)]
+csv_ids = hy[:48] + [hy[16]]                     # HY049, HY050 GeoJSON-only; HY017 twice in the CSV
+geo_ids = hy[3:]                                 # HY001-HY003 CSV-only
+xy = {h: (float(np.round(r3.uniform(4.2, 4.5), 6)), float(np.round(r3.uniform(52.1, 52.3), 6))) for h in hy}
+pd.DataFrame({"wkt_geom": [f"Point ({xy[h][0]} {xy[h][1]})" for h in csv_ids], "reference": csv_ids,
+              "street": [f"Street {i}" for i in range(len(csv_ids))]}).to_csv(FILES / "hydrants.csv", index=False)
+(FILES / "hydrants.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": [
+    {"type": "Feature", "properties": {"reference": h, "status": "In service"},
+     "geometry": {"type": "Point", "coordinates": list(xy[h])}} for h in geo_ids]}))
 
 man = pd.DataFrame([dict(Source_ID=f"SRC_synth{i:02d}", File=f"dev/synth/files/{f}", Original_File=f) for i, f in
                     enumerate(["ruritania_gtfs.zip", "permits.json", "permits_metadata.json", "README.txt",
-                               "ruritania_energy.xlsx", "ruritania_bus.xlsx", "licences.csv", "premises.csv", "inspections.csv"], 1)])
+                               "ruritania_energy.xlsx", "ruritania_bus.xlsx", "licences.csv", "premises.csv", "inspections.csv",
+                               "hydrants.csv", "hydrants.geojson"], 1)])
 man.to_csv(HERE / "manifest.csv", index=False)
 SIDS = json.dumps(list(man.Source_ID[:4]))
 WB_SIDS = json.dumps(list(man.Source_ID[4:6]))
-REG_SIDS = json.dumps(list(man.Source_ID[6:]))
+REG_SIDS = json.dumps(list(man.Source_ID[6:9]))
+HY_SIDS = json.dumps(list(man.Source_ID[9:11]))
 
 # ---------------------------------------------------------------- questions with pandas-computed answers
 P = pd.json_normalize(recs)
@@ -240,4 +255,14 @@ with open(HERE.parent / "dev_synth.jsonl", "a") as f:
     for i, (q, exp) in enumerate(RQ, len(Q) + len(WQ) + 1):
         f.write(json.dumps(dict(ID=f"syn{i:02d}", Domain="urban_greenery", Question=q, Context=RCTX, Source_IDs=REG_SIDS,
                                 expected=exp)) + "\n")
-print(f"wrote {len(Q) + len(WQ) + len(RQ)} questions; files in {FILES}")
+n_sa = int((trips.service_id == "SA").sum())
+XQ = [("Before I join the hydrant point CSV to the GeoJSON, are any references present in only one file, and does either file contain duplicate reference values?",
+       ["HY001", "HY049", "HY017"], HY_SIDS, RCTX),
+      ("How many reference values in hydrants.csv are missing from hydrants.geojson?", [3], HY_SIDS, RCTX),
+      ("Why is Southtown's 2021 transport energy use not reported in the energy workbook?", ["meter"], WB_SIDS, DCTX),
+      ("How many trips in the Ruritania bus feed run on Saturdays?", [n_sa], SIDS, ctx)]
+with open(HERE.parent / "dev_synth.jsonl", "a") as f:
+    for i, (q, exp, sids_, c) in enumerate(XQ, len(Q) + len(WQ) + len(RQ) + 1):
+        f.write(json.dumps(dict(ID=f"syn{i:02d}", Domain="transport" if "bus" in q else "urban_greenery", Question=q,
+                                Context=c, Source_IDs=sids_, expected=exp)) + "\n")
+print(f"wrote {len(Q) + len(WQ) + len(RQ) + len(XQ)} questions; files in {FILES}")

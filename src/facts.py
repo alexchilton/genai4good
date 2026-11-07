@@ -71,11 +71,17 @@ def result_line(r, dec):
     if op == "count_blank":
         return f"Records{w} with a blank {fld}: {fmt(v['blank_or_null'], dec)}{_file(r)}."
     if op == "count_duplicates":
-        return f"Duplicate {fld} values{_file(r)}: {fmt(v['duplicated_values'], dec)} values occur more than once."
+        f = (r.get("file") or "the file").split(",")[0]     # the file leads and 0 reads "no": with "1 values" and "0 values"
+        if not v["duplicated_values"]:                      # side by side the 3B wrote "neither file has duplicates" (syn26)
+            return f"{f} has no duplicate {fld} values."
+        ex = ", ".join(f"{k} occurs {n} times" for k, n in list(v.get("examples", {}).items())[:5])
+        return f"{f} HAS duplicate {fld} values: {fmt(v['duplicated_values'], dec)} ({ex})."
     if op == "only_in_first":
         f1, f2 = (r.get("file") or "").split(",")[0], (r.get("file2") or "the second file").split(",")[0]
-        return (f"{fld} values only in {f1}: {fmt(v['only_in_first'], dec)}; only in {f2}: {fmt(v['only_in_second'], dec)}; "
-                f"in both: {fmt(v['in_both'], dec)}.")
+        def side(n, ex):                                    # the ids themselves, so "which references" can be answered
+            return f"{fmt(n, dec)} ({', '.join(map(str, ex[:5]))})" if n and ex else fmt(n, dec)
+        return (f"{fld} values only in {f1}: {side(v['only_in_first'], v.get('examples_first', []))}; only in {f2}: "
+                f"{side(v['only_in_second'], v.get('examples_second', []))}; in both: {fmt(v['in_both'], dec)}.")
     if op == "date_diff_days" and v.get("days"):
         return human_dates(f"Days from {fld} ({v['from'][0]}) to {r.get('field2')} ({v['to'][0]}): {v['days'][0]}.")
     return ""

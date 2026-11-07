@@ -8,3 +8,5 @@ SRC_synth06,dev/synth/files/ruritania_bus.xlsx,ruritania_bus.xlsx
 SRC_synth07,dev/synth/files/licences.csv,licences.csv
 SRC_synth08,dev/synth/files/premises.csv,premises.csv
 SRC_synth09,dev/synth/files/inspections.csv,inspections.csv
+SRC_synth10,dev/synth/files/hydrants.csv,hydrants.csv
+SRC_synth11,dev/synth/files/hydrants.geojson,hydrants.geojson

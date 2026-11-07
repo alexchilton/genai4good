@@ -551,6 +551,7 @@ def plan_schema(tables, preds, nums):
 SECOND = re.compile(r"^\d{4} \(\d+\)$")      # '2023 (56)': a year header's second occurrence, another series (4abd19dd)
 
 
+WEEKDAY_Q = re.compile(r"\bon (monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b", re.I)
 REGISTER_Q = re.compile(r"\bthe (\w+?)s? (?:register|schedule)\b", re.I)
 DAYS_Q = re.compile(r"\bhow many (calendar |working )?days\b", re.I)
 MOST_Q = re.compile(r"\bmost (common|frequent)\b|\bwhich \S+(?: \S+)? (?:appears|occurs) most\b", re.I)
@@ -721,6 +722,15 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
             pr = [p for p in preds if p.startswith(t.tid + ".") and "row_label" not in p]
             if c1 and c2 and pr:                 # dev08n: the plan read tpo-trees.csv with a filter from another table
                 ops.append({"op": "date_diff_days", "table": t.tid, "field": c1[0], "field2": c2[0], "where": [pr[0]], "where2": []})
+    day = WEEKDAY_Q.search(row["Question"])     # GTFS: "trips on Saturdays" joins trips.service_id to calendar.<day> == 1;
+    if day:                                      # the plan counted the 3 calendar rows (syn29)
+        d = day.group(1).lower()
+        cal = next((t for t in tables if d in t.df.columns and "service_id" in t.df.columns), None)
+        trp = next((t for t in tables if "trip_id" in t.df.columns and "service_id" in t.df.columns), None)
+        if cal is not None and trp is not None:
+            run = cal.df.loc[pd.to_numeric(cal.df[d], errors="coerce") == 1, "service_id"].astype(str).str.strip()
+            ops[:0] = [{"op": "count", "table": trp.tid, "field": "service_id", "where": [f"{trp.tid}.service_id == {s!r}"],
+                        "where2": []} for s in dict.fromkeys(run)][:3]
     reg = REGISTER_Q.search(row["Question"])     # "the order register" with no file named: the table whose key values are
     if reg:                                      # the values of another table's '...order' column (dev02n: 295 of 449
         noun = reg.group(1).lower()              # trees-dataset references are tpo-groups.tree-preservation-order values,
