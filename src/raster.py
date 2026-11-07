@@ -14,11 +14,12 @@ import numpy as np
 
 import tools
 
-GENERIC = {"study", "area", "areas", "zone", "zones", "the", "and", "of", "site", "block", "blocks"}
+GENERIC = {"study", "area", "areas", "zone", "zones", "the", "and", "of", "site", "block", "blocks",
+           "city", "municipality", "municipal", "metropolitan", "district", "county"}   # "Cape Town" names "City of Cape Town" (c402917d)
 FT = 0.3048006096012192                           # US survey foot in metres
 DIFF_Q = re.compile(r"difference|dsm\s*[-−–]\s*dtm|minus|surface\s*[-−–]\s*terrain|height above", re.I)
-THRESH = re.compile(r"(?:≥|>=|at or above|at least|above|over|exceed\w*|more than)\s*(-?\d+(?:\.\d+)?)\s*(m|metres?|meters?|ft|feet)\b"
-                    r"|(-?\d+(?:\.\d+)?)\s*(m|metres?|meters?|ft|feet)\s*(?:or (?:more|higher|above)|and above)", re.I)
+THRESH = re.compile(r"(?:≥|>=|at or above|at least|above|over|exceed\w*|more than)\s*(-?\d+(?:\.\d+)?)\s*(?:US\s+survey\s+)?(m|metres?|meters?|ft|feet|foot)\b"   # "30 US survey feet" (ce6bdea1)
+                    r"|(-?\d+(?:\.\d+)?)\s*(?:US\s+survey\s+)?(m|metres?|meters?|ft|feet|foot)\s*(?:or (?:more|higher|above)|and above)", re.I)
 
 
 def _is_tif(sid):
@@ -85,7 +86,33 @@ def _zones(question, sids, crs):
                             break
         except Exception:
             continue
+    if not out and ALL_ZONES_Q.search(question):   # "which of the six study areas": every named polygon (c55d7801)
+        return _all_zones(sids, crs)
     return out[:6]
+
+
+ALL_ZONES_Q = re.compile(r"\b(?:which|each|every|all|rank)\b[^?]*\b(?:study areas|studies|zones|districts|polygons|areas)\b", re.I)
+
+
+def _all_zones(sids, crs, cap=12):
+    import geopandas as gpd
+    for s in sids:
+        if not tools.name(s).lower().endswith((".geojson", ".gpkg", ".gml", ".shp", ".kml")):
+            continue
+        try:
+            g = gpd.read_file(tools.path(s))
+        except Exception:
+            continue
+        g = g[g.geom_type.isin(["Polygon", "MultiPolygon"])]
+        if g.empty or len(g) > cap:
+            continue
+        if crs is not None and g.crs is not None:
+            g = g.to_crs(crs)
+        col = next((c for c in g.columns if c != "geometry" and not __import__("pandas").api.types.is_numeric_dtype(g[c]) and g[c].nunique() == len(g)
+                    and not str(g[c].iloc[0]).count("-") >= 4), None)   # a name, not a UUID
+        if col:
+            return [(str(r[col]), r.geometry, s) for _, r in g.iterrows()]
+    return []
 
 
 def _cover(geom, crs, valid_m2):
@@ -150,6 +177,12 @@ def raster_facts(question, sids, context=""):
     tifs = [s for s in sids if _is_tif(s)]
     if not tifs:
         return []
+    tok = {s: {w[:5] for w in re.findall(r"[a-z]{4,}", tools.name(s).lower().rsplit(".", 1)[0])} for s in tifs}
+    common = set.intersection(*tok.values())
+    qs = {w[:5] for w in re.findall(r"[a-z]{4,}", question.lower())}
+    named = [s for s in tifs if (tok[s] - common - {"tif", "eleva", "class", "minim", "maxim"}) & qs]
+    if named and len(named) < len(tifs) and not DIFF_Q.search(question):
+        tifs = named                               # "the same northern extract": ethekwini_north_2021.tif only (d63c8f87)
     import rasterio
     from rasterio.mask import mask as rmask
     dss = {s: rasterio.open(tools.path(s)) for s in tifs}
@@ -220,7 +253,7 @@ def raster_facts(question, sids, context=""):
                         s += (f" Cells at or above {thr:g} {u}: {int(hit.sum()):,} ({_fmt(hm2)} m2, "
                               f"{100 * hm2 / tot:.2f}% of the valid area).")
                         if geom is not None:
-                            hits.setdefault((thr, u, t), []).append((zlab, hm2, geom))
+                            hits.setdefault((thr, u, t), []).append((zlab, hm2, geom, tot))
                     lines.append((s, ss[0], f"zonal statistics inside {zlab}", s[:120]))
                 else:
                     codes, inv = np.unique(a.compressed(), return_inverse=True)
@@ -236,6 +269,13 @@ def raster_facts(question, sids, context=""):
                     parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {A(w[i])}{B(w[i]) if i in named else ''} "
                              f"({100 * w[i] / tot:.2f}%; {int(np.bincount(inv)[i]):,} cells)" for i in keep]
                     absent = [nm for c, nm in names.items() if nm.lower() in q and c not in set(int(x) for x in codes)]
+                    if re.search(r"\bgreen\b|vegetat", q):   # not "greener" (4400acff asks for tree cover)   # "how much of Cape Town is green ... counting farms" (c402917d)
+                        veg = [i for i in range(len(codes)) if re.search(r"tree|shrub|grass|wetland|mangrove|moss|lichen|crop", names.get(int(codes[i]), ""), re.I)]
+                        crop = [i for i in veg if re.search(r"crop", names.get(int(codes[i]), ""), re.I)]
+                        if veg:
+                            gv, gc = float(sum(w[i] for i in veg)), float(sum(w[i] for i in crop))
+                            parts.insert(0, f"vegetated classes ({', '.join(names.get(int(codes[i]), '') for i in veg)}) together {A(gv)} ({100 * gv / tot:.2f}%)"
+                                         + (f", without Cropland {A(gv - gc)} ({100 * (gv - gc) / tot:.2f}%)" if crop else ""))
                     s = f"{where}: {A(tot)} of valid cells (geodesic cell areas){_cover(geom, ds.crs, tot)}; " + "; ".join(parts) + "."
                     if absent:
                         s += " No cells of " + ", ".join(absent) + "."
@@ -245,10 +285,19 @@ def raster_facts(question, sids, context=""):
                         lines.insert(0, (g, ss[0], f"extent of {tools.name(ss[0])}", g[:120]))
                     areas[(label, zlab)] = ({int(c): float(x) for c, x in zip(codes, w)}, ss[0], A, B)
             for (thr, u, t), zs in hits.items():         # "the area covered by either study": naive sum, union, double count (97eb78f5)
+                if len(zs) >= 3:                         # "rank shares rather than just picking the largest area" (c55d7801)
+                    rk = sorted(zs, key=lambda z: -z[1] / z[3])
+                    zl = {f"{label} inside {z}" for z, _, _, _ in zs}   # the ranking holds every zone's share and area; the 3B
+                    lines = [l for l in lines if not any(l[0].startswith(x) for x in zl)]   # copied the first zone line instead (c55d7801)
+                    lines.insert(0, (f"Highest share at or above {thr:g} {u} ({label}): {rk[0][0]}, {100 * rk[0][1] / rk[0][3]:.2f}% of its valid area "
+                                     f"({_fmt(rk[0][1])} m2). Every zone, highest share first: "
+                                     + "; ".join(f"{z} {100 * m / tt:.2f}% ({_fmt(m)} m2)" for z, m, _, tt in rk) + ".",
+                                     ss[0], f"ranking of {len(zs)} zones", f"{rk[0][0]} {100 * rk[0][1] / rk[0][3]:.2f}%"))
+                    continue
                 if len(zs) < 2:
                     continue
                 from shapely.ops import unary_union
-                ug = unary_union([g for _, _, g in zs])
+                ug = unary_union([g for _, _, g, _ in zs])
                 try:
                     ua = [rmask(dss[s], [ug.__geo_interface__], crop=True, filled=False)[0][0] for s in ss]
                     uw = rasterio.windows.from_bounds(*ug.bounds, transform=ds.transform).round_offsets()
@@ -257,10 +306,10 @@ def raster_facts(question, sids, context=""):
                 x = np.ma.masked_invalid(ua[0] - ua[1] if kind == "diff" else ua[0])
                 ur = _cell_area(ds, np.arange(max(int(uw.row_off), 0), max(int(uw.row_off), 0) + x.shape[0]))
                 um2 = float(((~np.ma.getmaskarray(x) & (x.filled(-np.inf) >= t)) * ur[:, None]).sum())
-                naive = sum(m for _, m, _ in zs)
-                lines.append((f"{label}, cells at or above {thr:g} {u} in {' or '.join(z for z, _, _ in zs)}: naive sum {' + '.join(_fmt(m) for _, m, _ in zs)} = "
+                naive = sum(m for _, m, _, _ in zs)
+                lines.append((f"{label}, cells at or above {thr:g} {u} in {' or '.join(z for z, _, _, _ in zs)}: naive sum {' + '.join(_fmt(m) for _, m, _, _ in zs)} = "
                               f"{_fmt(naive)} m2; union (each cell once) {_fmt(um2)} m2; double counted {_fmt(naive - um2)} m2.",
-                              ss[0], f"union of {', '.join(z for z, _, _ in zs)}", f"union {um2:.2f} m2"))
+                              ss[0], f"union of {', '.join(z for z, _, _, _ in zs)}", f"union {um2:.2f} m2"))
         q = question.lower()
         stem = lambda x: re.sub(r"[_-]?(?:19|20)\d\d", "", x.rsplit(".", 1)[0])
         for (la, za), (wa, sa, A, B) in list(areas.items()):   # two editions of one map (cape_town_2020 / _2021): the class
