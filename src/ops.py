@@ -203,7 +203,7 @@ def case_tables(sids, crs_hint=None, question="", max_sheet_blocks=8):
         out += blocks
     for i, t in enumerate(out):
         t.tid = f"T{i + 1}"
-        t.numeric = [c for c in t.df.columns if pd.to_numeric(t.df[c], errors="coerce").notna().mean() > 0.6]
+        t.numeric = [c for c in t.df.columns if c != "row_label" and pd.to_numeric(t.df[c], errors="coerce").notna().mean() > 0.6]
     return out
 
 
@@ -301,8 +301,9 @@ def execute(op, tables):
                    "rows": int(len(rows)), "distinct": int(len(vc))}
         elif kind in ("sum", "mean", "min", "max"):
             x = pd.to_numeric(col, errors="coerce").dropna()
-            if x.empty:
-                return {"error": f"{fld} has no numeric values in those rows"}
+            if x.empty or fld == "row_label":        # a sheet's row labels are years and names, never a quantity
+                return {"error": f"{fld} has no numeric values in those rows", "also": context_stats(t, rows, fld),
+                        "provenance": prov, "sid": t.sid, "what": f"rows of {t.tid} where {cond}"}
             val = {"value": float(getattr(x, kind)()), "n_numeric": int(len(x)), "rows": int(len(rows))}
         elif kind == "list_values":
             u = col[~_blank(col)].astype(str).str.strip().unique()
@@ -387,7 +388,7 @@ def context_stats(t, rows, fld):
         vals = col[~b].astype(str).str.strip()
         out.update(blank_or_null=int(b.sum()), non_blank=int((~b).sum()), distinct=int(vals.nunique()),
                    top_values={k: int(n) for k, n in vals.value_counts().head(3).items()})
-        x = pd.to_numeric(col, errors="coerce").dropna()
+        x = pd.to_numeric(col, errors="coerce").dropna() if fld != "row_label" else pd.Series(dtype=float)
         if len(x):
             out.update(sum=float(x.sum()), mean=float(x.mean()), min=float(x.min()), max=float(x.max()), n_numeric=int(len(x)))
             if fld == "_area_m2":

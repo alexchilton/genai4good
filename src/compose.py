@@ -93,7 +93,7 @@ ASK = [   # the statistic a question's words ask for -> the key in context_stats
 ]
 
 
-def stats_sentence(r, question, dec):
+def stats_sentence(r, question, dec, said=""):
     """The plan picked a near-miss operation (sum for a mean, count for a blank count): the matched rows' statistics
     carry the asked-for number; say it in one sentence."""
     a, fld = r.get("also") or {}, r.get("field") or "the field"
@@ -105,7 +105,22 @@ def stats_sentence(r, question, dec):
                 k, n = next(iter(v.items())); v = f"{k} ({fmt(n, dec)} records)"
             else:
                 v = fmt(v, dec)
-            bits.append(tpl.format(f=fld, v=v))
+            if v not in said:                     # the result sentence already gave this number
+                bits.append(tpl.format(f=fld, v=v))
+    dd = a.get("days_between_dates") or {}
+    if re.search(r"\b(days?|dates?|elapsed|between)\b", question, re.I) and dd:
+        qw = _words(question)                     # the date pairs the question's words name, else every pair
+        pick = [k for k in dd if all(w in qw for w in _words(k.replace("_", " ").replace("->", " ")) - {"date"})] or list(dd)
+        for k in pick[:3]:
+            d = dd[k][0]
+            if fmt(d, dec) not in said:
+                bits.append(f"{abs(d)} days from {k.split(' -> ')[0] if d >= 0 else k.split(' -> ')[1]} to {k.split(' -> ')[1] if d >= 0 else k.split(' -> ')[0]}")
+    rows = a.get("rows") or []
+    if len(rows) == 1 and re.search(r"\b(what|which) (were|was|is|are)\b", question, re.I):
+        qw = _words(question)
+        named = {k: x for k, x in rows[0].items() if x not in (None, "") and any(w in qw for w in _words(str(k).replace("_", " ")) - {"date"})}
+        if named:
+            bits.append("; ".join(f"{k} {fmt(x, dec)}" for k, x in list(named.items())[:6]))
     if not bits:
         return ""
     return f"Of the {fmt(a.get('records', 0), dec)} matching records{_where(r.get('cond'))}, " + "; ".join(dict.fromkeys(bits)) + "."
@@ -129,7 +144,7 @@ def answer_text(facts, question, dec=2, lead="", reason=""):
         s = result_sentence(facts[k], dec)
         if s and s not in out and not (ch and facts[k].get("op") in KIND and "row_label" in str(facts[k].get("cond"))):
             out.append(s)                         # a sheet cell read raw is already inside the change sentences
-        x = stats_sentence(facts[k], question, dec)
+        x = stats_sentence(facts[k], question, dec, " ".join(out))
         if x and x not in out and not (ch and "row_label" in str(facts[k].get("cond"))):
             out.append(x)
     for lab, x in list((facts.get("quotients_of_the_values_read") or {}).items())[:2]:
