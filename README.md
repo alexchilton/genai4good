@@ -1,28 +1,31 @@
 # GenAI for Good Challenge: Cities Edition (Zindi technical assessment)
 
 Competition: https://zindi.world/competitions/GenAI-for-Good-Challenge (closes 2026-12-13 04:59 UTC; 1 submission a day, 20 in total, 2 selected).
-Team rule: 2-4 people. Code must be released under MIT/Apache at code review.
+Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-year commitment; GENIE.AI framework required; narrative proposal due 2026-12-13 11:59 PM ET on the IEEE funding portal). Code must be released under MIT/Apache at code review.
 
 ## Now
 
 - Board: v11 **0.3691**, rank 1 of 24 (2026-11-08 ~01:10 CET; commit ba38e3f, qwen2.5:3b writes from Python's facts; v10 answers with 223 flagged rows re-answered); #2 was 0.3598. Before it: v7 0.1127 (2026-11-07, Python-written answers, qwen3:1.7b).
-- Pipeline since then (branch `fix`, last commit: the raster/LAZ/budget fixes of batches R1-R2, regression 39): qwen2.5:3b writes the answer few-shot from facts Python computes.
+- Submissions: 3 of 20 used (v1, v7, v11), 17 left for 35 days, so about one every two days; each one bundles several batches.
+- Next submission ready: `submissions/v12.md` (v11 with the 32 RNB-building rows re-answered by `recordfacts`; commit fc7e8ab).
+- Pipeline (branch `fix`): Python computes the facts, qwen2.5:3b writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
-  | run | Dev named (12) | Dev no-file (12) | synthetic (29) | labelled Test sample (35) |
-  |---|---|---|---|---|
-  | 22 | 1.000 | 0.917 | 0.983 | 0.493 |
-  | 25 | 1.000 | 1.000 | 0.983 | 0.621 |
-  | 27-39 | 1.000 | 1.000 | 0.983 | 0.640 |
+  | run | Dev named (12) | Dev no-file (12) | synthetic (29) | labelled Test sample (35) | change |
+  |---|---|---|---|---|---|
+  | 22 | 1.000 | 0.917 | 0.983 | 0.493 | |
+  | 25 | 1.000 | 1.000 | 0.983 | 0.621 | |
+  | 27-43 | 1.000 | 1.000 | 0.983 | 0.640 | raster, LAZ, budget batches |
+  | 44 | 1.000 | **0.917** | 0.983 | - | writer families: a CSV beside a GeoJSON got the geometry shots (dev10n 28 -> 1); not committed |
+  | 45 | 1.000 | 1.000 | 0.983 | 0.719 | family order fixed; refusal guard, number binding, flat sheets, bikeshare (ba38e3f, v11) |
+  | 46 | 1.000 | 1.000 | 0.983 | 0.805 | RNB nested records (fc7e8ab, v12) |
 
-  Every run since 27 also had Train answers identical to the run before (only timings differ).
-
-  The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate.
-- Method now: batches of 10 Test questions per file family (`trace_one.py` traces), each miss classed as a Python bug, a missing capability or a prompt problem in `logs/batch_ledger.md`; fixes are general code, then a full regression before each commit.
-  By my reading (no labels on these rows): GTFS 9 of 10; tree layers T1 6 of 10, T3 about 6 of 10, T4 about 6 of 12; SQLite S1 and S2 about 6 of 10 each, S3 2 of 4;
-  NeTEx XML 1 of 4 before the sufficiency rule; raster R1 1 -> 7 of 10, R2 5 -> 9 of 10 (R2 includes the LAZ rows that cite a GeoTIFF); PDF 6-7 and 3 of 10.
-  Not yet batched: 46 raster rows, the rest of PDF/HTML, LAZ and IFC.
-- Next: the full 600 only after the family batches are clean.
+  The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
+- Method: one file group at a time, every Test question of the group read against the latest answers; each miss is a Python bug, a missing capability or a writer fault (`docs/batch_ledger.md`).
+  A fix is general code; a full regression gates every commit; a repair pass re-answers only the rows the change touches (`make_submission.py` resumes from the previous run's answers).
+- Batched so far: about 270 of 600 rows (raster, LAZ, IFC, GTFS pathways and service days, tree layers, SQLite, NeTEx, bikeshare, RNB, part of PDF).
+  Not yet: the remaining PDF/HTML reports, the Tombstone map images, DCC/DLR exports, 3dbag pages, ENB2012, the electricity workbooks, the inventory exports.
+- Open in v12: 122 answers still say "does not give" (before the RNB rows); in about 50 of them the facts hold the value and the writer still refuses or leads with a refusal sentence.
 
 ## Task
 Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 148; 155 cases) from 188 source files
@@ -51,14 +54,22 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
                          graphtables (property-graph SQLite as tables per label and relationship: link counts, breakdowns,
                          CityGML roof surfaces with Newell 3D area and tilt, OSM bounding boxes), xmltables (record XML such
                          as NeTEx as tables; added/removed/shared IDs between two editions), budgetfacts (the costs of the
-                         records a question names against a budget it states)
+                         records a question names against a budget it states), panelfacts (a daily and an hourly table of
+                         one series: coverage, absent hours, named dates, year codes, totals, reconciliation, flag means),
+                         recordfacts (JSON arrays of nested records with geometry: named records and their links,
+                         projected footprints with and without holes, marker distances, shared addresses), gtfsservice
+                         (active services and trips on a date after calendar_dates exceptions, named trips, UTC times)
     verdict              Python's own check (a column profile, "the budget covers it", "no route") decides yes/no;
                          else a guide cannot_determine on a yes/no question becomes No (18 of 18 labelled rows are No);
                          a sufficiency question ("is that enough to", "can we promise", "does this show", "say whether
                          this proves") is No unless a computed fact says Yes (4 of 4 labelled such rows are No);
                          a guide yes whose reason shares no word with the question gives no verdict at all
     facts                at most 14 numbered lines F1..F14, the verdict line first
-    model call 3         qwen2.5:3b writes the answer from WRITE_SYS and few-shots
+    model call 3         qwen2.5:3b writes the answer from WRITE_SYS, one rule line and two invented few-shots for the file
+                         family (table, document, geometry, raster, transit, points; a cited CSV/XLSX keeps the table shots)
+    writer checks        a sentence whose number sits under the wrong year or excluding/including clause is dropped and the
+                         model is re-asked once; a "does not give" answer while a fact line holds the question's measure is
+                         re-asked once with that line named; no affirming sentence after a No
     checks               _prune drops a sentence with a number not in the facts or one off the question's topic;
                          a sentence contradicting a fact is rewritten; clean_refs strips "F3"-style citations
     make_submission.py   one paragraph and exactly one evidence line per question: the line holding the answer's numbers
@@ -86,6 +97,10 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - **The 3B converts units itself and the number check then drops the sentence.** It turned 40.73 ha into 0.41 km² (correct, but not in the facts), so both drafts were dropped and a "does not give" answer came out. Area lines now carry both units for the class the question names.
 - **Years inside file names were not grounded.** "17.35% in the newer 2021 map" was dropped because 2021 only appeared as `cape_town_2021.tif`.
 - **Two verdict rules chained into a wrong No.** A guide yes demoted for sharing no word with the question became cannot_determine, which the 18-of-18 rule turned into No: "No. Yes, ..." (4c7b0f6d).
+- **One few-shot set for every family taught the wrong form.** The table shots made the 3B write a raster area as a table change and answer a 400 m zone question with the shot's "order PO12" (v10 30da4003). Per-family shots fixed that, but checking geometry before table sent the Liverpool rows (CSV + GeoJSON) to the geometry shots: dev10n 28 -> 1, and Train 3 claimed duplicates (run 44). The family order is now table first.
+- **The planner cannot express a date-by-hour coverage question.** For "29 February 2012, which hour label is absent" it looked up `casual = 29`; for annual growth it reported two single days (985, 2,294). Of 24 bikeshare rows about 17 were wrong in v10.
+- **Nested JSON records were flattened into nothing.** 30 RNB rows (footprints, address links, parcels) were answered "does not give" or with invented figures; with `recordfacts` about 25 of 32 are right in v12.
+- **The waiter that writes the submission failed on a missing folder.** The snapshot had no `submissions/`; the 600 answers were safe in the JSONL and the file was written by hand.
 - **Python computed the parts but not the decision.** The pair's two costs were in the table and the budget in the Context; nothing added them up (3c58d4ae, 997.01 over).
 
 ## Layout
@@ -94,8 +109,8 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - `notebooks/StarterNotebook.ipynb`: the organisers' starter (Ollama qwen3:1.7b baseline); `notebooks/01_*`: our step-by-step notebook (`make_nb01.py` builds it; built for the compose pipeline, not yet rebuilt for the current one).
 - `src/`: our pipeline (`agent.py`, `ops.py`, `facts.py`, `guides.py`, `compose.py`, `tools.py`, `catalog.py`, `make_submission.py`) and the
   file-family modules (`raster.py`, `lazfacts.py`, `ifctables.py`, `gtfsroute.py`, `layerfacts.py`, `textfacts.py`,
-  `graphtables.py`, `xmltables.py`, `budgetfacts.py`). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
+  `graphtables.py`, `xmltables.py`, `budgetfacts.py`, `panelfacts.py`, `recordfacts.py`, `gtfsservice.py`). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
   `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
 - `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
-  35 labelled Test questions (`test_expected.jsonl`). `logs/batch_ledger.md`: every batch miss, its class and its fix. `tests/`: 12 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
-- `submissions/`: generated Markdown (gitignored). `docs/ideas/`: Fable's 2026-11-05 plan and 2026-11-06 levers.
+  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 12 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
+- `submissions/`: generated Markdown (gitignored). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).

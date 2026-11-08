@@ -2,6 +2,8 @@
 
 - `README.md` (repo root) — the board, the model decision, how it works, what failed and why.
 - `docs/lessons/small-model-answers-2026-11-07.md` — what the 3B writer gets wrong and the checks around it.
+- `docs/batch_ledger.md` — every batch of Test questions read against our answers: each miss, its class and the fix.
+- `docs/ideas/fable-strategy-review-2026-11-07.md` — Fable on the strategy after v10: submit early, label 30 yes/no rows, a refusal guard, single-value fact lines, weight-ordered batches.
 - `docs/ideas/fable-3b-review-2026-11-07.md` — Fable on why the 3B model's answers were unusable and what to ask it instead.
 - `docs/ideas/fable-judge-2026-11-07.md` — Fable's notes on the answer judge.
 - `docs/ideas/fable-levers-2026-11-06.md` — eight levers after the context cut, ranked with disproof: Python owns the yes/no verdict and lead word, the evidence line cites the cells behind the answer's numbers, Python finishes comparisons and rounding; then the file types the operation layer cannot open (about 140 of 600 questions).
@@ -11,4 +13,5 @@
 - 2026-11-06 ~14:40 CET: v1 (`submissions/v1.md`, qwen3:1.7b, deterministic row retrieval + model code, 260 of 600 answers insufficient or failed) **0.0997**. Top: 0.3598.
   The same answers with 1-12 evidence lines per question failed twice ("An unexpected error has occurred during scoring"); the one-evidence file scored.
 - 2026-11-07: v7 (qwen3:1.7b, Python-written answers, answers capped at 600 characters) **0.1127**. The 9,467-character version failed in scoring first.
-- Since then no submission: the qwen2.5:3b pipeline is being fixed family by family (`logs/batch_ledger.md`) before the next full 600.
+- 2026-11-08 ~01:10 CET: v11 (qwen2.5:3b writes from Python's facts; commit ba38e3f; v10 with 223 flagged rows re-answered) **0.3691**, rank 1 of 24 (#2 0.3598).
+  v10 itself (the same pipeline before the writer families, 151 "does not give" answers) was not submitted.
