@@ -5,6 +5,7 @@ import re
 
 import ops
 import tools
+from common import sentences
 from llm import chat
 
 WRITE_SYS = """You write the final answer to a question about municipal data for a council officer.
@@ -81,7 +82,7 @@ FACT_REF = re.compile(r",?\s*(?:as\s+|which is\s+|this is\s+)?(?:stated|shown|su
 def clean_refs(text):
     """The answer never cites the fact list: "This is supported by FACTS F4 and F5, which show ..." is dropped when
     another sentence remains, "as stated in the FACTS" and "(F3)" are cut (Test 06ac27b3, 094b1a00, 0a6abad0)."""
-    sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+    sents = sentences(text)
     cite = re.compile(r"\bFACTS?\b|\bFact F\d|\bF\d+\b")
     only_cite = re.compile(r"(?:This|These|That|It|As)\s+(?:is|are|was|were)\s+(?:supported|shown|stated|established|confirmed|indicated|given)\b")
     keep = [x for x in sents if not (cite.search(x) and only_cite.match(x))] or sents   # "This is because ..., as stated
@@ -94,7 +95,7 @@ def clean_refs(text):
 
 def _prune(text, facts_text, question, context=""):
     """Drop each sentence that carries a number outside the facts; the rest of the answer stands."""
-    sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+    sents = sentences(text)
     keep = [s for s in sents if not _numbers_ok(s, facts_text, question)]
     ground = _content(facts_text + " " + question + " " + context)   # a sentence none of whose words are in the facts or the question
     off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground]   # is a few-shot's topic copied
@@ -138,7 +139,7 @@ def bound_numbers(text, facts, verdict=""):
         for g in re.split(r";\s+(?=[A-Za-z])", l):
             line_of[g] = l
     keep = []
-    for x in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text):
+    for x in sentences(text):
         if verdict == "No" and AFFIRM.search(x) and not re.search(r"\bnot\b|n't\b", x):
             continue
         ok = True
@@ -328,7 +329,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
         raw = " ".join(chat(msgs, budget, max_new=250, think=False).split())
         raw = re.sub(r"\s+-\s+", " ", raw)               # a list the model wrote despite the rule
         text, dropped = _prune(raw, facts, row["Question"], row["Context"])
-        sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+        sents = sentences(text)
         text = " ".join(dict.fromkeys(sents[:3]))         # at most three sentences, none repeated
         log(f"  write: {raw[:300]}" + (f"  [{dropped} sentence(s) with a number outside the facts dropped]" if dropped else ""))
         bad_sent = contradiction(text, facts) if text else None
@@ -347,7 +348,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             text = " ".join(dict.fromkeys(sents)) or text
         bound = bound_numbers(text, facts, verdict)
         if bound != text:
-            gone = [x for x in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text) if x not in bound]
+            gone = [x for x in sentences(text) if x not in bound]
             log(f"  bound: dropped {gone}")
             if attempt == 0 and budget.ok():         # one more draft, told which sentence put a number under the wrong label
                 msgs += [{"role": "assistant", "content": raw},

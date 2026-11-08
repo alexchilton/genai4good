@@ -70,3 +70,12 @@ def test_period_sheet_with_a_numeric_label_still_parses(tmp_path, monkeypatch):
     monkeypatch.setattr(periodseries.tools, "path", lambda s: f)
     (sid, sh, head, d, shape), = periodseries._tables(["e"])
     assert list(d.index) == ["2015/2016", "2016/2017", "2017/2018"] and list(d["kWh sold"]) == [10, 12, 15]
+
+
+def test_answer_is_not_cut_inside_a_quoted_name():
+    # The writer split “Fire Eng. Ho.” at its full stop, dropped the second half for a number, and answered
+    # "For the fire-engine house marked “Fire Eng." (Test 0f22c57c). An inch mark (7") is not a quote.
+    from common import sentences
+    assert sentences("The house marked “Fire Eng. Ho.” in block L has 1 storey. It is frame.") == [
+        "The house marked “Fire Eng. Ho.” in block L has 1 storey.", "It is frame."]
+    assert len(sentences('The main is 7" wide. The other is 4" wide.')) == 2
