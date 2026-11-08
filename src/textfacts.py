@@ -12,7 +12,8 @@ import re
 import tools
 from common import words
 
-TEXT_EXT = (".pdf", ".html", ".htm", ".md", ".txt")
+TEXT_EXT = (".pdf", ".html", ".htm", ".md", ".txt") + tools.IMAGE_EXT
+DOC_EXT = (".pdf", ".html", ".htm") + tools.IMAGE_EXT   # reports: PDFs, articles, scanned images (OCR)
 NUM = r"[-−]?\d[\d,]*(?:\.\d+)?"
 CELL = re.compile(NUM + r"(?:\s*\[[^\]]*\])?")            # a value, with its printed uncertainty range dropped later
 STOP = {"the", "and", "for", "with", "that", "this", "from", "what", "which", "how", "many", "much", "does", "did",
@@ -29,7 +30,12 @@ def pages(sid):
     """[(locator, text)] for a text source: PDF pages, an HTML article's visible text, a note's whole text."""
     n, low = tools.name(sid), tools.name(sid).lower()
     if low.endswith(".pdf"):
-        return [(f"{n}, page {i + 1}", t) for i, t in enumerate(tools.pdf_pages(sid))]
+        pg = tools.pdf_pages(sid)
+        if pg and sum(len(t) for t in pg) / len(pg) < 300:   # a scanned PDF: its text layer is empty or a few words
+            pg = tools.ocr_pages(sid)                       # (correction_climatique_definitions: 61 chars, 8 pages)
+        return [(f"{n}, page {i + 1}", t) for i, t in enumerate(pg)]
+    if low.endswith(tools.IMAGE_EXT):
+        return [(f"{n}, OCR part {i + 1}", t) for i, t in enumerate(tools.ocr_pages(sid))]
     if low.endswith((".html", ".htm")):
         from lxml import html as lh
         doc = lh.parse(tools.path(sid)).getroot()
@@ -124,7 +130,7 @@ def section_facts(question, sids, limit=3):
     blocks = {}
     for s in sids:
         low = tools.name(s).lower()
-        if not low.endswith((".pdf", ".html", ".htm")):
+        if not low.endswith(DOC_EXT):
             continue
         try:
             pg = pages(s)
@@ -213,12 +219,14 @@ def sentence_facts(question, sids, limit=4):
     # a name the question quotes ('Coord_X', 'SARAH-3', 'ERA5LandPlus') counts like a quoted number (25902f49)
     sents = []
     for s in sids:                               # reports only: a guide note (.md/.txt) is the guide check's, and its
-        if not tools.name(s).lower().endswith((".pdf", ".html", ".htm")):   # quote beside table facts made the 3B drop
+        if not tools.name(s).lower().endswith(DOC_EXT):   # quote beside table facts made the 3B drop
             continue                             # a figure it had written before (Train 0b7af6de lost +31.02 GWh)
         try:
             for loc, text in pages(s):
                 flat = " ".join(text.split())
-                for sent in re.split(r"(?<=[.;!?])\s+(?=[A-Z(])", flat):
+                units = ([" ".join(l.split()) for l in text.splitlines()] if "OCR part" in loc   # OCR text has few full
+                         else re.split(r"(?<=[.;!?])\s+(?=[A-Z(])", flat))   # stops: its lines are the sentences
+                for sent in units:
                     if len(sent) > 400 or len(sent) < 25:
                         continue
                     sents.append((loc, sent, s, _words(sent)))
@@ -436,7 +444,7 @@ def scope(sids, context):
     m = re.search(r"\b([A-ZÀ-Þ][\wà-ÿ'’-]+) et al\.?,? \(?((?:19|20)\d\d)", context or "")
     if not m:
         return sids
-    docs = [s for s in sids if tools.name(s).lower().endswith((".pdf", ".html", ".htm"))]
+    docs = [s for s in sids if tools.name(s).lower().endswith(DOC_EXT)]
     keep = []
     for s in docs:
         try:

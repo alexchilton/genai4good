@@ -48,3 +48,17 @@ def test_metadata_json_without_metadata_in_its_name_is_read(tmp_path, monkeypatc
     assert textfacts.meta_json("c") and not textfacts.meta_json("r")
     out = textfacts.xml_facts("What does the collection record say about the selection method of the city?", ["c", "r"])
     assert any("deliberately stopped" in x[0] for x in out)
+
+
+def test_scanned_pdf_and_map_image_are_read_by_ocr(monkeypatch):
+    # The image-only PDF (61 characters over 8 pages) and the two Tombstone map JPGs gave the 3B nothing: it answered
+    # "The supplied data does not give the date of the Tombstone map" for a map dated July 1886.
+    # A .tif is a GeoTIFF raster and must never be sent to OCR.
+    names = {"p": "scan.pdf", "j": "map.jpg", "t": "dem.tif"}
+    monkeypatch.setattr(textfacts.tools, "name", lambda s: names[s])
+    monkeypatch.setattr(textfacts.tools, "pdf_pages", lambda s: ["", " 3 "])
+    monkeypatch.setattr(textfacts.tools, "ocr_pages", lambda s: ["Streets not paved. Board Sidewalks."] if s != "t" else 1 / 0)
+    monkeypatch.setattr(textfacts.tools, "text", lambda s: "")
+    assert textfacts.pages("p")[0][1].startswith("Streets not paved")
+    assert textfacts.pages("j")[0][1].startswith("Streets not paved")
+    assert textfacts.pages("t") == [("dem.tif", "")]

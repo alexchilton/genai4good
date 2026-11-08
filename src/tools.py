@@ -79,6 +79,46 @@ def pdf_pages(sid):
     return [p.extract_text() or "" for p in PdfReader(path(sid)).pages]
 
 
+OCR_CACHE = RAW.parent / "cache" / "ocr"
+IMAGE_EXT = (".jpg", ".jpeg", ".png")             # not .tif: those are GeoTIFF rasters (raster.py)
+
+
+def _tesseract(png):
+    import subprocess
+    return subprocess.run(["tesseract", str(png), "-", "--psm", "3"], capture_output=True, text=True, timeout=600).stdout
+
+
+def ocr_pages(sid):
+    """Page texts read by tesseract (5.5, a CLI, not a model): an image in 2 x 2 overlapping tiles when either side is
+    over 3,000 px (the whole 6,510 px Tombstone sheet ran the index's three columns into one line; tiles kept
+    'Arizona Brewery ... 2'), a scanned PDF page by page at 300 dpi. Cached on disk: tesseract runs once per file."""
+    import tempfile
+    from PIL import Image
+    OCR_CACHE.mkdir(parents=True, exist_ok=True)
+    out = OCR_CACHE / f"{sid}.json"
+    if out.exists():
+        return json.loads(out.read_text())
+    texts = []
+    with tempfile.TemporaryDirectory() as tmp:
+        if name(sid).lower().endswith(".pdf"):
+            import subprocess
+            subprocess.run(["pdftoppm", "-r", "300", "-png", str(path(sid)), f"{tmp}/p"], check=True, timeout=600)
+            texts = [_tesseract(f) for f in sorted(Path(tmp).glob("p*.png"))]
+        else:
+            Image.MAX_IMAGE_PIXELS = None
+            im = Image.open(path(sid)).convert("RGB")
+            w, h = im.size
+            n, ov = (2, 0.08) if max(w, h) > 3000 else (1, 0.0)
+            for r in range(n):
+                for c in range(n):
+                    box = (int(max(0, (c / n - ov) * w)), int(max(0, (r / n - ov) * h)),
+                           int(min(w, ((c + 1) / n + ov) * w)), int(min(h, ((r + 1) / n + ov) * h)))
+                    im.crop(box).save(f"{tmp}/t.png")
+                    texts.append(_tesseract(f"{tmp}/t.png"))
+    out.write_text(json.dumps(texts))
+    return texts
+
+
 def docx_paragraphs(sid):
     import docx
     return [p.text for p in docx.Document(path(sid)).paragraphs]
