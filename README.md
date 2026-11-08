@@ -7,7 +7,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 
 - Board: v11 **0.3691**, rank 1 of 24 (2026-11-08 ~01:10 CET; commit ba38e3f, qwen2.5:3b writes from Python's facts; v10 answers with 223 flagged rows re-answered); #2 was 0.3598. Before it: v7 0.1127 (2026-11-07, Python-written answers, qwen3:1.7b).
 - Submissions: 3 of 20 used (v1, v7, v11), 17 left for 35 days, so about one every two days; each one bundles several batches.
-- Next submission ready: `submissions/v12.md` (v11 with the 32 RNB-building rows re-answered by `recordfacts`; commit fc7e8ab).
+- Next submission candidate: `submissions/v16.md` (commit 1a58d53; v11 plus every group module below, the affected rows re-answered). Release only when it is good (Alex, 2026-11-08), not daily.
 - Pipeline (branch `fix`): Python computes the facts, qwen2.5:3b writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
@@ -19,6 +19,10 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   | 44 | 1.000 | **0.917** | 0.983 | - | writer families: a CSV beside a GeoJSON got the geometry shots (dev10n 28 -> 1); not committed |
   | 45 | 1.000 | 1.000 | 0.983 | 0.719 | family order fixed; refusal guard, number binding, flat sheets, bikeshare (ba38e3f, v11) |
   | 46 | 1.000 | 1.000 | 0.983 | 0.805 | RNB nested records (fc7e8ab, v12) |
+  | 47 | 1.000 | 1.000 | 0.983 | 0.805 | GTFS service days and named trips (67708b8, v13) |
+  | 48 | 1.000 | 1.000 | 0.983 | 0.805 | simulation CSV + dictionary workbook (49f9285, v14) |
+  | 49 | 1.000 | 1.000 | 0.983 | 0.829 | numeric experiment sheet, period series, load panel (d82bebc, v15) |
+  | 50 | 1.000 | 1.000 | 0.983 | **0.900** | rule-noted inventories, CityJSON, NEED workbooks, STATS19 (1a58d53, v16) |
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
 - Method: one file group at a time, every Test question of the group read against the latest answers; each miss is a Python bug, a missing capability or a writer fault (`docs/batch_ledger.md`).
@@ -58,7 +62,14 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
                          one series: coverage, absent hours, named dates, year codes, totals, reconciliation, flag means),
                          recordfacts (JSON arrays of nested records with geometry: named records and their links,
                          projected footprints with and without holes, marker distances, shared addresses), gtfsservice
-                         (active services and trips on a date after calendar_dates exceptions, named trips, UTC times)
+                         (active services and trips on a date after calendar_dates exceptions, named trips, UTC times),
+                         simtable (a large simulation CSV with a dictionary workbook: CSV lines, units and ranges, shortlist
+                         ranking, per-line formulas), featuretable (an all-numeric experiment sheet: fixed features, ties,
+                         Pareto fronts, workbook-vs-CSV joins), periodseries (one row per period label: changes, ranges,
+                         loss formula, screens), loadseries (interval load panels: day energy, caps, tariffs, budgets),
+                         inventoryfacts (inventories whose analysis note defines the screens), cityjsonfacts (3DBAG pages:
+                         roof mesh areas, closed-solid volumes, roof screens), needfacts (statistics workbooks with
+                         side-by-side year tables), stats19facts (coded collision/vehicle/casualty tables with a code list)
     verdict              Python's own check (a column profile, "the budget covers it", "no route") decides yes/no;
                          else a guide cannot_determine on a yes/no question becomes No (18 of 18 labelled rows are No);
                          a sufficiency question ("is that enough to", "can we promise", "does this show", "say whether
@@ -101,6 +112,10 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - **The planner cannot express a date-by-hour coverage question.** For "29 February 2012, which hour label is absent" it looked up `casual = 29`; for annual growth it reported two single days (985, 2,294). Of 24 bikeshare rows about 17 were wrong in v10.
 - **Nested JSON records were flattened into nothing.** 30 RNB rows (footprints, address links, parcels) were answered "does not give" or with invented figures; with `recordfacts` about 25 of 32 are right in v12.
 - **The waiter that writes the submission failed on a missing folder.** The snapshot had no `submissions/`; the 600 answers were safe in the JSONL and the file was written by hand.
+- **A slicing edit deleted most of a module.** An edit replaced "from the first match to the return" and the first match was the block it had just inserted (needfacts, 2026-11-08); rewritten whole. Prefer exact-string edits.
+- **One table name matched every file.** "-casualty-" is inside all three "dft-road-casualty-statistics-*.csv" names, so the collision file was read as the vehicle and casualty tables (22 errors); matched on "statistics-<table>" now.
+- **A building on two API pages was counted twice.** Mesh volumes came out at exactly twice the published b3_volume_lod12/22; with one copy they match (675.0 vs 675.09 m³).
+- **Regressions slowed from 20 to 80 minutes** while another session's cron and my own module tests ran together (swap 10.5 of 11 GB): no heavy tests while a regression runs.
 - **Python computed the parts but not the decision.** The pair's two costs were in the table and the budget in the Context; nothing added them up (3c58d4ae, 997.01 over).
 
 ## Layout
@@ -109,7 +124,8 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - `notebooks/StarterNotebook.ipynb`: the organisers' starter (Ollama qwen3:1.7b baseline); `notebooks/01_*`: our step-by-step notebook (`make_nb01.py` builds it; built for the compose pipeline, not yet rebuilt for the current one).
 - `src/`: our pipeline (`agent.py`, `ops.py`, `facts.py`, `guides.py`, `compose.py`, `tools.py`, `catalog.py`, `make_submission.py`) and the
   file-family modules (`raster.py`, `lazfacts.py`, `ifctables.py`, `gtfsroute.py`, `layerfacts.py`, `textfacts.py`,
-  `graphtables.py`, `xmltables.py`, `budgetfacts.py`, `panelfacts.py`, `recordfacts.py`, `gtfsservice.py`). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
+  `graphtables.py`, `xmltables.py`, `budgetfacts.py`, `panelfacts.py`, `recordfacts.py`, `gtfsservice.py`, `simtable.py`, `featuretable.py`,
+  `periodseries.py`, `loadseries.py`, `inventoryfacts.py`, `cityjsonfacts.py`, `needfacts.py`, `stats19facts.py`). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
   `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
 - `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
   35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 12 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).

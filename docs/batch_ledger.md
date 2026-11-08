@@ -176,3 +176,18 @@ it caught e356b57c, e9b4268e, e7c1c500, a672a8a9 and nothing else.
 - **RNB Records.json / BuildingDetails.json, 32 rows.** v11: about 3 right. Missing capability: nested JSON records with geometry and link lists. Fix: `src/recordfacts.py`. v12: about 25 of 32 right; writer faults left: 108e75f2 (same building said different), 2ce7e6d7 (1 parcel link for 14), 8037ac50 (0 for 19 with no address), bfdf71bf (self-contradicting verdict), be1abd2b (a gap in m²).
 - **GTFS routes.txt feed, 32 rows.** v11: about 12 right. Missing capability: service days with calendar_dates exceptions, the Context's labelled trips, times past 24:00 and UTC, location_type breakdown, parent records. Fix: `src/gtfsservice.py` (fires on 16 rows). Pathway questions stay with `gtfsroute`.
 - **Refusals in v11: 122.** By question: 47 direct questions answered only with a refusal, 36 direct with a refusal plus numbers, 39 premise questions ("can we ... from these files alone") where a No is expected. Spread over many groups; no single group above 10.
+
+## 2026-11-08 (morning): table and structured-file groups read whole
+
+| Group | Rows | Before (my reading) | Module | After |
+|---|---|---|---|---|
+| Urban Building Energy Stock CSV + ReadMe | 24 | about 2 right | simtable | about 19 right (v14) |
+| ENB2012 workbook + CSV | 24 | about 4 | featuretable | most right (v15) |
+| eThekwini electricity + FBE workbooks | 24 | about 5 | periodseries | most right (v15) |
+| EightClients load panel | 24 | about 2 | loadseries | most right (v15) |
+| DCC/DLR inventories + Analysis.md | 36 | about half | inventoryfacts | facts right on about 32 (v16) |
+| 3DBAG CityJSON pages | 11 | none | cityjsonfacts | facts right (volumes match published) |
+| NEED consumption workbooks | 12 | about 1 | needfacts | facts right |
+| STATS19 collision/vehicle/casualty | 26 | about 2 | stats19facts | facts right on about 22 |
+
+Writer faults left over correct facts (all groups): a forced "No." before a computed yes, the wrong fact line (3rd-ranked row, whole-file count), swapped numbers (370/8), premise questions answered "Yes", unit leaks from the few-shots ("calendar days"). The forced No is split by question type in run 51.
