@@ -7,7 +7,9 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 
 - Board: v11 **0.3691**, rank 1 of 24 (2026-11-08 ~01:10 CET; commit ba38e3f, qwen2.5:3b writes from Python's facts; v10 answers with 223 flagged rows re-answered); #2 was 0.3598. Before it: v7 0.1127 (2026-11-07, Python-written answers, qwen3:1.7b).
 - Submissions: 3 of 20 used (v1, v7, v11), 17 left for 35 days, so about one every two days; each one bundles several batches.
-- Next submission candidate: `submissions/v16.md` (commit 1a58d53; v11 plus every group module below, the affected rows re-answered); v17 (1a3c41f, the 305 yes/no-led rows re-answered) is being built. Release only when it is good (Alex, 2026-11-08), not daily.
+- Next submission candidate: `submissions/v23.md` (v18 plus the 25 rows citing an image or a scanned PDF re-answered with OCR, commit feed886); v24 (v23 plus the 42 rows whose text facts gain the sentence before a 'This/These ...' sentence, 62c7498): about 6 better, 6 worse, so not the candidate.
+  Read against their base on the rows they re-answer: v19 (metadata JSON, 344 rows) more refusals; v20 (superlative ranking, 20 rows) 2 worse; v22 (quote-aware split, 45 rows) about 3 better and 4 worse; v21/v23 (OCR) 2-3 better, none worse. Small fact changes make the 3B rewrite answers both ways: the writer, not fact coverage, is the limit now.
+  Release only when it is good (Alex, 2026-11-08), not daily. Alex uploads; the agent never submits.
 - Pipeline (branch `fix`): Python computes the facts, qwen2.5:3b writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
@@ -24,14 +26,22 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   | 49 | 1.000 | 1.000 | 0.983 | 0.829 | numeric experiment sheet, period series, load panel (d82bebc, v15) |
   | 50 | 1.000 | 1.000 | 0.983 | **0.900** | rule-noted inventories, CityJSON, NEED workbooks, STATS19 (1a58d53, v16) |
   | 51 | 1.000 | 1.000 | 0.983 | 0.900 | forced "No" dropped on computed checks, kept on premise questions (1a3c41f, v17); Train 0 of 8 changed |
+  | 52-55 | 1.000 | 1.000 | 0.983 | 0.900 | cleanup, v17 reverted, text facts, format parsing, refactor (3c28e50, e8efc06, 60559c7, f0882f1) |
+  | 56-58 | 1.000 | 1.000 | 0.983 | 0.900 | plan repair from synthetic set 2: distinct count of a filtered column, superlative ranking, labelled column picks, short codes before a full stop (6584923, 4fdb38b, 4a832e6) |
+  | 59 | 1.000 | 1.000 | 0.983 | 0.900 | OCR for image sources and scanned PDFs (2fe5b61) |
+  | 60 | 1.000 | 1.000 | 0.983 | 0.900 | answer sentences split outside quotations (feed886) |
+  | 61 | 1.000 | 1.000 | 0.983 | 0.900 | a 'This/These ...' sentence quoted with the one before it (62c7498); Train 1 of 8 reworded, same numbers |
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
+- Synthetic set 2 (`dev/synth2/` in the job scratch: 6 towns, 3 column-name schemes, 8 question families x 4 wordings; wordings 0-1 dev, 2-3 held out, so a fix tuned to the wordings read shows as a gap):
+  dev 0.766 -> 0.899, held 0.758 -> 0.827 over 6584923-4a832e6. Still low: count with two filters 0.583, premise No on held-out wordings 0.667.
+- Python facts reach 579 of 600 Test rows (table operations or text facts; fact-module lines not counted). Least: the two map images 6 of 15, LAZ 27 of 38, rasters 55 of 66.
+  103 answers (17%) are refusal-style ("does not give/provide ..."), 71 of them on questions with a yes/no part; most of those rows had facts.
 - Method: one file group at a time, every Test question of the group read against the latest answers; each miss is a Python bug, a missing capability or a writer fault (`docs/batch_ledger.md`).
   A fix is general code; a full regression gates every commit; a repair pass re-answers only the rows the change touches (`make_submission.py` resumes from the previous run's answers).
 - Batched so far: about 300 of 600 rows (raster, LAZ, IFC, GTFS pathways and service days, tree layers, SQLite, NeTEx, bikeshare, RNB,
   simulation CSV, ENB2012, eThekwini, EightClients, DCC/DLR inventories, 3DBAG, NEED, STATS19, part of PDF).
   Not yet: the accra/burgos/kenya HTML+PDF reports (36), PVGIS (16), Kenya road safety (12), the Tombstone map images (15), certificates (7), about 200 rows in groups not yet read.
-- Open in v16: 42 answers match "does not give/provide/state/include" or "not provided" (a wider pattern than the 122 counted in v12).
 
 ## Task
 Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 148; 155 cases) from 188 source files
@@ -119,6 +129,10 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - **A building on two API pages was counted twice.** Mesh volumes came out at exactly twice the published b3_volume_lod12/22; with one copy they match (675.0 vs 675.09 m³).
 - **Regressions slowed from 20 to 80 minutes** while another session's cron and my own module tests ran together (swap 10.5 of 11 GB): no heavy tests while a regression runs.
 - **Python computed the parts but not the decision.** The pair's two costs were in the table and the budget in the Context; nothing added them up (3c58d4ae, 997.01 over).
+
+- **A coverage count read the wrong field.** The answer record's `facts` holds the table-operation facts only; text facts and fact-module lines go into the prompt. Counted from `facts`, PDFs had facts on 39% of rows; counting text facts too, 99%.
+- **A tokeniser fix offered junk filters.** Stripping a sentence's full stop from every token (for 'ward A1.') offered '07:25.' as stop_sequence 25 and 'division by 67.' as cnt 67 on 9 Test rows; only letter-digit codes get it now. The superlative trigger matched 'at least'.
+- **OCR is noisy on hand lettering.** The Tombstone notes read 'Streets rot paved', '7 Indeperidcnt Hose Carts'; a whole 6,510 px sheet merged the index's three columns, 2 x 2 tiles keep them apart. Colour fills, storey numbers and roof marks need vision, which the rules exclude.
 
 ## Layout
 - `data/raw/` (gitignored): Zindi files. `SourceMaterials.zip` was served by Zindi under the name
