@@ -105,7 +105,10 @@ def _clause_prefix(sent, facts_text, question):
         if _numbers_ok(p, facts_text, question):
             break
         keep.append(p)
-    return ", ".join(keep) + "." if keep and re.search(r"\d", " ".join(keep)) else ""
+    out = ", ".join(keep)
+    if any(out.count(o) != out.count(c) for o, c in ("()", "[]", "{}")) or out.count('"') % 2:
+        return ""                                # a cut inside "[StudyArea1, StudyArea2]" left "The pair [StudyArea1." (1253846b)
+    return out + "." if keep and re.search(r"\d", out) else ""
 
 
 def _prune(text, facts_text, question, context=""):

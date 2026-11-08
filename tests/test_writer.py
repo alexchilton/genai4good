@@ -46,3 +46,10 @@ def test_an_invented_number_drops_its_clause_not_the_facts_before_it():
 def test_answer_does_not_cite_the_verdict_label():
     # v25 0296d851: "but the verdict states they are not invalid" quotes our fact label to the officer
     assert "verdict" not in writer.clean_refs("No. 51.44% are blank, but the verdict states they are not invalid.")
+
+
+def test_clause_cut_never_splits_inside_brackets():
+    # v26 1253846b: the answer became "The pair [StudyArea1." and lost the second area
+    facts = "F1. StudyArea1 cost 12 units; StudyArea2 cost 9 units."
+    kept, _ = writer._prune("The pair [StudyArea1, StudyArea2] costs 21 units, covering 40 ha.", facts, "Which pair?")
+    assert "[StudyArea1." not in kept
