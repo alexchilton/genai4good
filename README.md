@@ -5,7 +5,7 @@ Team rule: 2-4 people. Code must be released under MIT/Apache at code review.
 
 ## Now
 
-- Board: last recorded result v7 **0.1127** (2026-11-07, Python-written answers, qwen3:1.7b); #1 was 0.3598. Nothing newer is recorded here.
+- Board: v11 **0.3691**, rank 1 of 24 (2026-11-08 ~01:10 CET; commit ba38e3f, qwen2.5:3b writes from Python's facts; v10 answers with 223 flagged rows re-answered); #2 was 0.3598. Before it: v7 0.1127 (2026-11-07, Python-written answers, qwen3:1.7b).
 - Pipeline since then (branch `fix`, last commit: the raster/LAZ/budget fixes of batches R1-R2, regression 39): qwen2.5:3b writes the answer few-shot from facts Python computes.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
