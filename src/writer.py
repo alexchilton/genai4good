@@ -108,13 +108,16 @@ def _clause_prefix(sent, facts_text, question):
     out = ", ".join(keep)
     if any(out.count(o) != out.count(c) for o, c in ("()", "[]", "{}")) or out.count('"') % 2:
         return ""                                # a cut inside "[StudyArea1, StudyArea2]" left "The pair [StudyArea1." (1253846b)
-    return out + "." if keep and re.search(r"\d", out) else ""
+    years = r"(?<!\d)(?:19|20)\d\d(?!\d)"     # "For January 2024." is a lead-in, not a figure (v27 bacc0272, 16ec7355)
+    return out + "." if keep and re.search(r"\d", re.sub(years, "", out)) else ""
 
 
-def _prune(text, facts_text, question, context=""):
-    """Drop each sentence that carries a number outside the facts; the rest of the answer stands."""
+def _prune(text, facts_text, question, context="", trim=False):
+    """Drop each sentence that carries a number outside the facts; the rest of the answer stands. With trim (the
+    last draft: no retry is left to write the sentence again), a list sentence keeps its clauses before the bad number."""
     sents = sentences(text)
-    keep = [s if not _numbers_ok(s, facts_text, question) else _clause_prefix(s, facts_text, question) for s in sents]
+    keep = [s if not _numbers_ok(s, facts_text, question) else _clause_prefix(s, facts_text, question) if trim else ""
+            for s in sents]
     keep = [s for s in keep if s]
     ground = _content(facts_text + " " + question + " " + context)   # a sentence none of whose words are in the facts or the question
     off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground]   # is a few-shot's topic copied
@@ -360,7 +363,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             break
         raw = " ".join(chat(msgs, budget, max_new=250, think=False).split())
         raw = re.sub(r"\s+-\s+", " ", raw)               # a list the model wrote despite the rule
-        text, dropped = _prune(raw, facts, row["Question"], row["Context"])
+        text, dropped = _prune(raw, facts, row["Question"], row["Context"], trim=attempt == 1)
         sents = sentences(text)
         text = " ".join(dict.fromkeys(sents[:3]))         # at most three sentences, none repeated
         log(f"  write: {raw[:300]}" + (f"  [{dropped} sentence(s) with a number outside the facts dropped]" if dropped else ""))
@@ -375,8 +378,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             fix = re.sub(r"^.*?(?:should be|correct(?:ed)? (?:sentence|statement)(?: is| would be)?):\s*", "", fix, flags=re.I)
             ok = (fix and not re.search(r"contradict|\bF\d+\b|\bfact\b|^Quoted from", fix, re.I)   # a raw quote
                   and not contradiction(fix, facts)          # is no sentence: 3 of 25 v22 rows ended "No. Quoted from <file>, page 8"; a file name alone is fine (syn26: "hydrants.csv contains 1 duplicated ...")
-                  and not _numbers_ok(fix, facts, row["Question"])   # an invented number rejects the rewrite whole
-                  and not _prune(fix, facts, row["Question"], row["Context"])[1])   # (_prune keeps its clean clauses)
+                  and not _prune(fix, facts, row["Question"], row["Context"])[1])
             log(f"  rewrite: {fix[:200]}" + ("" if ok else "  [rejected, sentence dropped]"))
             sents = [fix if x.strip() == bad_sent[0] else x for x in sents[:3]] if ok else [x for x in sents[:3] if x.strip() != bad_sent[0]]
             text = " ".join(dict.fromkeys(sents)) or text

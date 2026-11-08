@@ -39,7 +39,7 @@ def test_an_invented_number_drops_its_clause_not_the_facts_before_it():
     # v25 f66e1f41: the true raw maximum 415.25 went with an invented p95, and the retry refused the whole question
     facts = "F5. surface.tif minus terrain.tif inside Eastern blocks: mean 2.2530, min -0.3595, max 415.2468 (metres)."
     text = "The raw maximum difference is 415.25 m, and the p95 after filtering is 112.43 m."
-    kept, _ = writer._prune(text, facts, "What is the raw maximum and the p95?")
+    kept, _ = writer._prune(text, facts, "What is the raw maximum and the p95?", trim=True)
     assert "415.25" in kept and "112.43" not in kept
 
 
@@ -51,5 +51,12 @@ def test_answer_does_not_cite_the_verdict_label():
 def test_clause_cut_never_splits_inside_brackets():
     # v26 1253846b: the answer became "The pair [StudyArea1." and lost the second area
     facts = "F1. StudyArea1 cost 12 units; StudyArea2 cost 9 units."
-    kept, _ = writer._prune("The pair [StudyArea1, StudyArea2] costs 21 units, covering 40 ha.", facts, "Which pair?")
+    kept, _ = writer._prune("The pair [StudyArea1, StudyArea2] costs 21 units, covering 40 ha.", facts, "Which pair?", trim=True)
     assert "[StudyArea1." not in kept
+
+
+def test_clause_cut_never_leaves_a_year_lead_in_as_the_answer():
+    # v27 bacc0272: "For January 2024, GRDF gave 8011.0 GWh ..." became the answer "For January 2024."
+    facts = "F1. GRDF January 2024: raw network consumption 8,011.00 GWh."
+    kept, _ = writer._prune("For January 2024, GRDF gave a corrected 6424.0 GWh.", facts, "What did GRDF give for January 2024?", trim=True)
+    assert kept == ""
