@@ -30,6 +30,10 @@ import simtable
 import featuretable
 import periodseries
 import loadseries
+import inventoryfacts
+import cityjsonfacts
+import needfacts
+import stats19facts
 import layerfacts
 import graphtables
 import xmltables
@@ -661,7 +665,11 @@ def answer(row, m, log=print):
                      ("simtable", lambda: simtable.sim_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # simulation CSV + dictionary
                      ("featuretable", lambda: featuretable.feature_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # numeric experiment sheet
                      ("periodseries", lambda: periodseries.period_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # one row per period label
-                     ("loadseries", lambda: loadseries.load_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # interval load panel
+                     ("loadseries", lambda: loadseries.load_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # interval load panel
+                     ("inventory", lambda: inventoryfacts.inventory_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # rule-noted inventories
+                     ("cityjson", lambda: cityjsonfacts.cityjson_facts(row["Question"], row["Context"], sids)),   # 3DBAG pages
+                     ("need", lambda: needfacts.need_facts(row["Question"], row["Context"], sids)),   # statistics workbooks
+                     ("stats19", lambda: stats19facts.stats19_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # coded collision tables
         try:
             lfacts += fn()
         except Exception as e:
