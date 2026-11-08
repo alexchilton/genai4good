@@ -9,9 +9,9 @@ from functools import lru_cache
 
 import pandas as pd
 
+from common import MONTHS
 import tools
 
-MONTHS = {m: i for i, m in enumerate("january february march april may june july august september october november december".split(), 1)}
 HOLIDAYS = {"boxing day": (12, 26), "christmas day": (12, 25), "new year's day": (1, 1), "new year’s day": (1, 1)}
 DAYS = "monday tuesday wednesday thursday friday saturday sunday".split()
 LOC = {0: "stop/platform", 1: "station", 2: "entrance/exit", 3: "generic node", 4: "boarding area"}

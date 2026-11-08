@@ -12,6 +12,7 @@ import re
 import numpy as np
 
 import catalog
+from common import fmt as _fmt
 import tools
 
 FT = 0.3048006096012192                           # US survey foot in metres
@@ -103,10 +104,6 @@ def zone_facts(question, sids, s, sid, name, dec):
             + ("" if s.get("crs") else " (the LAZ records no CRS; read in the polygon file's coordinates, which overlap the tile)") + ".",
             sid, f"{name}, inside {label}", f"{n} records inside {label}"))
     return out
-
-
-def _fmt(x, d=2):
-    return f"{x:,.{d}f}"
 
 
 def laz_facts(question, sids, dec=2):

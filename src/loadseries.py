@@ -10,9 +10,9 @@ import re
 
 import pandas as pd
 
+from common import MONTHS
 import tools
 
-MONTHS = {m: i for i, m in enumerate("january february march april may june july august september october november december".split(), 1)}
 
 
 def _panel(sids):

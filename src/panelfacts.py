@@ -7,9 +7,9 @@ import re
 
 import pandas as pd
 
+from common import MONTHS
 import tools
 
-MONTHS = {m: i for i, m in enumerate("january february march april may june july august september october november december".split(), 1)}
 DATE = re.compile(r"\b(\d{1,2})(?:\s*[–-]\s*(\d{1,2}))?\s+(" + "|".join(MONTHS) + r")\s+((?:19|20)\d\d)\b", re.I)
 HOLIDAY = {"christmas day": (12, 25), "new year's day": (1, 1), "new year’s day": (1, 1)}
 HOUR_COL = re.compile(r"^(?:hr|hour|hour_of_day)$", re.I)

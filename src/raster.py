@@ -12,6 +12,7 @@ import re
 
 import numpy as np
 
+from common import fmt as _fmt
 import tools
 
 GENERIC = {"study", "area", "areas", "zone", "zones", "the", "and", "of", "site", "block", "blocks",
@@ -181,10 +182,6 @@ def _thresholds(question):
         v, u = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
         out.append((float(v), "ft" if u.lower().startswith(("ft", "feet")) else "m"))
     return list(dict.fromkeys(out))
-
-
-def _fmt(x, d=2):
-    return f"{x:,.{d}f}"
 
 
 PIXEL_Q = re.compile(r"\bpixels?\b|cell size|resolution|one cell|per cell|grid spacing", re.I)

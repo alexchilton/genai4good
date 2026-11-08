@@ -7,7 +7,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 
 - Board: v11 **0.3691**, rank 1 of 24 (2026-11-08 ~01:10 CET; commit ba38e3f, qwen2.5:3b writes from Python's facts; v10 answers with 223 flagged rows re-answered); #2 was 0.3598. Before it: v7 0.1127 (2026-11-07, Python-written answers, qwen3:1.7b).
 - Submissions: 3 of 20 used (v1, v7, v11), 17 left for 35 days, so about one every two days; each one bundles several batches.
-- Next submission candidate: `submissions/v16.md` (commit 1a58d53; v11 plus every group module below, the affected rows re-answered). Release only when it is good (Alex, 2026-11-08), not daily.
+- Next submission candidate: `submissions/v16.md` (commit 1a58d53; v11 plus every group module below, the affected rows re-answered); v17 (1a3c41f, the 305 yes/no-led rows re-answered) is being built. Release only when it is good (Alex, 2026-11-08), not daily.
 - Pipeline (branch `fix`): Python computes the facts, qwen2.5:3b writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
@@ -23,13 +23,15 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   | 48 | 1.000 | 1.000 | 0.983 | 0.805 | simulation CSV + dictionary workbook (49f9285, v14) |
   | 49 | 1.000 | 1.000 | 0.983 | 0.829 | numeric experiment sheet, period series, load panel (d82bebc, v15) |
   | 50 | 1.000 | 1.000 | 0.983 | **0.900** | rule-noted inventories, CityJSON, NEED workbooks, STATS19 (1a58d53, v16) |
+  | 51 | 1.000 | 1.000 | 0.983 | 0.900 | forced "No" dropped on computed checks, kept on premise questions (1a3c41f, v17); Train 0 of 8 changed |
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
 - Method: one file group at a time, every Test question of the group read against the latest answers; each miss is a Python bug, a missing capability or a writer fault (`docs/batch_ledger.md`).
   A fix is general code; a full regression gates every commit; a repair pass re-answers only the rows the change touches (`make_submission.py` resumes from the previous run's answers).
-- Batched so far: about 270 of 600 rows (raster, LAZ, IFC, GTFS pathways and service days, tree layers, SQLite, NeTEx, bikeshare, RNB, part of PDF).
-  Not yet: the remaining PDF/HTML reports, the Tombstone map images, DCC/DLR exports, 3dbag pages, ENB2012, the electricity workbooks, the inventory exports.
-- Open in v12: 122 answers still say "does not give" (before the RNB rows); in about 50 of them the facts hold the value and the writer still refuses or leads with a refusal sentence.
+- Batched so far: about 300 of 600 rows (raster, LAZ, IFC, GTFS pathways and service days, tree layers, SQLite, NeTEx, bikeshare, RNB,
+  simulation CSV, ENB2012, eThekwini, EightClients, DCC/DLR inventories, 3DBAG, NEED, STATS19, part of PDF).
+  Not yet: the accra/burgos/kenya HTML+PDF reports (36), PVGIS (16), Kenya road safety (12), the Tombstone map images (15), certificates (7), about 200 rows in groups not yet read.
+- Open in v16: 42 answers match "does not give/provide/state/include" or "not provided" (a wider pattern than the 122 counted in v12).
 
 ## Task
 Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 148; 155 cases) from 188 source files
@@ -125,8 +127,8 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - `src/`: our pipeline (`agent.py`, `ops.py`, `facts.py`, `guides.py`, `compose.py`, `tools.py`, `catalog.py`, `make_submission.py`) and the
   file-family modules (`raster.py`, `lazfacts.py`, `ifctables.py`, `gtfsroute.py`, `layerfacts.py`, `textfacts.py`,
   `graphtables.py`, `xmltables.py`, `budgetfacts.py`, `panelfacts.py`, `recordfacts.py`, `gtfsservice.py`, `simtable.py`, `featuretable.py`,
-  `periodseries.py`, `loadseries.py`, `inventoryfacts.py`, `cityjsonfacts.py`, `needfacts.py`, `stats19facts.py`). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
+  `periodseries.py`, `loadseries.py`, `inventoryfacts.py`, `cityjsonfacts.py`, `needfacts.py`, `stats19facts.py`). `common.py`: the helpers several modules shared as identical copies (months, number format, words). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
   `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
 - `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
-  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 12 tests (`uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
+  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 17 tests, each naming the wrong answer it prevents (`test_ops.py` record operations, `test_facts.py` fact-module bugs: CityJSON double count, Over Mature, STATS19 file match, load-panel step, numeric period label; `uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
 - `submissions/`: generated Markdown (gitignored). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).

@@ -6,6 +6,7 @@ import json
 import re
 
 import compose
+from common import words as _words
 
 DISPLAYED = re.compile(r"visibly formatted|as displayed|displayed values|as shown|as formatted|visible values", re.I)
 COMPARE = re.compile(r"\b(closer|closest|largest|biggest|highest|lowest|smallest|fastest|slowest|most|least|which|compare|than)\b", re.I)
@@ -151,10 +152,6 @@ def unit_note(measure, question, v, dec):
     k = ENERGY[src] / ENERGY[dst]
     return (f"; in {want[0]}: {fmt(v['from'] * k, dec)} to {fmt(v['to'] * k, dec)}, "
             f"change {signed(v['difference'] * k, dec)} {want[0]}")
-
-
-def _words(s):
-    return {w for w in re.findall(r"[a-zà-ÿ0-9]{3,}", s.lower())}
 
 
 def fact_list(facts, question, context, dec, verdict="", reason="", entities=None, sheet=""):

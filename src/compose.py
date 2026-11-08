@@ -5,6 +5,8 @@ the wrong percentage; here it only contributes the guide check's one-sentence re
 """
 import re
 
+from common import words as _words
+
 KIND = {"sum": "total", "mean": "mean", "min": "minimum", "max": "maximum"}
 
 
@@ -77,10 +79,6 @@ def change_sentence(label, c, dec, ratio):
     if ratio and st.get("ratio"):
         s += f"; the later value is {fmt(100 * st['ratio'], dec)}% of the earlier"
     return s + "."
-
-
-def _words(text):
-    return {w for w in re.findall(r"[a-zà-ÿ0-9]{3,}", text.lower())}
 
 
 ASK = [   # the statistic a question's words ask for -> the key in context_stats ('also') of the matched rows
