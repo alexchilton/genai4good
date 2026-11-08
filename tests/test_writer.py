@@ -33,3 +33,16 @@ def test_figure_free_answer_cites_the_passage_it_uses():
     ans = "No. The paper calls Braille and audio information non-critical, a classification, not a finding."
     assert agent.order_evidence(ev, ans)[0].endswith("non-critical requirements.")
 
+
+
+def test_an_invented_number_drops_its_clause_not_the_facts_before_it():
+    # v25 f66e1f41: the true raw maximum 415.25 went with an invented p95, and the retry refused the whole question
+    facts = "F5. surface.tif minus terrain.tif inside Eastern blocks: mean 2.2530, min -0.3595, max 415.2468 (metres)."
+    text = "The raw maximum difference is 415.25 m, and the p95 after filtering is 112.43 m."
+    kept, _ = writer._prune(text, facts, "What is the raw maximum and the p95?")
+    assert "415.25" in kept and "112.43" not in kept
+
+
+def test_answer_does_not_cite_the_verdict_label():
+    # v25 0296d851: "but the verdict states they are not invalid" quotes our fact label to the officer
+    assert "verdict" not in writer.clean_refs("No. 51.44% are blank, but the verdict states they are not invalid.")

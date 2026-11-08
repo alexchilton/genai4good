@@ -90,14 +90,29 @@ def clean_refs(text):
     keep = [FACT_REF.sub("", x) for x in keep]  # the citation phrase first, then a bare F-number left in a sentence
     keep = [x for x in keep if not re.search(r"\bF\d+\b", x)] or [re.sub(r"\s*(?:,|and)?\s*\bF\d+\b", "", x) for x in keep]
     out = " ".join(keep)
+    out = re.sub(r"\b[Tt]he verdict (?:states|says|shows|indicates|is)(?: that)?\s+", "", out)   # the fact line's label "Verdict on
+    # the yes/no part" copied as a source: "..., but the verdict states they are not invalid" (v25 0296d851, 19c14448)
     out = re.sub(r"\b([Tt])he (?:provided |supplied )?FACTS?\b", r"\1he records", out)   # "The FACTS show that ..." kept the
     return re.sub(r"\s+([.,;])", r"\1", out).strip()   # citation (45 Test answers, Fable 2026-11-08)
+
+
+def _clause_prefix(sent, facts_text, question):
+    """The clauses of a list sentence before its first invented number, or "": "The raw maximum is 415.25 m, ..., and
+    the p95 is 112.43 m" lost the fact's 415.25 with the invented p95, and the retry refused (20 of 66 v25 refusals)."""
+    parts = re.split(r"(?:,\s+(?:and\s+)?|;\s+)(?=[A-Za-z])", sent.rstrip(". "))
+    keep = []
+    for p in parts:
+        if _numbers_ok(p, facts_text, question):
+            break
+        keep.append(p)
+    return ", ".join(keep) + "." if keep and re.search(r"\d", " ".join(keep)) else ""
 
 
 def _prune(text, facts_text, question, context=""):
     """Drop each sentence that carries a number outside the facts; the rest of the answer stands."""
     sents = sentences(text)
-    keep = [s for s in sents if not _numbers_ok(s, facts_text, question)]
+    keep = [s if not _numbers_ok(s, facts_text, question) else _clause_prefix(s, facts_text, question) for s in sents]
+    keep = [s for s in keep if s]
     ground = _content(facts_text + " " + question + " " + context)   # a sentence none of whose words are in the facts or the question
     off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground]   # is a few-shot's topic copied
     if len(off) < len(keep):                     # ("No calendar days elapsed between the made and confirmed dates" on
@@ -357,7 +372,8 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             fix = re.sub(r"^.*?(?:should be|correct(?:ed)? (?:sentence|statement)(?: is| would be)?):\s*", "", fix, flags=re.I)
             ok = (fix and not re.search(r"contradict|\bF\d+\b|\bfact\b|^Quoted from", fix, re.I)   # a raw quote
                   and not contradiction(fix, facts)          # is no sentence: 3 of 25 v22 rows ended "No. Quoted from <file>, page 8"; a file name alone is fine (syn26: "hydrants.csv contains 1 duplicated ...")
-                  and not _prune(fix, facts, row["Question"], row["Context"])[1])
+                  and not _numbers_ok(fix, facts, row["Question"])   # an invented number rejects the rewrite whole
+                  and not _prune(fix, facts, row["Question"], row["Context"])[1])   # (_prune keeps its clean clauses)
             log(f"  rewrite: {fix[:200]}" + ("" if ok else "  [rejected, sentence dropped]"))
             sents = [fix if x.strip() == bad_sent[0] else x for x in sents[:3]] if ok else [x for x in sents[:3] if x.strip() != bad_sent[0]]
             text = " ".join(dict.fromkeys(sents)) or text
