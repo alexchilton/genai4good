@@ -27,6 +27,9 @@ import panelfacts
 import recordfacts
 import gtfsservice
 import simtable
+import featuretable
+import periodseries
+import loadseries
 import layerfacts
 import graphtables
 import xmltables
@@ -655,7 +658,10 @@ def answer(row, m, log=print):
                      ("panel", lambda: panelfacts.panel_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # daily + hourly series
                      ("records", lambda: recordfacts.record_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # nested JSON records
                      ("gtfsservice", lambda: gtfsservice.service_facts(row["Question"], row["Context"], sids)),   # service days, named trips
-                     ("simtable", lambda: simtable.sim_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # simulation CSV + dictionary
+                     ("simtable", lambda: simtable.sim_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # simulation CSV + dictionary
+                     ("featuretable", lambda: featuretable.feature_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # numeric experiment sheet
+                     ("periodseries", lambda: periodseries.period_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # one row per period label
+                     ("loadseries", lambda: loadseries.load_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # interval load panel
         try:
             lfacts += fn()
         except Exception as e:
