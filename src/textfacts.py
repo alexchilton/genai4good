@@ -39,11 +39,16 @@ def pages(sid):
     return [(n, tools.text(sid))]
 
 
-def _rows(text):
+SECTION = re.compile(r"^([A-Za-zÀ-ÿ][^()\d]{3,150}?(?:\([^)]*[A-Za-z][^)]*\)[^()\d]*)?)\s*\(n\s*=\s*([\d,]+)\)\s*$")
+RANGE_Q = re.compile(r"\brange\b|uncertaint|interval|upper end|lower end|\bbounds?\b", re.I)
+
+
+def _rows(text, keep_range=False):
     """Printed table rows on a page: [(label, [values], header, caption)]. A line that does not start a new row
     (no label before its first number) continues the row above, so a cell split over lines is joined."""
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    start = re.compile(r"^(?:\d{1,3}\s+)?([A-Za-zÀ-ÿ][\w'’.()/&\- ]{1,60}?)\s+(" + NUM + r")")
+    start = re.compile(r"^(?:\d{1,3}\s+)?([A-Za-zÀ-ÿ][\w'’.()/&\- ]{1,60}?|\d+(?:[-–]\d+)?x/[A-Za-z]+)\s+(" + NUM + r")")   # '2-3x/Week 13'
+
     merged, out = [], []
     for l in lines:
         if start.match(l) or not merged:
@@ -57,8 +62,12 @@ def _rows(text):
         if re.match(r"^(?:Table|Tab\.)\s*\d+", l, re.I):
             caption, header = l[:200], ""
             continue
+        sec = SECTION.match(l)
+        if sec:                                  # 'Frequency of green space use (n = 57)' heads the rows below it
+            header = f"{sec.group(1).strip()} (n = {sec.group(2)})"
+            continue
         m = start.match(l)
-        cells = [re.sub(r"\s*\[.*", "", c).replace(",", "").replace("−", "-") for c in CELL.findall(l[m.end(1):])] if m else []
+        cells = [(c if keep_range else re.sub(r"\s*\[.*", "", c)).replace(",", "").replace("−", "-") for c in CELL.findall(l[m.end(1):])] if m else []
         if m and len(cells) >= 2:
             out.append((m.group(1).strip(), cells, header, caption))
         elif not re.search(r"\d", l) and 2 <= len(l.split()) <= 25:
@@ -75,7 +84,7 @@ def table_facts(question, sids, limit=6):
             continue
         try:
             for loc, text in pages(s):
-                rows = _rows(text)
+                rows = _rows(text, bool(RANGE_Q.search(question)))
                 for label, cells, header, caption in rows:
                     tno = (re.match(r"(?:Table|Tab\.)\s*(\d+)", caption, re.I) or [None, None])[1]
                     if not label[0].isupper() or label.lower() in STOP:
@@ -88,7 +97,9 @@ def table_facts(question, sids, limit=6):
                             continue
                     elif (len(label) < 3 or len(cells) < 3 or label.lower() in STOP or label.split()[0] == first
                             or not label[0].isupper()   # a named row, as the question spells it: not 'Between', 'and'
-                            or not re.search(r"(?<![\w])" + re.escape(label) + r"(?![\w])", question)):
+                            or not re.search(r"(?<![\w])" + re.escape(label) + r"(?![\w])", question,
+                                             re.I if len(label.split()) >= 3 else 0)):   # 'not suitable for children to play'
+
                         continue
                     where = " ".join(x for x in (caption, f"columns: {header}" if header else "") if x)
                     line = f"{label} in the printed table ({loc}{'; ' + where if where else ''}): {'; '.join(cells)}."
@@ -99,7 +110,58 @@ def table_facts(question, sids, limit=6):
     for x in out:
         if x[0] not in seen:
             seen.add(x[0]); keep.append(x)
-    return derived_rows(question, keep)[:2] + keep[:limit]
+    qw = _words(question)                        # the table whose caption the question describes first: 'scenario 7
+    keep.sort(key=lambda x: -len(_words(x[0].split("): ")[0]) & qw))   # one-hour share' is Table 3, not Table 1 (470ed480)
+    return section_facts(question, sids) + derived_rows(question, keep)[:2] + keep[:limit]
+
+
+def section_facts(question, sids, limit=3):
+    """A survey table's block whose heading the question describes ('Improvement in physical health from use of green
+    spaces' / 'Yes 3 (5.3)' / 'No 54 (94.7)'): every row of the block with its count and printed percent, the block's
+    n, and each count's share of that n (11a6a660, de08df4b, 839480ab)."""
+    qw = _words(question)
+    blocks = {}
+    for s in sids:
+        if not tools.name(s).lower().endswith(".pdf"):   # the HTML copy of an article loses its tables' line structure
+            continue
+        try:
+            for loc, text in pages(s):
+                for label, cells, header, caption in _rows(text):
+                    if header:
+                        blocks.setdefault((s, header, caption), [loc, []])[1].append((label, cells))
+        except Exception:
+            continue
+    scored = []
+    df = {}
+    for (s, header, caption) in blocks:
+        for w in _words(header):
+            df[w] = df.get(w, 0) + 1
+    common = {w for w, c in df.items() if c >= 3 and c > 0.3 * len(blocks)}   # 'green', 'spaces' head most Accra blocks
+    for (s, header, caption), (loc, rows) in blocks.items():
+        hw = _words(re.sub(r"\(n = [\d,]+\)", "", header)) - common
+        shared = hw & qw
+        if len({l.split()[0] for l, _ in rows}) < 2:   # 'List of figures': every row 'Figure n ...' is no survey block
+            continue
+        if not all(re.fullmatch(r"\d+", c[0]) and (len(c) < 2 or 0 <= (_f(c[1]) or -1) <= 100) for _, c in rows):
+            continue                             # a block is 'label count (percent)' rows; prose 'during 5-8 a.m.' is not
+        named = any(len(l.split()) >= 3 and l.lower() in question.lower() for l, _ in rows)   # a row the question quotes
+        if (named or len(shared) >= 1 and len(shared) >= 0.5 * len(hw)) and 2 <= len(rows) <= 15:
+            scored.append((-2 if named else -len(shared) / len(hw), -len(shared), s, header, caption, loc, rows))
+    scored.sort(key=lambda t: t[:2])
+    out = []
+    for _, _, s, header, caption, loc, rows in scored[:limit]:
+        n = re.search(r"\(n = ([\d,]+)\)", header)
+        N = _f(n.group(1)) if n else None
+        parts = []
+        for label, cells in rows:
+            c = _f(cells[0])
+            pct = f" ({cells[1]}% printed)" if len(cells) > 1 else ""
+            parts.append(f"{label} {cells[0]}{pct}" + (f" = {100 * c / N:.2f}% of n" if N and c is not None else ""))
+        tot = sum(_f(c[0]) or 0 for _, c in rows)
+        line = (f"{caption + '; ' if caption else ''}block '{header}' ({loc}): " + "; ".join(parts)
+                + f"; the block's counts sum to {tot:g}" + (f" (n {N:g}, gap {N - tot:g})" if N else "") + ".")
+        out.append((line, s, loc, f"{header} {rows[0][0]} {' '.join(rows[0][1])}"[:120]))
+    return out
 
 
 def _f(x):
@@ -152,7 +214,7 @@ def sentence_facts(question, sids, limit=4):
             for loc, text in pages(s):
                 flat = " ".join(text.split())
                 for sent in re.split(r"(?<=[.;!?])\s+(?=[A-Z(])", flat):
-                    if not re.search(r"\d", sent) or len(sent) > 400 or len(sent) < 25:
+                    if len(sent) > 400 or len(sent) < 25:
                         continue
                     sents.append((loc, sent, s, _words(sent)))
         except Exception:
@@ -168,7 +230,11 @@ def sentence_facts(question, sids, limit=4):
         quoted = len({x.replace(",", "") for x in re.findall(r"\d[\d,.]*\d|\d", sent)} & qn) + sum(1 for x in ids if x in sent)
         if len(shared) < 2 and not (quoted and shared):   # a number the question quotes is enough with one word (380ee610:
             continue                                      # "7.4 million unique visitors" shares only "million")
+        if not re.search(r"\d", sent) and len(shared) < 3:   # a sentence without a figure answers 'why' and 'how did the
+            continue                                      # authors treat' questions (568f28d2) when it shares three words
         score = sum(math.log(1 + n / df[x]) for x in shared) + 10 * quoted
+        if not re.search(r"\d", sent):           # a figure-free sentence must clearly beat the figure ones: the Burgos
+            score *= 0.6                          # appendix line outranked '68.91% of the bus stops meet ...' (39bbd4e0)
         cands.append((score, loc, sent, s))
     cands.sort(key=lambda c: -c[0])
     out, seen = [], set()
@@ -338,8 +404,34 @@ def compared_figures(question, sents, dec=2):
              f"({100 * abs(diff) / b[1]:.{dec}f}% of {terms[1]}).", a[3], a[4], f"{terms[0]} {a[1]:g}, {terms[1]} {b[1]:g}")]
 
 
-def text_facts(question, sids, dec=2):
+def scope(sids, context):
+    """A Context that names one paper ('Amegah et al. (2023), supplied paper') keeps that paper's PDF and HTML and
+    drops the other articles of the packet, whose passages answered Accra questions with Kenya sentences."""
+    m = re.search(r"\b([A-ZÀ-Þ][\wà-ÿ'’-]+) et al\.?,? \(?((?:19|20)\d\d)", context or "")
+    if not m:
+        return sids
+    docs = [s for s in sids if tools.name(s).lower().endswith((".pdf", ".html", ".htm"))]
+    keep = []
+    for s in docs:
+        try:
+            head = ""
+            for _, t in pages(s):
+                head += " " + t
+                if len(head) > 6000:
+                    break
+        except Exception:
+            continue
+        if re.search(r"\b" + re.escape(m.group(1)), head) and m.group(2) in head:   # PDF text glues marks: 'AmegahID'
+
+            keep.append(s)
+    if not keep or len(keep) == len(docs):
+        return sids
+    return [s for s in sids if s in keep or s not in docs]
+
+
+def text_facts(question, sids, dec=2, context=""):
     """-> [(fact line, sid, locator, quote)] from the cited text sources."""
+    sids = scope(sids, context)
     sents = sentence_facts(question, sids, limit=8)
     return (question_arithmetic(question, dec) + compared_figures(question, [(0, s, loc, line) for line, s, loc, _ in sents], dec)
             + table_facts(question, sids) + xml_facts(question, sids) + sents[:4])
