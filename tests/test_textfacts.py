@@ -62,3 +62,14 @@ def test_scanned_pdf_and_map_image_are_read_by_ocr(monkeypatch):
     assert textfacts.pages("p")[0][1].startswith("Streets not paved")
     assert textfacts.pages("j")[0][1].startswith("Streets not paved")
     assert textfacts.pages("t") == [("dem.tif", "")]
+
+
+def test_this_percentage_sentence_keeps_its_subject(monkeypatch):
+    # The fact list quoted "This percentage increases to 73.33% ..." without the sentence that says what the percentage
+    # is, and the 3B answered "the report does not provide ... any critical-access percentage" (39bbd4e0).
+    page = ("Critical requirements are shown in Fig 2. 68.91% of the bus stops meet all critical requirements for access "
+            "to the bus stop. This percentage increases to 73.33% when excluding bus stops that were not analysed.")
+    monkeypatch.setattr(textfacts.tools, "name", lambda s: "burgos.pdf")
+    monkeypatch.setattr(textfacts, "pages", lambda s: [("burgos.pdf, page 9", page)])
+    f = textfacts.text_facts("Can we say almost 69% of bus stops were fully accessible, from the critical-access percentage?", ["b"], 2, "")
+    assert any("68.91%" in x[0] and "73.33%" in x[0] for x in f)

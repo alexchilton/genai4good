@@ -47,6 +47,7 @@ def pages(sid):
 
 
 SECTION = re.compile(r"^([A-Za-zÀ-ÿ][^()\d]{3,150}?(?:\([^)]*[A-Za-z][^)]*\)[^()\d]*)?)\s*\(n\s*=\s*([\d,]+)\)\s*$")
+ANAPHOR = re.compile(r"^(?:This|These|That|Those|It|They|Such)\b")
 RANGE_Q = re.compile(r"\brange\b|uncertaint|interval|upper end|lower end|\bbounds?\b", re.I)
 
 
@@ -226,10 +227,12 @@ def sentence_facts(question, sids, limit=4):
                 flat = " ".join(text.split())
                 units = ([" ".join(l.split()) for l in text.splitlines()] if "OCR part" in loc   # OCR text has few full
                          else re.split(r"(?<=[.;!?])\s+(?=[A-Z(])", flat))   # stops: its lines are the sentences
-                for sent in units:
+                for k, sent in enumerate(units):
                     if len(sent) > 400 or len(sent) < 25:
                         continue
-                    sents.append((loc, sent, s, _words(sent)))
+                    if k and ANAPHOR.match(sent) and len(units[k - 1]) + len(sent) < 500:   # 'This percentage increases
+                        sent = units[k - 1] + " " + sent   # to 73.33% ...' says nothing without the sentence before it
+                    sents.append((loc, sent, s, _words(sent)))   # ('68.91% of the bus stops meet ...', 39bbd4e0)
         except Exception:
             continue
     df = {}
