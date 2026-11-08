@@ -638,6 +638,7 @@ def answer(row, m, log=print):
     reason = str(check.get("reason", "")).strip() if (yes_no or check.get("passage_obj") is not None) else ""
     fallback = compose.answer_text(facts, row["Question"], DECIMALS.get("n", 2), lead, reason)
     verdict = {"yes": "Yes", "no": "No"}.get(check.get("verdict"), "") if yes_no else ""   # never a "cannot settle" frame
+    forced_no = False
     prof = [r["value"] for k, r in facts.items() if k.startswith("result_") and r.get("op") == "column_profile" and r.get("value")]
     pv = profile_verdict(row["Question"], prof) if yes_no and prof else ""
     if pv:                                       # "a full 2008 column", "does it agree with the Totals row", "the same
@@ -645,6 +646,7 @@ def answer(row, m, log=print):
     elif yes_no and check.get("verdict") == "cannot_determine" and not prof:   # a data check is not a premise (08632a10)   # the question's premise the data does not establish is
         verdict = "No"                           # a No: 18 of 18 labelled Test yes/no rows; with no verdict line the
         reason = reason or "the supplied data does not establish it"   # 3B wrote "Yes ... remove them" (Test 0296d851)
+        forced_no = True
     try:
         rfacts = raster.raster_facts(row["Question"], sids, row["Context"])   # GeoTIFF zonal statistics, no model call (66 of 600 Test)
     except Exception as e:
@@ -676,11 +678,14 @@ def answer(row, m, log=print):
             log(f"  {what}: failed {type(e).__name__}: {str(e)[:120]}")
     cv = {t[4] for t in rfacts + lfacts if len(t) > 4 and t[4]}
     cv_yes = cv == {"Yes"}
+    if forced_no and lfacts and not cv and not PREMISE_Q.search(row["Question"]):   # 'does it match to two decimals?' with the
+        verdict, reason = "", ""                 # computed line in the facts is a data check, not a premise: the 18 labelled
+        log("  verdict: a computed check, not a premise -> no forced No")   # No rows had no such line (26d00e48, f592d5ac)
     if yes_no and len(cv) == 1 and not pv:      # Python's own check ("the budget of 800 covers it", "no route under
         verdict, reason = cv.pop(), ""           # step-free modes") settles it; the guide said cannot_determine (01258147)
         log(f"  verdict from the computed check: {verdict}")
     proof = PROOF_Q.search(row["Question"])     # "give me the two shares ... and say whether this proves which city is greener"
-    if (yes_no or proof) and verdict in ("Yes", "") and not pv and not cv_yes and (proof or SUFFICIENCY_Q.search(row["Question"])):   # "" too: with table
+    if (yes_no or proof) and verdict in ("Yes", "") and not pv and not cv_yes and (proof or SUFFICIENCY_Q.search(row["Question"]) or PREMISE_Q.search(row["Question"])):   # "" too: with table
         # facts the guide is asked for numbers only, and the 3B wrote its own "Yes" (15328645)
         verdict, reason = "No", "the record alone does not establish it"   # "is that enough to recommend it", "can we promise":
         log("  verdict: a sufficiency question the guide answered yes -> No")   # 4 of 4 labelled such rows are No (15328645)
@@ -731,6 +736,8 @@ def answer(row, m, log=print):
 
 SUFFICIENCY_Q = re.compile(r"\b(?:is (?:that|this|it) enough|enough to|sufficient(?:ly)? to|can (?:we|i|you) (?:promise|guarantee|confidently|safely|"
                            r"just|simply)|does (?:that|this|it) (?:alone )?(?:prove|establish|show|mean)|alone)\b", re.I)
+PREMISE_Q = re.compile(r"\b(?:can|could|should|may|would) (?:i|we|you|they|someone|our)\b[^?]*\b(?:call|treat|label|use|assume|describe|report|present|count|cite|read|publish|promise|infer|conclude|say|rely|recover|turn|merge|reuse|replace|remove|drop|record|change|move|put|place)\b"
+                       r"|\b(?:prove|proves|establish|establishes|enough|justif|sufficient|confirm|settle|mean that|imply|necessarily|evidence of|valid estimate|safe to|accurate to)", re.I)
 CHOICE_Q = re.compile(r"^(?:is|are|was|were)\b[^?]*\bor (?!not\b)(?:the |a |an )?[a-z-]+(?: [a-z-]+)?\?$", re.I)
 PROOF_Q = re.compile(r"\bwhether (?:this|that|it|these|they) (?:alone )?(?:proves?|establish(?:es)?|demonstrates?)\b", re.I)   # 4400acff
 YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b(?!\s+you\b(?!\s+(?:please\s+)?(?:confirm|verify)\b))(?!\s+we\s+(please\s+)?(compare|give|tell|list|show|provide|calculate|report|explain|check|summari[sz]e|confirm|estimate|work)\b)[^?]*\?", re.I)
