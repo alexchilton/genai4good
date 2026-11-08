@@ -7,13 +7,14 @@ import re
 import pandas as pd
 
 import tools
+from common import words
 
 BUDGET = re.compile(r"budget(?:\s+of|\s+is|:)?\s*[€$£]?\s*(\d[\d,]*(?:\.\d+)?)|[€$£]\s?(\d[\d,]*(?:\.\d+)?)\s*budget", re.I)
 COST = re.compile(r"cost|price|fee|charge|amount", re.I)
 
 
 def _words(s):
-    return set(re.findall(r"[a-zà-ÿ]{3,}", str(s).lower()))
+    return words(s, chars="a-zà-ÿ")
 
 
 def budget_facts(question, context, sids, dec=2):

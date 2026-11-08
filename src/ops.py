@@ -17,6 +17,7 @@ import pandas as pd
 
 import retrieve
 import tools
+from common import words
 
 OPS = ["count", "count_distinct", "most_common", "share", "sum", "mean", "min", "max", "list_values", "lookup",
        "count_blank", "count_duplicates", "only_in_first", "date_diff_days", "change"]
@@ -175,7 +176,7 @@ STOP = {"of", "the", "and", "a", "an", "on", "in", "for", "to", "at", "as", "is"
 
 
 def _stems(text):
-    return {w[:5] for w in re.findall(r"[a-zà-ÿ]+", text.lower()) if w not in STOP and len(w) >= 2}
+    return words(text, chars="a-zà-ÿ", min_len=2, stem=5, stop=STOP)
 
 
 def _measure_score(t, qs):

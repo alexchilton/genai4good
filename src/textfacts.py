@@ -10,6 +10,7 @@ Three kinds of fact line, each with its own evidence (file, page, the quoted tex
 import re
 
 import tools
+from common import words
 
 TEXT_EXT = (".pdf", ".html", ".htm", ".md", ".txt")
 NUM = r"[-−]?\d[\d,]*(?:\.\d+)?"
@@ -21,7 +22,7 @@ STOP = {"the", "and", "for", "with", "that", "this", "from", "what", "which", "h
 
 
 def _words(s):
-    return {w[:6] for w in re.findall(r"[a-zà-ÿ]{3,}", s.lower()) if w not in STOP}
+    return words(s, chars="a-zà-ÿ", stem=6, stop=STOP)
 
 
 def pages(sid):

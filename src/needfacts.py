@@ -11,6 +11,7 @@ from functools import lru_cache
 import pandas as pd
 
 import tools
+from common import words
 
 KIND = {"a": "dwellings", "b": "mean", "c": "median"}
 SKIP = {"all", "the", "and", "more", "less", "over", "under", "wales", "england", "scotland", "north", "south", "east", "west"}
@@ -45,7 +46,7 @@ def _book(sid):
 
 
 def _words(s):
-    return {w[:5] for w in re.findall(r"[a-z]+", s.lower()) if len(w) >= 3 and w not in SKIP}
+    return words(s, chars="a-z", stem=5, stop=SKIP)
 
 
 def need_facts(question, context, sids, dec=1):

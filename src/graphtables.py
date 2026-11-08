@@ -13,6 +13,7 @@ import pandas as pd
 
 import catalog
 import tools
+from common import words
 
 CACHE = catalog.ROOT / "data" / "cache" / "graph"
 
@@ -73,7 +74,7 @@ def _split(x):
 
 
 def _words(x):
-    return {w[:5] for w in re.findall(r"[a-z]{4,}", _split(x).lower())}   # "has" named every HAS_* edge
+    return words(_split(x), chars="a-z", min_len=4, stem=5)   # "has" named every HAS_* edge
 
 
 def graph_facts(question, sids, dec=2):

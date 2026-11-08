@@ -9,6 +9,7 @@ import re
 import pandas as pd
 
 import tools
+from common import words
 
 LABEL = re.compile(r"^(?:\d{4}/\d{4}|\d{2}/\d{2}|\d{4}-\d{2,4}|FY\s?\d{2,4})$")
 GENERIC = {"percent", "number", "average", "monthly", "system", "energy", "growth"}
@@ -40,7 +41,7 @@ def _tables(sids):
 
 
 def _stems(s):
-    return {w[:6] for w in re.findall(r"[a-z]+", s.lower()) if len(w) >= 4 and w not in GENERIC}
+    return words(s, chars="a-z", min_len=4, stem=6, stop=GENERIC)
 
 
 def _cols(d):

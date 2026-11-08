@@ -8,6 +8,7 @@ import re
 import pandas as pd
 
 import tools
+from common import words
 
 GENERIC = {"energy", "usage", "value", "file"}
 OPS = {"≥": ">=", "≤": "<=", ">=": ">=", "<=": "<=", ">": ">", "<": "<", "=": "=="}
@@ -37,7 +38,7 @@ def _dictionary(sids, header):
 
 
 def _words(s):
-    return [w for w in re.findall(r"[a-z]+", s.lower().replace("_", " ")) if w not in GENERIC]
+    return words(s.replace("_", " "), chars="a-z", min_len=1, stop=GENERIC, ordered=True)
 
 
 def _named(q, cols, dic):
