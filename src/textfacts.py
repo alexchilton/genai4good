@@ -122,10 +122,14 @@ def section_facts(question, sids, limit=3):
     qw = _words(question)
     blocks = {}
     for s in sids:
-        if not tools.name(s).lower().endswith(".pdf"):   # the HTML copy of an article loses its tables' line structure
+        low = tools.name(s).lower()
+        if not low.endswith((".pdf", ".html", ".htm")):
             continue
         try:
-            for loc, text in pages(s):
+            pg = pages(s)
+            if low.endswith((".html", ".htm")):  # one paragraph per row: rejoin them so a row keeps its heading
+                pg = [(f"{tools.name(s)}, paragraphs", "\n".join(t for _, t in pg))]
+            for loc, text in pg:
                 for label, cells, header, caption in _rows(text):
                     if header:
                         blocks.setdefault((s, header, caption), [loc, []])[1].append((label, cells))
@@ -329,6 +333,22 @@ DATE_Q = re.compile(r"\bwhen\b|\bdate[sd]?\b|\bflown\b|\breleased?\b|\bpublished
 DATE_V = re.compile(r"^(?:19|20)\d\d(?:[-/]?\d\d){0,2}(?:[T ][\d:.]+Z?)?$|^\d{1,2} \w+ (?:19|20)\d\d$")
 
 
+def meta_json(sid):
+    """A JSON object that describes data rather than holding it: a catalogue record, a collection or derivation note, a
+    page map. Only names with 'metadata' were read, so Collection.json, CatalogueRecord.json and DERIVATION.json never
+    reached the facts (the Lille 'what does the collection record support' row). Record lists, GeoJSON and CityJSON pages
+    have their own readers."""
+    import json
+    try:
+        if tools.path(sid).stat().st_size > 2_000_000:
+            return False
+        d = json.load(open(tools.path(sid), encoding="utf-8"))
+    except Exception:
+        return False
+    return isinstance(d, dict) and d.get("type") not in ("FeatureCollection", "Feature", "CityJSON") and not (
+        isinstance(d.get("metadata"), dict) and d["metadata"].get("type") == "CityJSON")
+
+
 def xml_facts(question, sids, limit=6):
     """The XML leaves whose path or value shares the question's rarest words; a tiny file (a count response) in full."""
     import math
@@ -336,7 +356,7 @@ def xml_facts(question, sids, limit=6):
     out = []
     for s in sids:
         low = tools.name(s).lower()
-        if not (low.endswith(".xml") or (low.endswith(".json") and "metadata" in low)):
+        if not (low.endswith(".xml") or (low.endswith(".json") and meta_json(s))):
             continue
         try:
             leaves = xml_leaves(s) if low.endswith(".xml") else json_leaves(s)
@@ -345,27 +365,32 @@ def xml_facts(question, sids, limit=6):
         if DATE_Q.search(question):              # "when was this survey flown": every dated leaf with its path, since
             for p, v in [(p, v) for p, v in leaves if DATE_V.match(v)][:8]:   # 'rngdates/begdate' shares no word with it
                 out.append((f"{tools.name(s)}: {p} = {v}.", s, f"{tools.name(s)}, {p}", f"{p} = {v}"[:120]))
-        if len(leaves) <= 6:                     # a count or status response: every leaf is the point, when the
+        stem = _words(re.sub(r"([a-z])([A-Z])", r"\1 \2", tools.name(s).rsplit(".", 1)[0]).replace("_", " ")) - {"metada", "data"}
+        named = bool(stem & qw) and "metadata" not in low   # 'what does the collection record support' names Collection.json;
+        # 'the inventory has x and y values' names the data, not inventory-metadata.json (19c14448)
+        if len(leaves) <= 6 and not named:       # a count or status response: every leaf is the point, when the
             if not re.search(r"\bhow many\b|\bcount|\bnumber of\b|\btotal\b|\bfull\b|\bservice\b|\bfeatures?\b", question, re.I):
                 continue                         # question is about counts (19c14448 is about coordinates)
             out += [(f"{tools.name(s)}: {p} = {v}.", s, f"{tools.name(s)}, {p}", f"{p} = {v}"[:120]) for p, v in leaves]
             continue
+
         words = [(p, v, _words(re.sub(r"([a-z])([A-Z])", r"\1 \2", p) + " " + v)) for p, v in leaves]
         df = {}
         for _, _, w in words:
             for x in w & qw:
                 df[x] = df.get(x, 0) + 1
         n = max(len(words), 1)
-        ranked = sorted(((sum(math.log(1 + n / df[x]) for x in w & qw), p, v) for p, v, w in words if len(w & qw) >= 2), key=lambda t: -t[0])
+        need = 0 if named else 2                 # a named file's leaves count even when they share no word with the question
+        ranked = sorted(((sum(math.log(1 + n / df[x]) for x in w & qw), p, v) for p, v, w in words if len(w & qw) >= need), key=lambda t: -t[0])
         seen = set()
         for sc, p, v in ranked:
             if (p, v) in seen:
                 continue
             seen.add((p, v))
             out.append((f"{tools.name(s)}: {p} = {v}.", s, f"{tools.name(s)}, {p}", f"{p} = {v}"[:120]))
-            if len(seen) >= limit:
+            if len(seen) >= (15 if named and len(leaves) <= 15 else limit):   # a short named record in full
                 break
-    return out[:2 * limit]
+    return out[:max(2 * limit, 15)]
 
 
 UNIT_W = r"(?:minutes?|hours?|km|metres?|m|%|per ?cent|people|million|GWh|kWh|MW|days?)"

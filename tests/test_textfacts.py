@@ -32,3 +32,19 @@ def test_survey_block_rows_reach_the_facts(monkeypatch):
     assert f and "Yes 3" in f[0][0] and "No 54" in f[0][0]
     g = textfacts.section_facts("Among the green-space users, how many said they went at least once a week, by frequency of use?", ["a"])
     assert g and "1x/Week 14" in g[0][0] and "2-3x/Week 13" in g[0][0]   # labels that start with a digit
+
+
+def test_metadata_json_without_metadata_in_its_name_is_read(tmp_path, monkeypatch):
+    # Only files named '*metadata*' were read, so Collection.json ('acquisition deliberately stopped before completing
+    # the city') never reached the facts and 'all buildings in Lille' could not be refuted from it.
+    import json
+    f = tmp_path / "Collection.json"
+    f.write_text(json.dumps({"publisher": "RNB", "selection_method": "acquisition deliberately stopped before completing the city"}))
+    g = tmp_path / "Records.json"
+    g.write_text(json.dumps([{"id": 1}, {"id": 2}]))
+    files = {"c": f, "r": g}
+    monkeypatch.setattr(textfacts.tools, "name", lambda s: files[s].name)
+    monkeypatch.setattr(textfacts.tools, "path", lambda s: files[s])
+    assert textfacts.meta_json("c") and not textfacts.meta_json("r")
+    out = textfacts.xml_facts("What does the collection record say about the selection method of the city?", ["c", "r"])
+    assert any("deliberately stopped" in x[0] for x in out)
