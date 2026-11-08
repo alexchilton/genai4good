@@ -25,6 +25,7 @@ import gtfsroute
 import budgetfacts
 import panelfacts
 import recordfacts
+import gtfsservice
 import layerfacts
 import graphtables
 import xmltables
@@ -651,7 +652,8 @@ def answer(row, m, log=print):
                      ("editions", lambda: xmltables.edition_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # two XML editions
                      ("budget", lambda: budgetfacts.budget_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # named costs
                      ("panel", lambda: panelfacts.panel_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # daily + hourly series
-                     ("records", lambda: recordfacts.record_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # nested JSON records
+                     ("records", lambda: recordfacts.record_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # nested JSON records
+                     ("gtfsservice", lambda: gtfsservice.service_facts(row["Question"], row["Context"], sids))):   # service days, named trips
         try:
             lfacts += fn()
         except Exception as e:
