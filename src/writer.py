@@ -90,7 +90,8 @@ def clean_refs(text):
     keep = [FACT_REF.sub("", x) for x in keep]  # the citation phrase first, then a bare F-number left in a sentence
     keep = [x for x in keep if not re.search(r"\bF\d+\b", x)] or [re.sub(r"\s*(?:,|and)?\s*\bF\d+\b", "", x) for x in keep]
     out = " ".join(keep)
-    return re.sub(r"\s+([.,;])", r"\1", out).strip()
+    out = re.sub(r"\b([Tt])he (?:provided |supplied )?FACTS?\b", r"\1he records", out)   # "The FACTS show that ..." kept the
+    return re.sub(r"\s+([.,;])", r"\1", out).strip()   # citation (45 Test answers, Fable 2026-11-08)
 
 
 def _prune(text, facts_text, question, context=""):
@@ -296,6 +297,18 @@ def relevant_fact(facts, question):
     return best
 
 
+def pick_draft(cands, facts, log=print):
+    """The draft to keep: one that does not refuse over one that does, then the one carrying more of the facts' own
+    numbers, then the later one (it had the feedback). The second draft was taken whatever it said: 50c85974 had the
+    answer in draft 1 and the refusal retry lost it; 9 of 75 logged rows kept a refusal after the retry (Fable 2026-11-08)."""
+    have = set(_nums(facts))
+    score = lambda i, t: (not REFUSE.search(t), len(set(_nums(t)) & have), i)
+    best = max(enumerate(cands), key=lambda c: score(*c))[1]
+    if best is not cands[-1]:
+        log(f"  pick_draft: kept draft {cands.index(best) + 1} of {len(cands)}")
+    return best
+
+
 def writer_family(row):
     """The file family that picks the few-shots: by the cited files' extensions."""
     names = [tools.name(s).lower() for s in json.loads(row["Source_IDs"])]
@@ -323,6 +336,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     for u, a in shots:
         msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
     msgs.append({"role": "user", "content": f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nFACTS:\n{facts}"})
+    cands = []                                   # each draft's checked text; Python picks at the end (pick_draft)
     for attempt in range(2):
         if not budget.ok():
             break
@@ -341,7 +355,8 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
                                 budget, max_new=80, think=False).split())
             fix = re.sub(r",?\s*(?:according to|as stated in|as per|per|based on) the (?:FACTS?|data)\b", "", fix, flags=re.I)
             fix = re.sub(r"^.*?(?:should be|correct(?:ed)? (?:sentence|statement)(?: is| would be)?):\s*", "", fix, flags=re.I)
-            ok = (fix and not re.search(r"contradict|\bF\d+\b|\bfact\b", fix, re.I) and not contradiction(fix, facts)
+            ok = (fix and not re.search(r"contradict|\bF\d+\b|\bfact\b|^Quoted from", fix, re.I)   # a raw quote
+                  and not contradiction(fix, facts)          # is no sentence: 3 of 25 v22 rows ended "No. Quoted from <file>, page 8"; a file name alone is fine (syn26: "hydrants.csv contains 1 duplicated ...")
                   and not _prune(fix, facts, row["Question"], row["Context"])[1])
             log(f"  rewrite: {fix[:200]}" + ("" if ok else "  [rejected, sentence dropped]"))
             sents = [fix if x.strip() == bad_sent[0] else x for x in sents[:3]] if ok else [x for x in sents[:3] if x.strip() != bad_sent[0]]
@@ -351,6 +366,8 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             gone = [x for x in sentences(text) if x not in bound]
             log(f"  bound: dropped {gone}")
             if attempt == 0 and budget.ok():         # one more draft, told which sentence put a number under the wrong label
+                if bound:
+                    cands.append(bound)
                 msgs += [{"role": "assistant", "content": raw},
                          {"role": "user", "content": f"This sentence attaches a number to the wrong year, label or condition, or "
                           f"contradicts the verdict: \"{gone[0]}\". Rewrite the answer; copy each number together with the "
@@ -360,17 +377,22 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
         hit = relevant_fact(facts, row["Question"]) if REFUSE.search(text or "") else None
         if hit and attempt == 0 and budget.ok():     # "does not give" while a fact line holds the question's measure (29 of the
             log(f"  refusal with a relevant fact: {hit[:120]}")   # first 165 v10 answers refused with non-empty facts)
+            cands.append(text)
             msgs += [{"role": "assistant", "content": raw},
                      {"role": "user", "content": f"The FACTS do contain what the question asks, for example: \"{hit}\". "
                       "Rewrite the answer from the FACTS, copying their numbers; say what is missing only for a part no fact covers."}]
             continue
         if text:
+            text = pick_draft(cands + [text], facts, log)
             if verdict and not text.lower().startswith(verdict.lower()):   # the verdict Python and the guide settled leads
                 text = f"{verdict}. {text}"
             return text
         bad = _numbers_ok(raw, facts, row["Question"])
         msgs += [{"role": "assistant", "content": raw},
                  {"role": "user", "content": f"The number {bad} is not in the FACTS. Rewrite the answer copying numbers from the FACTS only."}]
+    if cands:                                    # the last draft lost every sentence; an earlier checked one stands
+        text = pick_draft(cands, facts, log)
+        return text if not verdict or text.lower().startswith(verdict.lower()) else f"{verdict}. {text}"
     if budget.ok():                              # both drafts invented every number: the facts lack the value. The model
         raw = " ".join(chat([msgs[0], {"role": "user", "content": f"QUESTION: {row['Question']}\nFACTS:\n{facts}\n"   # says so
             "The FACTS do not contain the value the question asks for. Write one or two sentences for the officer. Begin "   # itself,

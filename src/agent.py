@@ -17,7 +17,7 @@ import factmodules
 import textfacts
 import verdict as verdicts
 from llm import Budget, chat                     # re-exported: run_dev uses agent.chat / agent.Budget
-from writer import WRITE_SHOTS, WRITE_SYS, _nums, clean_refs, write_answer   # WRITE_*: re-exported for make_nb01
+from writer import WRITE_SHOTS, WRITE_SYS, _content, _nums, clean_refs, write_answer   # WRITE_*: re-exported for make_nb01
 import tools
 
 REF_BUDGET = 16000                              # characters of references per prompt
@@ -213,13 +213,15 @@ def answer(row, m, log=print):
         tfacts = textfacts.text_facts(row["Question"], sids, DECIMALS.get("n", 2), row["Context"])   # PDF / HTML / note figures
     except Exception as e:
         tfacts = []; log(f"  textfacts: failed {type(e).__name__}: {str(e)[:120]}")
-    for x, sid, loc, quote in tfacts:
+    tev = []                                     # text facts come best first; inserting each at 0 reversed them, so the
+    for x, sid, loc, quote in tfacts:            # evidence line was the weakest quote (377d1f5b cited F14, not F12)
         if len(lines) >= 14:
             break
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
         if sid:
-            evidence.insert(0, f"{sid} | {loc} | {quote}")
+            tev.append(f"{sid} | {loc} | {quote}")
+    evidence[:0] = tev
     for x, sid, loc, quote in guides.code_facts(row["Question"], row["Context"], sids):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")
@@ -246,7 +248,10 @@ def order_evidence(evidence, answer):
     def hits(line):
         have = [float(x) for x in _nums(line.split(" | ", 1)[-1])]
         return sum(any(round(h, d) == round(v, d) or round(100 * h, d) == round(v, d) for h in have) for v, d in want)
-    return sorted(evidence, key=lambda e: -hits(e)) if want else evidence
+    if want:
+        return sorted(evidence, key=lambda e: -hits(e))
+    aw = _content(answer)                        # an answer without figures (87 Test rows): the line that shares most of its
+    return sorted(evidence, key=lambda e: -len(_content(e.split(" | ", 1)[-1]) & aw))   # words; ties keep the order
 
 
 def facts_text(facts):

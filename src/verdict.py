@@ -3,7 +3,7 @@ profiles, a module's computed Yes/No) settle it before the guide; a premise the 
 import re
 
 import ops
-from writer import _content
+from writer import REFUSE, _content
 
 SUFFICIENCY_Q = re.compile(r"\b(?:is (?:that|this|it) enough|enough to|sufficient(?:ly)? to|can (?:we|i|you) (?:promise|guarantee|confidently|safely|"
                            r"just|simply)|does (?:that|this|it) (?:alone )?(?:prove|establish|show|mean)|alone)\b", re.I)
@@ -57,7 +57,10 @@ def first_verdict(question, check, facts, yes_no, reason):
         verdict, reason = pv, ""                 # peak month": Python's column profile settles it, not the guide
     elif yes_no and check.get("verdict") == "cannot_determine" and not prof:   # a data check is not a premise (08632a10)   # the question's premise the data does not establish is
         verdict = "No"                           # a No: 18 of 18 labelled Test yes/no rows; with no verdict line the
-        reason = reason or "the supplied data does not establish it"   # 3B wrote "Yes ... remove them" (Test 0296d851)
+        reason = "" if REFUSE.search(reason) else reason   # 3B wrote "Yes ... remove them" (Test 0296d851). The guide's
+        # own "The provided passages do not contain information about ..." as the Reason was copied into the answer
+        # (104 of 232 cannot_determine rows copied 6+ of its words, Fable 2026-11-08): the No stands, its reason comes
+        # from the other facts; a reason that states a rule ("a blank height is missing, not 0 m") is kept
     return verdict, reason, pv, prof
 
 
