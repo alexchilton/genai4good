@@ -695,6 +695,7 @@ SECOND = re.compile(r"^\d{4} \(\d+\)$")      # '2023 (56)': a year header's seco
 WEEKDAY_Q = re.compile(r"\bon (monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b", re.I)
 REGISTER_Q = re.compile(r"\bthe (\w+?)s? (?:register|schedule)\b", re.I)
 GROUP_Q = re.compile(r"\b(?:which|what) ([\w -]{3,30}?) (?:had|has|have|saw|recorded|shows?|gets?|got) the (most|highest|largest|biggest|greatest|lowest|fewest|smallest|least)\b", re.I)
+SUPER_Q = re.compile(r"\b(most|highest|largest|biggest|greatest|lowest|fewest|smallest|least)\b", re.I)
 BLANK_Q = re.compile(r"\b(?:no|missing|blank|empty|without an?|lack(?:ing)? an?)\s+([\w-]+(?: [\w-]+)?)\s+(?:value|entry|field|recorded)", re.I)
 DATE_PART_Q = re.compile(r"\b(?:19|20)\d\d\b|\b(?:month|year)s?\b|\b(?:january|february|march|april|june|july|august|september|october|november|december)\b|\b(?-i:May)\b", re.I)
 FULL_Q = re.compile(r"\b(?:full|complete|fully populated|populated)\s+([\w-]+(?: [\w-]+)?)\s+column", re.I)
@@ -853,6 +854,9 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     for o in ops:
         o["where"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where", []) if p != "none"))
         o["where2"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where2", []) if p != "none"))
+        if o.get("op") == "count_distinct" and any((_parse_pred(p) or (0, 0))[1] == o.get("field") for p in o["where"]):
+            o["op"] = "count"                    # distinct values of a column its own filter fixes is always 1: a
+                                                 # record count (synth2 "how many Tilia cordata in ward A1": 1.00, not 14)
     split = []                                   # two values of one column ANDed always match 0 rows (Test 0281d61c:
     for o in ops:                                # row_label '2007/2008' AND '2018/2019'): one op per value instead
         by_col = {}
@@ -888,18 +892,26 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
             if f:
                 ops.append(dict(o, op=kind, field=f, field2=None))
     gq = GROUP_Q.search(row["Question"])         # "which month had the most rentals": the model picks the group column and
-    if gq and budget.ok():                       # the measure from lists, Python ranks the groups (8bf7bd6f)
-        import ground
-        low = gq.group(2).lower() in ("lowest", "fewest", "smallest", "least")
+    sq = SUPER_Q.search(row["Question"])         # the measure from lists, Python ranks the groups (8bf7bd6f)
+    planned = [(o.get("table"), o.get("field")) for o in ops if o.get("op") in ("count", "count_distinct", "lookup")
+               and not any((_parse_pred(p) or (0, 0))[1] == o.get("field") for p in o.get("where", []))
+               and o.get("table") in by_id and o.get("field") in by_id[o.get("table")].df.columns
+               and 2 <= by_id[o.get("table")].df[o.get("field")].nunique() <= 60]
+    if (gq or (sq and planned)) and budget.ok():  # a superlative over a column the plan counted unfiltered ranks that
+        import ground                            # column's groups ("the ward with the largest number of tree records"
+        low = (gq.group(2) if gq else sq.group(1)).lower() in ("lowest", "fewest", "smallest", "least")   # counted ward: 384)
         stat = "mean" if re.search(r"\b(mean|average)\b", row["Question"], re.I) else "sum"
         for t in sorted(tables, key=lambda t: t.tid not in {o.get("table") for o in ops})[:1]:
-            groups = [str(c) for c in t.df.columns if c != "row_label" and 2 <= t.df[c].nunique() <= 60]
-            nums_ = [str(c) for c in t.numeric if c not in groups][:30] + ["(number of records)"]
+            groups = [c for c in t.df.columns if c != "row_label" and 2 <= t.df[c].nunique() <= 60]
+            nums_ = [c for c in t.numeric if c not in groups][:30]
             if not groups:
                 continue
-            g = ground.pick(chat, budget, row["Question"], groups, "columns that name the groups being ranked", 1, log)
-            mm = ground.pick(chat, budget, row["Question"], nums_, "columns holding the quantity being ranked", 1, log)
-            if g:
+            labelled = lambda cs: {f"{c} (e.g. {', '.join(t.df[c].dropna().astype(str).str.strip().unique()[:3])})": str(c) for c in cs}
+            gl, ml = labelled(groups), dict(labelled(nums_), **{"(number of records)": "(number of records)"})   # example values
+            g = ([(c, "") for tt, c in planned if tt == t.tid][:1] if not gq else  # tell 'area_code (e.g. C1, C2)' from
+                 [(gl[x], w) for x, w in ground.pick(chat, budget, row["Question"], list(gl), "columns that name the groups being ranked", 1, log)])
+            mm = [(ml[x], w) for x, w in ground.pick(chat, budget, row["Question"], list(ml), "columns holding the quantity being ranked", 1, log)]
+            if g:                                # 'state (e.g. Good, Fair)': synth2 ranked wards by condition, "ward Good"
                 ops.append({"op": "group_stat", "table": t.tid, "field": mm[0][0] if mm else "(number of records)",
                             "field2": g[0][0], "stat": stat, "order": "asc" if low else "desc",
                             "where": list(dict.fromkeys(p for o in ops if o.get("table") == t.tid for p in o.get("where", [])))[:2], "where2": []})
