@@ -329,8 +329,10 @@ def candidate_predicates(tables, question, limit=40):
     # a measured quantity is a threshold, not a value to match: '50%' became stammumfg == '50' (Test 0193ab0c)
     q = re.sub(r"\bhow (?:many|much|often|long|far)\b|\b(?:at least|at most) (?:one|once)\b|\b(?:many|much|most|least|more|fewer|"
                r"less|any|all|each|every|none|some|several|few)\b", " ", q)   # quantifiers, not values: "how many" became osm_roof_shape == 'many' (48fc0042)
-    toks = {x for w in re.findall(r"[\w/.-]+", q) for x in (w, w.rstrip(".")) if len(x) >= 2}   # file names removed: tpo-groups.csv
-    # is not value 'group'; a sentence's full stop is not part of the value ('in ward A1.' never offered A1, synth2)
+    toks = {w for w in re.findall(r"[\w/.-]+", q) if len(w) >= 2}   # file names removed: tpo-groups.csv is not value 'group'
+    toks |= {w.rstrip(".") for w in toks if re.fullmatch(r"(?=.*[a-z])(?=.*\d)[\w/-]+\.", w)}   # a code before a full stop
+    # ('in ward A1.' never offered A1, synth2); a number or short word there stays out: '07:25.' is not stop_sequence 25,
+    # 'division by 67.' is not cnt 67, 'it.' is not osm_office 'it' (Test rows 129e782e, d28c224c, 6a453029)
     cands = []
     for t in tables:
         for c in t.df.columns:
@@ -699,7 +701,7 @@ SECOND = re.compile(r"^\d{4} \(\d+\)$")      # '2023 (56)': a year header's seco
 WEEKDAY_Q = re.compile(r"\bon (monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b", re.I)
 REGISTER_Q = re.compile(r"\bthe (\w+?)s? (?:register|schedule)\b", re.I)
 GROUP_Q = re.compile(r"\b(?:which|what) ([\w -]{3,30}?) (?:had|has|have|saw|recorded|shows?|gets?|got) the (most|highest|largest|biggest|greatest|lowest|fewest|smallest|least)\b", re.I)
-SUPER_Q = re.compile(r"\b(most|highest|largest|biggest|greatest|lowest|fewest|smallest|least)\b", re.I)
+SUPER_Q = re.compile(r"(?<!\bat )\b(most|highest|largest|biggest|greatest|lowest|fewest|smallest|least)\b", re.I)   # not 'at least 2'
 BLANK_Q = re.compile(r"\b(?:no|missing|blank|empty|without an?|lack(?:ing)? an?)\s+([\w-]+(?: [\w-]+)?)\s+(?:value|entry|field|recorded)", re.I)
 DATE_PART_Q = re.compile(r"\b(?:19|20)\d\d\b|\b(?:month|year)s?\b|\b(?:january|february|march|april|june|july|august|september|october|november|december)\b|\b(?-i:May)\b", re.I)
 FULL_Q = re.compile(r"\b(?:full|complete|fully populated|populated)\s+([\w-]+(?: [\w-]+)?)\s+column", re.I)
