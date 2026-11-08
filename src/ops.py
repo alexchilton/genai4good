@@ -329,7 +329,8 @@ def candidate_predicates(tables, question, limit=40):
     # a measured quantity is a threshold, not a value to match: '50%' became stammumfg == '50' (Test 0193ab0c)
     q = re.sub(r"\bhow (?:many|much|often|long|far)\b|\b(?:at least|at most) (?:one|once)\b|\b(?:many|much|most|least|more|fewer|"
                r"less|any|all|each|every|none|some|several|few)\b", " ", q)   # quantifiers, not values: "how many" became osm_roof_shape == 'many' (48fc0042)
-    toks = {w for w in re.findall(r"[\w/.-]+", q) if len(w) >= 2}   # file names removed: tpo-groups.csv is not value 'group' 
+    toks = {x for w in re.findall(r"[\w/.-]+", q) for x in (w, w.rstrip(".")) if len(x) >= 2}   # file names removed: tpo-groups.csv
+    # is not value 'group'; a sentence's full stop is not part of the value ('in ward A1.' never offered A1, synth2)
     cands = []
     for t in tables:
         for c in t.df.columns:
@@ -430,6 +431,9 @@ def execute(op, tables):
     if t is None:
         return {"error": "no such table"}
     kind = op.get("op")
+    if kind == "count_distinct" and any((_parse_pred(p) or (0, 0))[1] == fld for p in op.get("where", [])):
+        kind = "count"                           # distinct values of a column its own filter fixes is always 1: a record
+                                                 # count (synth2 "how many Tilia cordata in ward A1": 1.00, not 14)
     m, desc = _mask(t, [] if kind == "column_profile" else op.get("where", []), op.get("numeric_where", []))
     rows = t.df[m]                               # a column profile is the whole column (06ac27b3 got a November copy)
     cond = " and ".join(desc) or "all rows"
@@ -553,7 +557,7 @@ def execute(op, tables):
                 "sid": t.sid, "what": f"rows of {t.tid} where {cond}"}
     what = f"{kind} of {fld} in {t.tid}" if need_field else f"{kind} in {t.tid}"
     return {"what": what + f" where {cond}", "value": val, "also": context_stats(t, rows, fld), "rows": int(len(rows)),
-            "provenance": prov, "sid": t.sid, "field": fld if need_field else None}
+            "provenance": prov, "sid": t.sid, "field": fld if need_field else None, "op": kind}
 
 
 def _todate(s):
@@ -854,9 +858,6 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     for o in ops:
         o["where"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where", []) if p != "none"))
         o["where2"] = list(dict.fromkeys(own(p, o.get("table")) for p in o.get("where2", []) if p != "none"))
-        if o.get("op") == "count_distinct" and any((_parse_pred(p) or (0, 0))[1] == o.get("field") for p in o["where"]):
-            o["op"] = "count"                    # distinct values of a column its own filter fixes is always 1: a
-                                                 # record count (synth2 "how many Tilia cordata in ward A1": 1.00, not 14)
     split = []                                   # two values of one column ANDed always match 0 rows (Test 0281d61c:
     for o in ops:                                # row_label '2007/2008' AND '2018/2019'): one op per value instead
         by_col = {}
@@ -1003,7 +1004,7 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
         if "also" not in r:
             continue
         res = {"file": r["provenance"].split(", rows where")[0], "what": r["what"], "also": r["also"],
-               "op": o.get("op"), "field": r.get("field") or (o.get("field") if o.get("field") not in (None, "none") else None), "cond": r["provenance"].split(", rows where ", 1)[-1].split(" -> ")[0].split("; compared")[0],
+               "op": r.get("op", o.get("op")), "field": r.get("field") or (o.get("field") if o.get("field") not in (None, "none") else None), "cond": r["provenance"].split(", rows where ", 1)[-1].split(" -> ")[0].split("; compared")[0],
                "file2": next((t.locator for t in tables if t.tid == o.get("table2")), None), "field2": o.get("field2")}
         if "error" not in r:
             res["value"] = r["value"]

@@ -118,3 +118,18 @@ def test_one_character_value_only_next_to_its_column():
     assert "T1.ward == 'C'" in p and not any("T1.n ==" in x for x in p)
     _, p = ops.candidate_predicates(t, "Give 1 total for plan C.")
     assert not any("== 'C'" in x or "== '1'" in x for x in p)
+
+
+def test_value_before_a_full_stop_is_still_a_filter():
+    # 'in ward A1.' tokenised as 'a1.', so ward A1 was never offered and the plan counted every ward (synth2: 49, not 14).
+    d = pd.DataFrame({"species": ["Tilia"] * 3 + ["Acer"] * 2, "ward": ["A1", "A1", "B2", "A1", "B2"]})
+    _, p = ops.candidate_predicates([ops.Table("T1", "SRC_w", "", d)], "Count the register's Tilia records in ward A1.")
+    assert "T1.ward == 'A1'" in p
+
+
+def test_distinct_count_of_a_filtered_column_counts_records():
+    # count_distinct species where species = 'Tilia' is always 1; the answer printed "1.00 trees" beside 2 records.
+    d = pd.DataFrame({"species": ["Tilia"] * 3 + ["Acer"] * 2, "ward": ["A1", "A1", "B2", "A1", "B2"]})
+    r = ops.execute({"op": "count_distinct", "table": "T1", "field": "species",
+                     "where": ["T1.species == 'Tilia'", "T1.ward == 'A1'"]}, [ops.Table("T1", "SRC_w", "", d)])
+    assert r["value"] == 2 and r["op"] == "count"
