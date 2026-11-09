@@ -184,6 +184,16 @@ def _thresholds(question):
     return list(dict.fromkeys(out))
 
 
+PCT_Q = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?[- ]percentile|\bp(\d\d)\b|\bmedian\b", re.I)
+ADM_Q = re.compile(r"admissib|after (?:our|the) filter|valid range", re.I)
+ADM_RANGE = re.compile(r"(-?\d+(?:\.\d+)?)\s*(?:<=|≤)\s*DSM\s*[-−–]\s*DTM\s*(?:<=|≤)\s*(-?\d+(?:\.\d+)?)", re.I)
+
+
+def _percentiles(question):
+    """'95th percentile', 'p95', 'median' -> [95.0, 50.0]; the guide's rule is NumPy method="linear" (Analysis.md)."""
+    return list(dict.fromkeys(50.0 if m.group(0).lower() == "median" else float(m.group(1) or m.group(2)) for m in PCT_Q.finditer(question)))
+
+
 PIXEL_Q = re.compile(r"\bpixels?\b|cell size|resolution|one cell|per cell|grid spacing", re.I)
 
 
@@ -245,7 +255,7 @@ def raster_facts(question, sids, context=""):
                         row0 = 0
                 except Exception:
                     continue
-                a = arrs[0] - arrs[1] if kind == "diff" else arrs[0]
+                a = arrs[0].astype("float64") - arrs[1].astype("float64") if kind == "diff" else arrs[0]   # "read source values as float64 before DSM minus DTM"
                 a = np.ma.masked_invalid(a)
                 rows = np.arange(row0, row0 + a.shape[0])
                 area_row = _cell_area(ds, rows)
@@ -269,6 +279,20 @@ def raster_facts(question, sids, context=""):
                               f"{100 * hm2 / tot:.2f}% of the valid area).")
                         if geom is not None:
                             hits.setdefault((thr, u, t), []).append((zlab, hm2, geom, tot))
+                    rng = ADM_RANGE.search(notes) if kind == "diff" and ADM_Q.search(question) else None
+                    for p in ([] if ADM_Q.search(question) else _percentiles(question)):   # an admissible p95 question gets no raw p95 to confuse it with
+                        s += f" Raw {p:g}th percentile {np.percentile(v, p, method='linear'):.4f}."
+                    if rng:                            # "only when a question asks for the admissible statistic, retain 0 <= DSM-DTM <= 30" (f66e1f41)
+                        lo, up = float(rng.group(1)), float(rng.group(2))
+                        ok = (v >= lo) & (v <= up)
+                        w = v[ok]
+                        s += (f" Admissible range {lo:g} <= DSM-DTM <= {up:g} (inclusive, no clipping): {int(ok.sum()):,} admissible cells,"
+                              f" {int((~ok).sum()):,} cells fail the rule")
+                        if w.size:
+                            s += f"; admissible mean {w.mean():.4f}, min {w.min():.4f}, max {w.max():.4f}; raw mean minus admissible mean {v.mean() - w.mean():.4f}"
+                            for p in _percentiles(question) or [95.0]:
+                                s += f"; admissible {p:g}th percentile {np.percentile(w, p, method='linear'):.4f}"
+                        s += "."
                     lines.append((s, ss[0], f"zonal statistics inside {zlab}", s[:120]))
                 else:
                     codes, inv = np.unique(a.compressed(), return_inverse=True)

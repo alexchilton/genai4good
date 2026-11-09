@@ -79,3 +79,55 @@ def test_answer_is_not_cut_inside_a_quoted_name():
     assert sentences("The house marked “Fire Eng. Ho.” in block L has 1 storey. It is frame.") == [
         "The house marked “Fire Eng. Ho.” in block L has 1 storey.", "It is frame."]
     assert len(sentences('The main is 7" wide. The other is 4" wide.')) == 2
+
+
+def _sources(monkeypatch, files):
+    """files: {sid: (name, path or None, text)} served through tools.name/path/text."""
+    import tools
+    monkeypatch.setattr(tools, "name", lambda s: files[s][0])
+    monkeypatch.setattr(tools, "path", lambda s: files[s][1])
+    monkeypatch.setattr(tools, "text", lambda s: files[s][2])
+
+
+def test_admissible_filter_drops_out_of_range_cells_without_clipping(tmp_path, monkeypatch):
+    # f66e1f41: "how many pixels fail our admissibility rule, and what p95 remains". Without the guide's 0 <= DSM-DTM <= 30
+    # filter the facts only had the raw p95 of all cells, so the 415 m spike and the negative cells stayed in.
+    import numpy as np
+    import rasterio
+    from rasterio.transform import from_origin
+    import raster
+    d = np.array([[-1.0, 0.0, 5.0, 30.0], [31.0, 415.0, 2.5, 7.25], [1.0, 1.0, 1.0, 1.0], [3.0, 3.0, 3.0, 3.0]])
+    dtm = np.full((4, 4), 100.0, dtype="float32")   # exact in float32, so the 30.0 cell sits on the inclusive bound
+    for nm, arr in (("surface.tif", (dtm + d).astype("float32")), ("terrain.tif", dtm)):
+        with rasterio.open(tmp_path / nm, "w", driver="GTiff", height=4, width=4, count=1, dtype="float32",
+                           crs="EPSG:27700", transform=from_origin(0, 4, 1, 1)) as ds:
+            ds.write(arr, 1)
+    _sources(monkeypatch, {"S": ("surface.tif", tmp_path / "surface.tif", ""), "T": ("terrain.tif", tmp_path / "terrain.tif", ""),
+                           "G": ("Analysis.md", None, "Only when a question asks for the admissible statistic, retain 0 <= DSM-DTM <= 30 metres, inclusive.")})
+    facts = " ".join(f[0] for f in raster.raster_facts("What is the raw maximum height difference, how many pixels fail our admissibility rule, and what p95 remains?",
+                                                       ["S", "T", "G"]))
+    f32 = (dtm + d).astype("float32").astype("float64") - dtm.astype("float64")
+    ok = f32[(f32 >= 0) & (f32 <= 30)]
+    assert "3 cells fail the rule" in facts and "13 admissible cells" in facts
+    assert f"admissible 95th percentile {np.percentile(ok, 95):.4f}" in facts
+    assert "Raw 95th" not in facts                    # no raw p95 beside the admissible one for the 3B to confuse
+
+
+def test_point_on_the_polygon_boundary_is_selected(tmp_path, monkeypatch):
+    # Analysis.md: "for point selections include polygon boundaries". contains_xy dropped them: Eastern blocks lost 7 of
+    # 3,135,675 records (53949fcf, ee3dff0a).
+    import laspy
+    import numpy as np
+    from shapely.geometry import box
+    import lazfacts
+    h = laspy.LasHeader(point_format=3, version="1.2")
+    h.scales, h.offsets = np.array([0.01, 0.01, 0.01]), np.zeros(3)
+    las = laspy.LasData(h)
+    las.x, las.y, las.z = np.array([5.0, 10.0, 20.0]), np.array([5.0, 5.0, 5.0]), np.array([1.0, 2.0, 3.0])
+    las.classification = np.array([2, 2, 2], dtype=np.uint8)
+    las.write(tmp_path / "p.laz")
+    _sources(monkeypatch, {"L": ("p.laz", tmp_path / "p.laz", "")})
+    monkeypatch.setattr(lazfacts, "CACHE", tmp_path)
+    z = lazfacts._in_zone("L", "zone", box(0, 0, 10, 10))   # x = 10 lies on the edge
+    assert z["points"] == 2 and z["classes"] == {"2": 2}
+    assert abs(z["zpct"]["2"][50] - 1.5) < 1e-9       # linear interpolation, the guide's percentile rule

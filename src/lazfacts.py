@@ -68,21 +68,30 @@ def _summary(sid):
 
 
 def _in_zone(sid, label, geom):
-    """{points, classes} of the LAZ records whose x/y fall inside one polygon (cached per file and zone)."""
+    """{points, classes, zpct} of the LAZ records whose x/y fall on or inside one polygon (cached per file and zone).
+    zpct[class] holds the 0th..100th percentiles of Z (NumPy method="linear", the guide's rule)."""
     f = CACHE / f"{sid}__zone_{re.sub(r'[^A-Za-z0-9]+', '_', label)[:40]}.json"
     if f.exists():
-        return json.loads(f.read_text())
+        old = json.loads(f.read_text())
+        if "zpct" in old:                          # caches from before the boundary rule and the Z percentiles are rebuilt
+            return old
     import laspy
     import shapely
     shapely.prepare(geom)
-    out = {"points": 0, "classes": {}}
+    out = {"points": 0, "classes": {}, "zpct": {}}
+    zs, cs = [], []
     with laspy.open(tools.path(sid)) as rd:
         for chunk in rd.chunk_iterator(2_000_000):
             x, y = np.asarray(chunk.x), np.asarray(chunk.y)
-            inside = shapely.contains_xy(geom, x, y)
+            inside = shapely.intersects_xy(geom, x, y)   # "for point selections include polygon boundaries" (Analysis.md)
             out["points"] += int(inside.sum())
-            for c, n in zip(*np.unique(np.asarray(chunk.classification)[inside], return_counts=True)):
-                out["classes"][str(int(c))] = out["classes"].get(str(int(c)), 0) + int(n)
+            zs.append(np.asarray(chunk.z)[inside]); cs.append(np.asarray(chunk.classification)[inside])
+    z, c = (np.concatenate(zs), np.concatenate(cs)) if zs else (np.zeros(0), np.zeros(0))
+    for k, n in zip(*np.unique(c, return_counts=True)):
+        out["classes"][str(int(k))] = int(n)
+        out["zpct"][str(int(k))] = [float(v) for v in np.percentile(z[c == k], np.arange(101), method="linear")]
+    if z.size:
+        out["zpct"]["all"] = [float(v) for v in np.percentile(z, np.arange(101), method="linear")]
     f.write_text(json.dumps(out))
     return out
 
@@ -103,6 +112,14 @@ def zone_facts(question, sids, s, sid, name, dec):
             "; by classification: " + "; ".join(f"class {c}: {v:,} ({100 * v / n:.{dec}f}%)" for c, v in cls) if n else "")
             + ("" if s.get("crs") else " (the LAZ records no CRS; read in the polygon file's coordinates, which overlap the tile)") + ".",
             sid, f"{name}, inside {label}", f"{n} records inside {label}"))
+        pct = [p for p in raster._percentiles(question) if float(p).is_integer()]
+        named = {int(x) for x in re.findall(r"(?:class(?:es|ification)?(?: codes?)?|labell?ed|code)[\s-]+(\d{1,3})\b", question.lower())}
+        for c in (sorted(named) or ["all"]) if pct and re.search(r"\bz\b|elevation|point height", question, re.I) else []:
+            zp = z["zpct"].get(str(c))
+            if zp:                                 # "the 95th percentile of code-2 point Z" (53949fcf)
+                out.append((f"{name}: point Z of " + (f"classification {c}" if c != "all" else "all") + f" records inside {label}: "
+                            + "; ".join(f"{p:g}th percentile {zp[int(p)]:.4f}" for p in pct) + f" (point elevation Z, not height above ground; "
+                            f"min {zp[0]:.4f}, max {zp[100]:.4f}).", sid, f"{name}, Z inside {label}", f"class {c} Z p{int(pct[0])} {zp[int(pct[0])]:.4f}"))
     return out
 
 
