@@ -12,7 +12,7 @@ import re
 import numpy as np
 
 import catalog
-from common import fmt as _fmt
+from common import COMPARE_Q, compare_line, fmt as _fmt
 import tools
 
 FT = 0.3048006096012192                           # US survey foot in metres
@@ -100,13 +100,14 @@ def zone_facts(question, sids, s, sid, name, dec):
     """Records inside each polygon the question names (ee3dff0a: 'within North quay, how many actual point records').
     A LAZ without a CRS is read in the polygons' own coordinates when they overlap its extent."""
     import raster
-    out = []
+    out, per = [], []
     for label, geom, zsid in raster._zones(question, sids, None):
         x0, y0, x1, y1 = geom.bounds
         if x1 < s["mins"][0] or x0 > s["maxs"][0] or y1 < s["mins"][1] or y0 > s["maxs"][1]:
             continue
         z = _in_zone(sid, label, geom)
         n = z["points"]
+        per.append((label, z))
         cls = sorted(((int(c), v) for c, v in z["classes"].items()), key=lambda t: -t[1])
         out.append((f"{name}: point records whose x/y fall inside {label} ({tools.name(zsid)}): {n:,}" + (
             "; by classification: " + "; ".join(f"class {c}: {v:,} ({100 * v / n:.{dec}f}%)" for c, v in cls) if n else "")
@@ -120,6 +121,13 @@ def zone_facts(question, sids, s, sid, name, dec):
                 out.append((f"{name}: point Z of " + (f"classification {c}" if c != "all" else "all") + f" records inside {label}: "
                             + "; ".join(f"{p:g}th percentile {zp[int(p)]:.4f}" for p in pct) + f" (point elevation Z, not height above ground; "
                             f"min {zp[0]:.4f}, max {zp[100]:.4f}).", sid, f"{name}, Z inside {label}", f"class {c} Z p{int(pct[0])} {zp[int(pct[0])]:.4f}"))
+    named = sorted({int(x) for x in re.findall(r"(?:class(?:es|ification)?(?: codes?)?|labell?ed|code)[\s-]+(\d{1,3})\b", question.lower())})
+    if COMPARE_Q.search(question) and len(per) >= 2:   # "which selects more code-9 point records? Give both counts": the 3B
+        for c in named or ["all"]:                     # took another class's count and named the smaller zone (539eea94)
+            zv = [(lb, z["classes"].get(str(c), 0) if c != "all" else z["points"]) for lb, z in per]
+            what = f"classification {c} point records" if c != "all" else "point records"
+            out.insert(0, (compare_line(f"{name} {what} inside each zone", zv, "", 0), sid, f"{name}, comparison of {len(zv)} zones",
+                           "; ".join(f"{lb} {v}" for lb, v in zv)))
     return out
 
 

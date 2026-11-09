@@ -12,7 +12,7 @@ import re
 
 import numpy as np
 
-from common import fmt as _fmt
+from common import COMPARE_Q, compare_line, fmt as _fmt
 import tools
 
 GENERIC = {"study", "area", "areas", "zone", "zones", "the", "and", "of", "site", "block", "blocks",
@@ -244,6 +244,7 @@ def raster_facts(question, sids, context=""):
             zones = _zones(question, sids, ds.crs) or [("the whole raster", None, None)]
             unit = _unit(ds.crs)
             hits = {}                                  # threshold -> [(zone, m2)], for the union of two named zones
+            cmp = {}                                   # (statistic, unit, decimals) -> [(zone, value)], for the comparison lines
             for zlab, geom, zsid in zones:
                 try:
                     if geom is not None:
@@ -271,6 +272,7 @@ def raster_facts(question, sids, context=""):
                     v = a.compressed().astype(float)
                     s = (f"{where}: {n:,} valid cells, {_fmt(tot)} m2{_cover(geom, ds.crs, tot)}; mean {v.mean():.4f}, min {v.min():.4f}, max {v.max():.4f}"
                          f" ({'feet' if unit == 'ft' else 'metres'}).")
+                    st = [("mean", v.mean(), "", 4), ("maximum", v.max(), "", 4)]
                     for thr, u in _thresholds(question):
                         t = thr / FT if (u == "m" and unit == "ft") else thr * FT if (u == "ft" and unit == "m") else thr
                         hit = valid & (a.filled(-np.inf) >= t)
@@ -279,9 +281,11 @@ def raster_facts(question, sids, context=""):
                               f"{100 * hm2 / tot:.2f}% of the valid area).")
                         if geom is not None:
                             hits.setdefault((thr, u, t), []).append((zlab, hm2, geom, tot))
+                        st.append((f"area at or above {thr:g} {u}", hm2, "m2", 2))
                     rng = ADM_RANGE.search(notes) if kind == "diff" and ADM_Q.search(question) else None
                     for p in ([] if ADM_Q.search(question) else _percentiles(question)):   # an admissible p95 question gets no raw p95 to confuse it with
                         s += f" Raw {p:g}th percentile {np.percentile(v, p, method='linear'):.4f}."
+                        st.append((f"raw {p:g}th percentile", np.percentile(v, p, method='linear'), "", 4))
                     if rng:                            # "only when a question asks for the admissible statistic, retain 0 <= DSM-DTM <= 30" (f66e1f41)
                         lo, up = float(rng.group(1)), float(rng.group(2))
                         ok = (v >= lo) & (v <= up)
@@ -290,10 +294,15 @@ def raster_facts(question, sids, context=""):
                               f" {int((~ok).sum()):,} cells fail the rule")
                         if w.size:
                             s += f"; admissible mean {w.mean():.4f}, min {w.min():.4f}, max {w.max():.4f}; raw mean minus admissible mean {v.mean() - w.mean():.4f}"
+                            st.append(("admissible mean", w.mean(), "", 4))
                             for p in _percentiles(question) or [95.0]:
                                 s += f"; admissible {p:g}th percentile {np.percentile(w, p, method='linear'):.4f}"
+                                st.append((f"admissible {p:g}th percentile", np.percentile(w, p, method='linear'), "", 4))
                         s += "."
                     lines.append((s, ss[0], f"zonal statistics inside {zlab}", s[:120]))
+                    if geom is not None:
+                        for k, x, uu, dd in st:
+                            cmp.setdefault((k, uu, dd), []).append((zlab, float(x)))
                 else:
                     codes, inv = np.unique(a.compressed(), return_inverse=True)
                     w = np.bincount(inv, weights=cell_m2[valid])
@@ -333,6 +342,13 @@ def raster_facts(question, sids, context=""):
                     if g:
                         lines.insert(0, (g, ss[0], f"extent of {tools.name(ss[0])}", g[:120]))
                     areas[(label, zlab)] = ({int(c): float(x) for c, x in zip(codes, w)}, ss[0], A, B)
+            if COMPARE_Q.search(question) and len(zones) >= 2 and (kind == "diff" or not any(k == "diff" for _, _, k in layers)):   # "which has the higher admissible p95, and which has the larger raw >=6 m area" (f1a37565)
+                for (k, uu, dd), zv in cmp.items():
+                    asked = {"mean": r"\bmean|\baverage", "maximum": r"\bmax", "area": r"\barea|\bcells?\b|\bpixels?\b",
+                             "percentile": r"percentile|\bp\d\d\b|\bmedian"}
+                    if len(zv) >= 2 and any(w in k and re.search(r, question, re.I) for w, r in asked.items()) \
+                            and (k.startswith("admissible") == bool(re.search(r"admissib", question, re.I)) or "area" in k):
+                        lines.append((compare_line(f"{label} {k}", zv, uu, dd), ss[0], f"comparison of {len(zv)} zones", f"{k}: " + ", ".join(z for z, _ in zv)))
             for (thr, u, t), zs in hits.items():         # "the area covered by either study": naive sum, union, double count (97eb78f5)
                 if len(zs) >= 3:                         # "rank shares rather than just picking the largest area" (c55d7801)
                     rk = sorted(zs, key=lambda z: -z[1] / z[3])
@@ -352,7 +368,7 @@ def raster_facts(question, sids, context=""):
                     uw = rasterio.windows.from_bounds(*ug.bounds, transform=ds.transform).round_offsets()
                 except Exception:
                     continue
-                x = np.ma.masked_invalid(ua[0] - ua[1] if kind == "diff" else ua[0])
+                x = np.ma.masked_invalid(ua[0].astype("float64") - ua[1].astype("float64") if kind == "diff" else ua[0])
                 ur = _cell_area(ds, np.arange(max(int(uw.row_off), 0), max(int(uw.row_off), 0) + x.shape[0]))
                 um2 = float(((~np.ma.getmaskarray(x) & (x.filled(-np.inf) >= t)) * ur[:, None]).sum())
                 naive = sum(m for _, m, _, _ in zs)

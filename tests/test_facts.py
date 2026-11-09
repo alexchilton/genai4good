@@ -131,3 +131,26 @@ def test_point_on_the_polygon_boundary_is_selected(tmp_path, monkeypatch):
     z = lazfacts._in_zone("L", "zone", box(0, 0, 10, 10))   # x = 10 lies on the edge
     assert z["points"] == 2 and z["classes"] == {"2": 2}
     assert abs(z["zpct"]["2"][50] - 1.5) < 1e-9       # linear interpolation, the guide's percentile rule
+
+
+def test_zone_comparison_uses_the_named_class_not_the_largest(tmp_path, monkeypatch):
+    # 539eea94: "which selects more code-9 point records?" The 3B quoted Harbour-crossing's class-2 count (969,628) as its
+    # class-9 count and named the smaller zone. Python now states the order of the named class's counts.
+    import laspy
+    import numpy as np
+    from shapely.geometry import box
+    import lazfacts
+    import raster
+    h = laspy.LasHeader(point_format=3, version="1.2")
+    h.scales, h.offsets = np.array([0.01, 0.01, 0.01]), np.zeros(3)
+    las = laspy.LasData(h)
+    xa, xb = [1, 2, 3, 4, 5, 6], [21, 22, 23]                  # zone A: four class 2 and two class 9; zone B: three class 9
+    las.x = np.array(xa + xb, dtype=float); las.y = np.full(9, 5.0); las.z = np.ones(9)
+    las.classification = np.array([2, 2, 2, 2, 9, 9, 9, 9, 9], dtype=np.uint8)
+    las.write(tmp_path / "p.laz")
+    _sources(monkeypatch, {"L": ("p.laz", tmp_path / "p.laz", "")})
+    monkeypatch.setattr(lazfacts, "CACHE", tmp_path)
+    monkeypatch.setattr(raster, "_zones", lambda q, s, c: [("Zone A", box(0, 0, 10, 10), "L"), ("Zone B", box(20, 0, 30, 10), "L")])
+    s = {"mins": [0, 0, 0], "maxs": [30, 10, 1], "crs": "x"}
+    lines = [f[0] for f in lazfacts.zone_facts("Between Zone A and Zone B, which selects more code-9 point records?", ["L"], s, "L", "p.laz", 2)]
+    assert "Comparison, p.laz classification 9 point records inside each zone: Zone B 3 > Zone A 2; highest: Zone B" in lines[0]

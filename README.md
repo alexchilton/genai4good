@@ -43,6 +43,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   | 69 | 1.000 | 1.000 | 0.983 | 0.914 | sampled drafts keep every figure of the temperature-0 draft (f23660d, v30); MiniCPM5-2B in the same pipeline: 0.833 / 0.750 / 0.862 / 0.895 |
   | 69t | 1.000 | 1.000 | 0.983 | 0.914 | the same with qwen2.5-3b-trim: every row and Train identical (9bd4fb3) |
   | 70 | 1.000 | 1.000 | 0.983 | 0.914 | lidar conventions: admissible range, linear percentiles, float64 DSM-DTM, boundary points (b4cd41a, v31) |
+  | 71 | 1.000 | 1.000 | 0.983 | 0.914 | comparison facts for named raster/LAZ zones (`common.compare_line`): 'A 19,654.38 m2 > B 15,779.44 m2; highest: A'; every row and Train identical |
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
 - Synthetic set 2 (`dev/synth2/`: 6 towns, 3 column-name schemes, 8 question families x 4 wordings; wordings 0-1 dev, 2-3 held out, so a fix tuned to the wordings read shows as a gap):

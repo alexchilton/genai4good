@@ -34,3 +34,19 @@ def sentences(text):
             out.append(text[start:m.start()]); start = m.end()
     out.append(text[start:])
     return out
+
+
+COMPARE_Q = __import__("re").compile(r"\bwhich\b[^?]*\b(?:higher|larger|greater|more|lower|smaller|fewer|less|bigger)\b"
+                                     r"|\b(?:higher|larger|greater|bigger|lower|smaller|more|fewer)\b[^?]*\bthan\b|\bcompare|\bbetween\b[^?]*\band\b", __import__("re").I)
+
+
+def compare_line(metric, values, unit="", d=2):
+    """'raw >= 6 m area: North quay 19,654.38 m2 > Eastern blocks 15,779.44 m2; highest: North quay.' The 3B read two
+    values right and named the wrong one as larger (f1a37565, 539eea94), so Python states the order."""
+    vs = sorted(values, key=lambda t: -t[1])
+    u = f" {unit}" if unit else ""
+    order = " > ".join(f"{k} {fmt(v, d)}{u}" for k, v in vs) if len({v for _, v in vs}) == len(vs) else \
+        "; ".join(f"{k} {fmt(v, d)}{u}" for k, v in vs)
+    top = [k for k, v in vs if v == vs[0][1]]
+    return (f"Comparison, {metric}: {order}; highest: {top[0]}, lowest: {vs[-1][0]}." if len(top) == 1
+            else f"Comparison, {metric}: {order}; tie between {' and '.join(top)}.")
