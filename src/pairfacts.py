@@ -20,6 +20,7 @@ def pair_facts(question, sids, dec=2):
     if not asks or not re.search(r"\bcomplete\b|\bboth\b", question, re.I):
         return []
     out = []
+    parts = []                                   # one line for all pairs: two similar lines got the 7,679 copied to both (c937a180)
     for sid in sids:
         if not tools.name(sid).lower().endswith((".csv", ".txt", ".tsv")):
             continue
@@ -38,10 +39,14 @@ def pair_facts(question, sids, dec=2):
             n = int((~ba & ~bb).sum())
             found.append(n)
             ex = d.loc[~ba & ~bb, [ca, cb]].head(1)
-            sample = f"; first complete pair {ex.iloc[0, 0]}, {ex.iloc[0, 1]}" if len(ex) else ""
-            out.append((f"{tools.name(sid)}: rows with both {ca} and {cb} nonblank (complete pairs): {n:,} of {len(d):,}; {ca} nonblank "
-                        f"{int((~ba).sum()):,}, {cb} nonblank {int((~bb).sum()):,}{sample}.", sid, f"{tools.name(sid)}, {ca} and {cb}", n))
-        if len(found) >= 2 and re.search(r"\b(?:are|is) (?:the )?(?:projected |planar |other |those )?(?:coordinates?|positions?|locations?) (?:still )?available\b", question, re.I):
-            # one of the pairs is asked about as an alternative to an empty one
-            out[-1] = out[-1] + ("Yes" if found[-1] > 0 else "No",)
+            if n == 0:
+                parts.append(f"complete {ca}/{cb} pairs: 0 (NONE; {ca} is blank in {int(ba.sum()):,} rows, {cb} in {int(bb.sum()):,})")
+            else:
+                parts.append(f"complete {ca}/{cb} pairs: {n:,} of {len(d):,} rows" + (f" (first: {ex.iloc[0, 0]}, {ex.iloc[0, 1]})" if len(ex) else ""))
+        if parts:
+            v = ""
+            if len(found) >= 2 and re.search(r"\b(?:are|is) (?:the )?(?:projected |planar |other |those )?(?:coordinates?|positions?|locations?) (?:still )?available\b", question, re.I):
+                v = "Yes" if found[-1] > 0 else "No"   # the second pair is asked about as the alternative to the first
+            out.append((f"{tools.name(sid)} ({len(d):,} rows): " + "; ".join(parts) + ".", sid, tools.name(sid), found[-1] if found else "") + ((v,) if v else ()))
+            parts = []
     return out
