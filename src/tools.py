@@ -83,32 +83,47 @@ TABLE_CACHE = RAW.parent / "cache" / "tables"
 
 
 def pdf_tables(sid):
-    """[(physical page, caption, rows)] for the ruled/aligned tables PyMuPDF's table finder sees in a PDF; each cell's text is
-    re-read from the page inside the cell's box, so words keep their spaces (the finder's own text drops them:
-    'CMSAFSARAH 2'). The caption is the nearest 'Table N ...' block above the table. Cached per source."""
+    """[(physical page, caption, rows)] for the ruled tables pdfplumber's table finder sees in a PDF; each cell's text is
+    re-read from the page inside the cell's box, so words keep their spaces. The caption is the nearest 'Table N ...' line
+    above the table. Cached per source. pdfplumber (MIT) replaces PyMuPDF (AGPL-3.0): the challenge rules allow only
+    permissive, non-copyleft licences for incorporated code (Official Rules 9b)."""
     out = TABLE_CACHE / f"{sid}.json"
     if out.exists():
         return json.loads(out.read_text())
     import re
-    import pymupdf
+    import pdfplumber
     res = []
     try:
-        for pn, page in enumerate(pymupdf.open(path(sid))):
-            try:
-                tabs = page.find_tables().tables
-            except Exception:
-                continue
-            blocks = page.get_text("blocks") if tabs else []
-            for t in tabs:
-                rows = []
-                for r in t.rows:
-                    cells = [" ".join(page.get_text("text", clip=c).split()) if c else "" for c in r.cells]
-                    if any(cells):
-                        rows.append(cells)
-                caps = [b for b in blocks if b[3] <= t.bbox[1] + 2 and re.match(r"\s*Table\s*\d+", b[4], re.I)]
-                cap = " ".join(max(caps, key=lambda b: b[3])[4].split())[:200] if caps else ""
-                if len(rows) >= 2 and max(len(r) for r in rows) >= 2:
-                    res.append((pn + 1, cap, rows))
+        with pdfplumber.open(path(sid)) as pdf:
+            for pn, page in enumerate(pdf.pages):
+                try:
+                    tabs = page.find_tables()
+                    h = [e for e in page.edges if e["orientation"] == "h"]
+                    extra = sorted({round(e["x1"], 1) for t in tabs for e in h if abs(e["x0"] - t.bbox[2]) < 2 and e["x1"] > t.bbox[2] + 5}
+                                   | {round(e["x0"], 1) for t in tabs for e in h if abs(e["x1"] - t.bbox[0]) < 2 and e["x0"] < t.bbox[0] - 5})
+                    if extra:                  # row rules run past the last vertical rule: a column with no closing line
+                        tabs = page.find_tables({"explicit_vertical_lines": extra})   # (kenya.pdf Table 3 lost 'Scenario 7')
+                except Exception:
+                    continue
+                lines = page.extract_text_lines(x_tolerance=1) if tabs else []   # the default 3 ran words together: "Table3. Theproportionof"
+                for t in tabs:
+                    rows = []
+                    for r in t.rows:
+                        cells = []
+                        for c in r.cells:
+                            try:
+                                cells.append(" ".join((page.crop(c).extract_text(x_tolerance=1) or "").split()) if c else "")
+                            except Exception:
+                                cells.append("")
+                        if any(cells):
+                            rows.append(cells)
+                    caps = [l for l in lines if l["bottom"] <= t.bbox[1] + 2 and re.match(r"\s*Table\s*\d+", l["text"], re.I)]
+                    cap = " ".join(max(caps, key=lambda l: l["bottom"])["text"].split())[:200] if caps else ""
+                    while rows and sum(bool(c) for c in rows[0]) == 1:   # a page-wide rule pulled the caption and body text in
+                        m = re.search(r"Table\s*\d+.*", next(c for c in rows.pop(0) if c))   # as a one-cell first row (kenya.pdf p. 14)
+                        cap = cap or (" ".join(m.group(0).split())[:200] if m else "")
+                    if len(rows) >= 2 and max(len(r) for r in rows) >= 2:
+                        res.append((pn + 1, cap, rows))
     except Exception:
         res = []
     TABLE_CACHE.mkdir(parents=True, exist_ok=True)
