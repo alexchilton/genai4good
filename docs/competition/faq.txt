@@ -1,0 +1,239 @@
+                            Frequently Asked Questions
+This document is updated regularly as new questions come in. We do our best to capture answers here so that
+    everyone has access to the same information. If you’re an applicant, this should be your first stop whenever
+                                    you have a question about the Challenge.
+
+                        Do you have questions not answered here? Ask them here.
+
+
+
+
+General Information
+What is the GenAI for Good Challenge: Cities Edition?
+
+The GenAI for Good Challenge: Cities Edition is a global initiative connecting teams building
+generative AI solutions with city governments across Europe and Central Asia to co-develop and
+deploy responsible, open-source AI for real urban challenges. In this second edition of the Challenge,
+IEEE Humanitarian Technologies and UNDP are working together, pairing IEEE’s global network of
+engineers and technical experts with UNDP’s local expertise.
+
+Why is this challenge unique compared to other generative AI initiatives?
+​
+It’s deployment-focused. Teams work on real, city-owned use cases identified by UNDP, build on the
+open-source GENIE.AI framework, access funding to move beyond the lab, and collaborate with city
+stakeholders to pilot solutions.
+
+What are the city use cases?
+
+Transit Route Planning AI Assistant (Pristina, Kosovo*): A multilingual GenAI assistant that helps
+municipal planners pull together transport routes, traffic data, and residents’ feedback so the public
+transit system can adapt as the city grows. View full Pristina use case brief >>
+
+
+
+
+                                                                                                                   1
+Energy Advisory AI Assistant (Rivne, Ukraine): A GenAI-powered energy efficiency assistant that
+walks residents, homeowner associations, and small businesses from a building profile to indicative
+costs, financing options, and a ready-to-share report. View full Rivne use case brief >>
+
+Green Infrastructure AI Assistant (Skopje, North Macedonia): A GenAI solution that connects
+records scattered across formats and departments to the city’s digital Green Cadastre, supporting
+decisions that safeguard its trees and green spaces. View full Skopje use case brief >>​
+
+
+*References to Kosovo shall be understood to be in the context of Security Council resolution 1244 (1999).
+
+
+Are solutions limited to the cities listed in the use cases?
+Initial pilots are designed for Pristina, Rivne, and Skopje. Solutions are built as open source so other
+cities can adapt and scale them.
+
+
+Eligibility
+Who can participate?
+Teams of at least two individuals, each 18 or older (or the age of majority where they live, whichever is
+older). The Challenge is open to legal residents of the United States and other countries where
+permitted by local law. Residents of countries or jurisdictions subject to U.S. Treasury Department
+(OFAC) sanctions are not eligible.
+
+Are IEEE and non-IEEE members able to be part of a team?
+Yes. Both IEEE members and non-members may participate on teams.
+
+Do teams need an IEEE member or is IEEE membership required to apply?
+It is not a requirement to be an IEEE member to apply.
+
+Are there licensing requirements for solutions?
+Yes. All code your team produces during the Challenge will be publicly released under the Apache
+2.0 license, along with any data used to fine-tune AI models. Any other open-source code, tools, or
+
+
+
+
+                                                                                                             2
+resources you incorporate must be licensed under Apache 2.0, MIT, or a similar permissive,
+non-copyleft, OSI-approved license.
+
+Are companies eligible to compete?
+
+No. The Challenge is open to teams of at least two individuals. Corporate entities and organizations
+are not eligible. For comprehensive eligibility criteria, please consult the full competition rules.
+
+What are the Challenge guidelines?
+The Official Rules serve as the Challenge guidelines. Read them here.
+
+
+
+Teams
+What expertise is required?
+No single formula. Teams should include the skills needed to build the proposed prototype (e.g., AI
+engineering, domain expertise in urban transit, energy efficiency, or green infrastructure, UX, project
+management). Your application must demonstrate capacity to deliver what you propose.
+
+Do I need a full team to start the application?
+Your submission must list the first and last name and email address of every team member, so your
+team of at least two needs to be in place before you submit.
+
+How large can a team be?
+Teams need at least two members. Beyond that, size should reflect your solution’s needs. Each
+individual may join only one team, and anyone found on more than one team will be disqualified from
+all of them.
+
+Do teams need a member from the pilot city?
+It’s not a requirement to have a team member from the pilot city. City stakeholders and local experts
+are part of the process from the start, and Finalists incorporate their guidance during prototype
+development.
+
+
+
+
+                                                                                                       3
+Timeline & Process
+When do applications open and what’s the high-level schedule?
+   ●​ Applications open 5 November 2026 and close 13 December 2026 at 23:59 EST.
+
+   ●​ Date TBD: Live Q&A session for applicants.
+
+   ●​ Finalists and winners are selected in 2027, with piloting through 31 December 2027.
+
+
+What are the stages of the Challenge?
+Phase 1: Open Call (written application) → Phase 2: Use Case Sprint (workshops and revised
+proposals) → Phase 3: Prototype development and pitch → Phase 4: Piloting for the three winning
+teams through 2027.
+
+Is the evaluation only on technical performance, or is there implementation in the
+evaluation?
+Both. Every phase is scored on four criteria: Use Case Alignment (20%), Impact Potential (25%),
+Team Capability (20%), and Technical Approach (35%). Implementation is built into the later
+phases:
+
+   ●​ Phase 1 evaluates your narrative application and skills assessment. Up to 20 Semi-Finalists
+       advance.
+   ●​ Phases 2 and 3 evaluate your revised proposal, then your prototype and pitch, with guidance
+       from local stakeholders. Nine Finalists (three per city) build prototypes, and one winning
+       team per city goes on to pilot its solution.
+
+Is the first round a presentation or documentation?
+The first round is written. Teams submit a technical skills assessment on Zindi and a narrative
+proposal on the Funding Portal. The steps are in the next question.
+
+How do I apply?
+
+Follow these steps to apply:
+
+
+
+
+                                                                                                4
+   1.​ Review the Official Rules, including eligibility, Challenge phases, and timeline on the
+       Challenge page.
+   2.​ Choose your city. Each team selects one use case, and full use case briefs are available on
+       the Challenge website.
+   3.​ Plan your build. Solutions are open source and built with the GENIE.AI framework.
+   4.​ Complete the technical skills assessment on Zindi, a practical evaluation of your team’s
+       technical proficiency.
+   5.​ Submit your narrative proposal on the Funding Portal, covering your solution concept and
+       approach.
+
+Both the technical skills assessment and the narrative proposal are required for a complete
+application, and you can access both application portals from the Challenge website. Applications
+close 13 December 2026 at 23:59 EST. Incomplete or late applications won’t be considered.
+
+
+
+Prizes & Implementation
+What funding is available?
+Each winning team (one per city) can access up to USD $40,000 in total, in two stages:
+
+   ●​ $10,000 grant for each of the nine Finalist teams to develop their prototype.
+   ●​ Innovation award of up to $30,000 for each of the three winning teams to develop and pilot
+       their solution through 31 December 2027, subject to eligibility verification and a separate
+       agreement.
+
+Where will solutions be implemented?
+Pilots will run in Pristina, Rivne, and Skopje with city stakeholders and local experts. Solutions are
+open source, so other cities can adapt and build on them.
+
+
+Technical Requirements
+Is it mandatory to use open-source?
+
+
+
+
+                                                                                                     5
+One of the key objectives of the GenAI for Good Challenge is to promote accessible, sustainable,
+and scalable AI solutions for cities. For this reason, ideas and solutions that use open-source are
+preferred.
+
+Exceptions are possible in some cases. A solution may incorporate closed-source elements as long
+as:
+
+      ●​ the overall solution remains not fully dependent on the closed-source component,
+      ●​ sustainability and scalability are not compromised (consider license cost, the risk of vendor
+         lock-in, etc.), and
+      ●​ there is a clear justification for why the closed-source component is necessary (e.g., the only
+         available TTS/STT model that supports a specific local language and has no open-source
+         equivalent).
+
+What is considered open-source?
+
+Open-source can take many forms, but for the purposes of this challenge, code, models, data, and
+other resources should be licensed under Apache 2.0, MIT, or another similar permissive,
+non-copyleft, OSI-approved open-source license to qualify as open-source.
+
+
+
+Technical Stack, Tools & Compute
+Can a company with an already-proven chatbot/service apply?
+
+Companies are not eligible, since the Challenge is open to teams of individuals. Submissions must
+also be original work that has not been previously published or won an award, designed for one of the
+three city use cases.
+
+Can we use existing tools apart from the GENIE.AI framework?
+
+Yes, as long as your solution is built on the GENIE.AI framework, which is required for all teams, and
+any other tools meet the Challenge’s open-source licensing requirements. The GENIE.AI
+documentation is linked on the Challenge website.
+
+
+
+
+                                                                                                       6
+Resources & Support
+Where can I find official updates, guidance, and materials?
+
+   ●​ The Challenge website will host the use cases, official rules, and application details beginning
+      5 November 2026.
+
+   ●​ Details of the live Q&A session will be posted on the Challenge website.
+
+   ●​ Additional resources and Q&A updates will be added regularly.
+
+
+
+
+                                                                                                     7
+

@@ -1,0 +1,590 @@
+                                                                                     1.         Introduction to IEEE and UNDP
+                                                                                     2.         Challenge Overview
+                                                                                     3.         Phases and Timeline
+                                                                                     4.         Evaluation
+
+    Informational Video                                                              5.         Available Resources
+                                                                                     6.         How to Apply
+        November 2027
+                                                                                     7.         Key Dates
+
+
+
+
+1              A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+    Introduction to IEEE and UNDP
+
+
+
+
+2              A public
+               A public charity,
+                        charity, IEEE
+                                 IEEE is
+                                      is the
+                                         the world's
+                                             world's largest
+                                                     largest technical
+                                                             technical professional
+                                                                       professional organization
+                                                                                    organization dedicated
+                                                                                                 dedicated to
+                                                                                                           to advancing
+                                                                                                              advancing technology
+                                                                                                                        technology for
+                                                                                                                                   for the
+                                                                                                                                       the beneﬁt
+                                                                                                                                           beneﬁt of
+                                                                                                                                                  of humanity.
+                                                                                                                                                     humanity.
+    About
+                                   500k+ 190+ 1,079
+     IEEE                          Members Globally                                 Countries                                  Standards
+
+                 IEEE is the world’s largest technical professional
+               organization dedicated to advancing technology for
+                  the beneﬁt of humanity. IEEE and its members
+               inspire a global community through its highly cited
+                publications, conferences, technology standards,
+                    and professional and educational activities.
+
+
+
+
+3           A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+    IEEE Membership By Region
+
+     Total Membership
+     +530,000K
+     across TEN IEEE Regions
+
+
+
+
+               IEEE Oﬃces
+
+
+
+
+           4
+4                              A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+    What We Do - Tech for Social Impact
+
+
+
+
+     01                        02                                                      03                                                         04
+     Mobilize                   Bridge                                                   Build                                                       Scale
+     Global technical           Engineering &                                            Partnerships for                                            From pilots to systems
+     community                  implementation                                           deployment                                                  change
+
+
+
+
+             Our role is not simply to advance technology — it is to help society beneﬁt from it.
+
+
+
+5                                 A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+    About                      170                                   23,000+ 1.1 bln
+    UNDP             countries & territories                                 UNDP personnel                                         people served in 2025
+
+
+                    UNDP is the UN’s lead agency on international
+                development. We work to eradicate poverty, reduce
+                 inequalities and build resilience, so countries can
+                                 sustain progress.
+
+                We work side by side with governments, municipalities,
+                the private sector and civil society, and we stay before,
+                                during and after a crisis.
+
+
+6           A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+    Working towards social, economic and
+    environmental progress
+    We work with countries to build a fairer, sustainable future, in line with the 2030 Agenda and the 17 SDGs
+
+
+    ACCELERATORS
+                                                           STRATEGIC OBJECTIVES                                                                                                 GOAL
+
+            Digital and AI transformation
+                                                               Prosperity for                        Eﬀective
+                                                               all                                   governance                                                         Human
+                                                                                                                                                                      development
+            Gender equality
+                                                                                                                                                                      on a healthy
+                                                               Healthy                               Crisis                                                              planet
+                                                               planet                                resilience
+            Sustainable ﬁnance
+
+
+
+                                                                            SYSTEMS CHANGE
+
+
+
+
+7                                      A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+    OUR PROGRAMMES
+
+
+    BOOST and the City Experiment Fund
+
+
+
+
+       UNDP’s innovation ecosystem accelerator                                           Backing municipalities to test new ideas
+       for Europe and Central Asia                                                       on real urban challenges
+
+
+
+
+    Funded by
+
+
+
+
+8                              A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+    Challenge Overview
+
+
+
+
+9              A public
+               A public charity,
+                        charity, IEEE
+                                 IEEE is
+                                      is the
+                                         the world's
+                                             world's largest
+                                                     largest technical
+                                                             technical professional
+                                                                       professional organization
+                                                                                    organization dedicated
+                                                                                                 dedicated to
+                                                                                                           to advancing
+                                                                                                              advancing technology
+                                                                                                                        technology for
+                                                                                                                                   for the
+                                                                                                                                       the beneﬁt
+                                                                                                                                           beneﬁt of
+                                                                                                                                                  of humanity.
+                                                                                                                                                     humanity.
+      GenAI For Good Challenge: Cities Edition
+       The GenAI for Good Challenge: Cities Edition pairs IEEE's global network of
+       engineers and technical experts with UNDP's local expertise and provides
+         funding, technical frameworks, and structured collaboration with city
+     stakeholders to help innovation teams build, test, and deploy GenAI solutions
+                       designed for real municipal deployment
+
+
+
+10                         A public
+                           A public charity,
+                                    charity, IEEE
+                                             IEEE is
+                                                  is the
+                                                     the world's
+                                                         world's largest
+                                                                 largest technical
+                                                                         technical professional
+                                                                                   professional organization
+                                                                                                organization dedicated
+                                                                                                             dedicated to
+                                                                                                                       to advancing
+                                                                                                                          advancing technology
+                                                                                                                                    technology for
+                                                                                                                                               for the
+                                                                                                                                                   the beneﬁt
+                                                                                                                                                       beneﬁt of
+                                                                                                                                                              of humanity.
+                                                                                                                                                                 humanity.
+     Use Cases
+
+
+
+          Transit Route Planning
+                                                                                 Energy Advisory                                                       Green Infrastructure
+                AI Assistant
+                                                                                   AI Assistant                                                             AI Assistant
+            (Pristina, Kosovo¹)
+                                                                                 (Rivne, Ukraine)                                                   (Skopje, North Macedonia)
+
+      Pristina is growing fast, and its bus                       Homeowners and small                                                              Skopje’s digital Green Cadastre
+      routes need regular review to keep                          businesses in Rivne want to cut                                                   keeps track of the city’s green
+      pace. This use case explores a                              costs and build energy resilience,                                                infrastructure, including trees and
+      multilingual GenAI assistant that                           but don’t know where to start. This                                               green spaces. However, the records
+      helps municipal planners pull                               use case explores a                                                               behind it are scattered across
+      together transport routes, traﬃc                            GenAI-powered energy eﬃciency                                                     formats and departments. This use
+      data, and residents’ feedback so                            assistant that walks users from a                                                 case explores how GenAI could
+      that the public transit system can                          building proﬁle to indicative costs,                                              connect those records and
+      adapt as the city grows.                                    ﬁnancing options, and a                                                           generate insights that support
+                                                                  ready-to-share report.                                                            decision-making, ultimately
+                                                                                                                                                    safeguarding the city’s green
+                                                                                                                                                    infrastructure.
+      * References to Kosovo shall be understood to be in the context of Security Council resolution 1244 (1999).
+
+11                                                 A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Why participate in this challenge?
+     ●   Up to $40,000 in funding
+
+     ●   Real deployment – build your solution directly with a city government
+
+     ●   Expert mentorship
+
+     ●   A structured path from idea to impact
+
+     ●   Global visibility
+
+     ●   A real pathway to scale
+
+
+
+
+12                            A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Eligibility
+     ●   Platform Submission
+         Applicants must complete all mandatory Phase 1 submissions on both the Funding and Zindi platforms
+         (applications to be released with application open date)
+
+     ●   Use Case Alignment
+
+     ●   1- Year Commitment
+
+     ●   At Least 2 Team Members
+         Every team member must be 18 years of age or older.
+
+     ●   Geographic Eligibility & Sanctions
+         Global call for proposals, all teams must meet the geographic and sanctions eligibility outlined in the
+         challenge rules.
+
+     ●   Open-Source Licensing
+         Teams must agree to release all project code, data, documentation, and models through Apache 2.0, or
+         MIT and Utilize of the GENIE.AI framework is required
+
+13                                    A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Phases and Timeline
+
+
+
+
+14              A public
+                A public charity,
+                         charity, IEEE
+                                  IEEE is
+                                       is the
+                                          the world's
+                                              world's largest
+                                                      largest technical
+                                                              technical professional
+                                                                        professional organization
+                                                                                     organization dedicated
+                                                                                                  dedicated to
+                                                                                                            to advancing
+                                                                                                               advancing technology
+                                                                                                                         technology for
+                                                                                                                                    for the
+                                                                                                                                        the beneﬁt
+                                                                                                                                            beneﬁt of
+                                                                                                                                                   of humanity.
+                                                                                                                                                      humanity.
+     Challenge Phases
+
+
+
+
+15                A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Evaluation
+
+
+
+
+16                A public
+                  A public charity,
+                           charity, IEEE
+                                    IEEE is
+                                         is the
+                                            the world's
+                                                world's largest
+                                                        largest technical
+                                                                technical professional
+                                                                          professional organization
+                                                                                       organization dedicated
+                                                                                                    dedicated to
+                                                                                                              to advancing
+                                                                                                                 advancing technology
+                                                                                                                           technology for
+                                                                                                                                      for the
+                                                                                                                                          the beneﬁt
+                                                                                                                                              beneﬁt of
+                                                                                                                                                     of humanity.
+                                                                                                                                                        humanity.
+      Evaluation Weight
+
+
+
+
+     35%                              20%                                                         25%                                                              20%
+     Technical approach               Use case alignment                                          Impact potential                                                 Team capability
+     A sound, feasible and            A clear understanding of                                    The expected value of                                            Technical expertise, related
+     innovative technical solution.   your use case and how the                                   deploying the solution, with                                     experience and readiness to
+                                      solution directly addresses                                 a responsible, inclusive and                                     work with you as the use
+                                      its key challenges.                                         open-source design.                                              case owner.
+
+
+
+
+17                                         A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Evaluation Process
+     Phase 1 (Open Call):
+      ● Step 1 (Technical Skills Assessment): Candidates are ﬁltered by performance
+         through a skills assessment on the Zindi platform. The top 100 technical performers
+         move to panel evaluation.
+
+      ●   Step 2 (Panel Review): A panel reviews narrative submissions using the following
+          core criteria referenced on the previous slide.
+
+     Phase 2 (Semi-Finalists):
+     Reviewers will evaluate the updated narrative proposals following the Use Case Sprint.
+
+     Phase 3 (Finalists):
+     Reviewers will evaluate the prototypes and narrative applications and live pitch
+     presentation.
+
+
+18                                  A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Available Resources
+
+
+
+
+19              A public
+                A public charity,
+                         charity, IEEE
+                                  IEEE is
+                                       is the
+                                          the world's
+                                              world's largest
+                                                      largest technical
+                                                              technical professional
+                                                                        professional organization
+                                                                                     organization dedicated
+                                                                                                  dedicated to
+                                                                                                            to advancing
+                                                                                                               advancing technology
+                                                                                                                         technology for
+                                                                                                                                    for the
+                                                                                                                                        the beneﬁt
+                                                                                                                                            beneﬁt of
+                                                                                                                                                   of humanity.
+                                                                                                                                                      humanity.
+     Resources to Prepare Your Proposal
+
+
+
+
+20                      A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     How to Apply
+
+
+
+
+21              A public
+                A public charity,
+                         charity, IEEE
+                                  IEEE is
+                                       is the
+                                          the world's
+                                              world's largest
+                                                      largest technical
+                                                              technical professional
+                                                                        professional organization
+                                                                                     organization dedicated
+                                                                                                  dedicated to
+                                                                                                            to advancing
+                                                                                                               advancing technology
+                                                                                                                         technology for
+                                                                                                                                    for the
+                                                                                                                                        the beneﬁt
+                                                                                                                                            beneﬁt of
+                                                                                                                                                   of humanity.
+                                                                                                                                                      humanity.
+     Steps to Apply
+     ●   Review Key Guidelines
+
+     ●   Select Your Use Case
+
+     ●   Submit Required Materials
+         Complete and submit both application components in their
+         designated platforms
+              ● Narrative Proposal
+              ● Technical Assessment
+
+
+
+
+22                         A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Narrative Application
+
+
+
+
+23               A public
+                 A public charity,
+                          charity, IEEE
+                                   IEEE is
+                                        is the
+                                           the world's
+                                               world's largest
+                                                       largest technical
+                                                               technical professional
+                                                                         professional organization
+                                                                                      organization dedicated
+                                                                                                   dedicated to
+                                                                                                             to advancing
+                                                                                                                advancing technology
+                                                                                                                          technology for
+                                                                                                                                     for the
+                                                                                                                                         the beneﬁt
+                                                                                                                                             beneﬁt of
+                                                                                                                                                    of humanity.
+                                                                                                                                                       humanity.
+     Narrative Application
+
+      Go to the Funding Platform
+
+
+
+
+24                       A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Narrative Application
+
+     Create an account if you do not already have one
+
+
+
+
+25                       A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Narrative Application
+
+
+      Select ‘Apply’ on the top bar to view the open applications
+
+
+
+
+26                        A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Narrative Application
+
+     Find the GenAi for Good Challenge Application. Step 3: Select ‘Apply’ to
+     begin your application or ‘Preview’ to view the application questions.
+
+
+
+
+27                            A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Technical Assessment
+
+
+
+
+28              A public
+                A public charity,
+                         charity, IEEE
+                                  IEEE is
+                                       is the
+                                          the world's
+                                              world's largest
+                                                      largest technical
+                                                              technical professional
+                                                                        professional organization
+                                                                                     organization dedicated
+                                                                                                  dedicated to
+                                                                                                            to advancing
+                                                                                                               advancing technology
+                                                                                                                         technology for
+                                                                                                                                    for the
+                                                                                                                                        the beneﬁt
+                                                                                                                                            beneﬁt of
+                                                                                                                                                   of humanity.
+                                                                                                                                                      humanity.
+     Technical Assessment
+
+
+     Go to the Zindi Platform
+
+
+
+
+29                       A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Technical Assessment
+
+
+     Create an account if you do not already have one
+
+
+
+
+30                       A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Technical Assessment
+
+
+     Find the GenAI for Good Challenge and join
+
+
+
+
+31                      A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Technical Assessment
+
+
+     Review the submission instructions and challenge tabs
+
+
+
+
+32                      A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+     Key Dates
+                     ●          5 November, Applications Open
+
+                     ●          19 November, Live Q&A Session
+
+                     ●          13 December, Deadline
+                                Both the Narrative Application and Technical
+                                Assessment must be submitted by this date.
+
+                     ●          Early February, Semi Finalists Notiﬁed
+
+
+
+
+33               A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the beneﬁt of humanity.
+                                     Thank you!
+     Let’s build things that work—where it matters most.
+
+
+
+
+34              A public
+                A public charity,
+                         charity, IEEE
+                                  IEEE is
+                                       is the
+                                          the world's
+                                              world's largest
+                                                      largest technical
+                                                              technical professional
+                                                                        professional organization
+                                                                                     organization dedicated
+                                                                                                  dedicated to
+                                                                                                            to advancing
+                                                                                                               advancing technology
+                                                                                                                         technology for
+                                                                                                                                    for the
+                                                                                                                                        the beneﬁt
+                                                                                                                                            beneﬁt of
+                                                                                                                                                   of humanity.
+                                                                                                                                                      humanity.
+
