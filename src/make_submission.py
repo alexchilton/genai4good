@@ -24,6 +24,7 @@ ap.add_argument("--limit", type=int, default=0, help="answer only the first N mi
 a = ap.parse_args()
 ANSWER_CHARS = 600                                 # the longest answer paragraph v1 had (608) when it scored
 EVIDENCE_CHARS = 240                               # the longest evidence line v1 had (240)
+MAX_BYTES = 256 * 1024                             # Zindi: the submission file must be at most 256 KiB
 
 test = pd.read_csv(catalog.RAW / "Test.csv", keep_default_na=False)
 out = catalog.ROOT / f"logs/test_{a.tag}.jsonl"
@@ -61,7 +62,12 @@ if a.write:
         ev = [e if len(e) <= EVIDENCE_CHARS else e[:e.rfind(" ", 0, EVIDENCE_CHARS)] for e in ev]
         chunks.append(f"## {qid}\n\n{ans}\n\n### Evidence\n" + "\n".join(f"- {e}" for e in ev) + "\n")
     path = catalog.ROOT / f"submissions/{a.tag}.md"
-    path.write_text("\n".join(chunks))
+    body = "\n".join(chunks)
+    size = len(body.encode("utf-8"))
+    if size > MAX_BYTES:                           # Zindi's only file requirement (2026-11-09): a larger file fails
+        sys.exit(f"{a.tag}: {size:,} bytes, over the {MAX_BYTES:,}-byte limit by {size - MAX_BYTES:,}; nothing written")   # scoring
+    path.write_text(body)
+    print(f"{size:,} bytes of {MAX_BYTES:,} ({size / MAX_BYTES:.1%})")
     print("wrote", path, len(test), "answers")
     sys.exit(0)
 

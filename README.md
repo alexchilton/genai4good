@@ -100,7 +100,7 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 
 ## What failed and why
 
-- **Several evidence lines per question break Zindi's scorer.** The same answers with 1-12 lines failed twice ("An unexpected error has occurred during scoring"); with one line they scored 0.0997.
+- **The submission file must be at most 256 KiB (262,144 bytes)**, Zindi's only file requirement (2026-11-09); `make_submission.py --write` refuses a larger file. Earlier this read "several evidence lines break the scorer": the same answers with 1-12 lines failed twice ("An unexpected error has occurred during scoring") and with one line scored 0.0997; HYPOTHESIS (sizes not recorded): those files were over 256 KiB, so the limit is bytes, not lines. v28 226 KiB, v30 233 KiB.
   v7 failed the same way with answers up to 9,467 chars (455 kB); capped at 600 chars and 240 per evidence line (320 kB) it scored 0.1127.
 - **Thinking off scored 0 of 8 on Train** for the code calls; it is on for them and off for the guide and answer calls.
 - **A polygon in the prompt swamped it**, and **facts cut at 3,500 characters** dropped the change sentences: geometry is reduced to its area, and the change sentences come first.
