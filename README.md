@@ -15,6 +15,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   - `submissions/v32.md`: v31 with comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict (b123410, 54949cc); all 600 rows re-answered, 5 answers changed: 076e61fe and 289a8f13 now name the right side, 26d00e48 reworded, 539eea94 and f1a37565 still name the wrong side. 238,694 bytes (91.1% of 256 KiB).
   - v33 (in progress): v32 re-answered on run 73's code (all 600 rows).
   - The teammate's best candidate always lives on branch `tanmay/main-facts` in `subs/` (one file, replaced, described in `subs/README.md`): https://github.com/alexchilton/genai4good/tree/tanmay/main-facts/subs.
+    `dev/trigger_generalisation.py` (results in `dev/trigger_generalisation_2026-11-09.txt`): 7 of the 10 computed-verdict triggers in 73b95e0 / 545bf42 catch 1 of 6 paraphrases of their own question and fire on 1 Test row each.
     On 2026-11-09 it is `m8s_final.md` (m7s + 15 hand-checked rows). Their code up to m7s is in main since run 73 (v33 covers it); 73b95e0 (computed Yes/No, either/or questions, `\b` regex fix) and 545bf42 (pairfacts) are not merged yet.
 - Model: `qwen2.5-3b-trim` (see Limits); identical answers to qwen2.5:3b on every gate row.
 - Pipeline (branch `main`): Python computes the facts, qwen2.5-3b-trim writes the answer few-shot from them.

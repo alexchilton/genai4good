@@ -1,0 +1,63 @@
+trigger                                              paraphrases fired near-misses fired Test rows
+trip active (gtfsservice, eda74293)                          1 of 6             0 of 3             1
+      missed: Does trip 1234 run on Saturday?
+      missed: Is trip T42 in service on 7 November?
+      missed: Will this trip operate on the 7th?
+      missed: Is the trip scheduled to run that Saturday?
+      missed: Does that trip actually run on 7 November 2026?
+arrives next calendar date (gtfsservice, f592d5ac)           1 of 6             0 of 3             1
+      missed: Does the trip arrive after midnight, on the next day?
+      missed: Is the arrival time past 24:00?
+      missed: Does this trip end on the following day?
+      missed: Is the arrival on the next service day?
+      missed: Does it arrive the day after it departs?
+trim-aware check (inventoryfacts, 7357a6a2)                  1 of 6             1 of 3             1
+      missed: Are there blank Site_name values that only show up after trimming spaces?
+      missed: If I strip whitespace, do I find empty Site_name values that IS NULL misses?
+      missed: Would trimming spaces reveal missing names the null count does not show?
+      missed: Can a whitespace-aware check find blanks that are not nulls?
+      missed: Does Site_name have empty strings even though there are no nulls?
+      fired on near-miss: Can a trim-aware check find duplicate IDs?
+are there any (inventoryfacts, 5b0c8179)                     1 of 6             3 of 3             2
+      missed: Do any rows have a blank Location and a filled Site_name?
+      missed: Is there at least one record with no Location but a site name?
+      missed: Does any row have a site name but no location?
+      missed: Are there rows where Location is empty but Site_name is not?
+      missed: Can you find records missing Location that still have Site_name?
+      fired on near-miss: Are there any trees taller than 30 m?
+      fired on near-miss: Are there any duplicate IDs?
+      fired on near-miss: Are there any rows at all in the file?
+retain different numbers (inventoryfacts, d52e8a63)          1 of 6             0 of 3             1
+      missed: Does filtering on Height > 0 keep a different count than Act_height > 0?
+      missed: Do the two filters give different row counts?
+      missed: Is the number kept by Height > 0 the same as by Act_height > 0?
+      missed: Would Height > 0 and Act_height > 0 leave different numbers of records?
+      missed: Do the two height filters disagree on how many trees remain?
+same building (recordfacts, 108e75f2)                        3 of 6             0 of 3             2
+      missed: Do both addresses belong to one building?
+      missed: Do the two addresses share a building record?
+      missed: Are both addresses in the same RNB entry?
+genus identified (berlintrees, 90267fa9)                     1 of 6             0 of 3             1
+      missed: Is the Latin genus recorded for this tree?
+      missed: Do we know the genus even though the German name is blank?
+      missed: Is the gattung field filled for this tree?
+      missed: Can the tree's genus be determined from the record?
+      missed: Does the record still say which genus it is?
+every group complete (featuretable, 5681338e)                2 of 6             1 of 3             1
+      missed: Is each group complete with all four orientations?
+      missed: Does each matched group have all four X6 values?
+      missed: Is every orientation present in every group?
+      missed: Are all four orientations represented in each group?
+      fired on near-miss: Does every group have the same size?
+formula matches (simtable, 26d00e48)                         2 of 6             2 of 3             3
+      missed: Does the computed value equal the reported Energy_Use_Intensity?
+      missed: Is the reported value the same as the calculation, to two decimals?
+      missed: Do the calculated and reported Energy_Use_Intensity agree?
+      missed: Does my calculation match line 2's Energy_Use_Intensity?
+      fired on near-miss: Does it match the floor area?
+      fired on near-miss: Does the building match the archetype?
+coordinates available (pairfacts, c937a180)                  2 of 6             0 of 3             1
+      missed: Can we still locate the trees from Coord_X/Coord_Y?
+      missed: Do the Coord_X and Coord_Y columns have values?
+      missed: Are the planar coordinates filled even though latitude is empty?
+      missed: Is there another usable coordinate pair?
