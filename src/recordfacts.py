@@ -83,7 +83,7 @@ def record_facts(question, context, sids, dec=2):
     skey = next((k for k in gkeys if k != pkey), None)                                                      # outline
     lists = [k for k in d[0] if any(isinstance(x.get(k), list) and x.get(k) and isinstance(x[k][0], dict) for x in d)]
     out = []
-    add = lambda line, loc, quote: out.append((line, sid, f"{fn}, {loc}", str(quote)[:120]))
+    add = lambda line, loc, quote, v="": out.append((line, sid, f"{fn}, {loc}", str(quote)[:120]) + ((v,) if v else ()))
     byid = {x[ik]: x for x in d}
     named = [i for i in byid if i in q]
     geo = {}
@@ -183,7 +183,9 @@ def record_facts(question, context, sids, dec=2):
                         hits.append((x[ik], it.get("id"), it.get("street_rep")))
             if hits:
                 add(f"Address links to {m.group(1)} {m.group(2).strip()}: " + "; ".join(f"{i} via address {a}" + (f" ({r})" if r else "") for i, a, r in hits)
-                    + f"; {len({h[0] for h in hits})} distinct records.", addr, len(hits))
+                    + f"; {len({h[0] for h in hits})} distinct records.", addr, len(hits),
+                    ("Yes" if len({h[0] for h in hits}) == 1 else "No") if re.search(r"\b(?:linked|belong|point|refer)\w* to the same\b|\bthe same (?:RNB )?building\b", q, re.I) else "")
+                # "Are 281 and 281 BIS ... linked to the same RNB building?" was led "No." with one building (108e75f2)
     if addr and not named and m and hits and re.search(r"apart|distance|overlap|gap", q, re.I):
         named = list(dict.fromkeys(h[0] for h in hits))
     if pkey and pj and named and (re.search(r"closest|nearest|distance|apart|within|inside|gap", q, re.I) or (len(named) > 1 and re.search(r"overlap", q, re.I))):

@@ -36,11 +36,16 @@ def profile_verdict(question, profiles):
     return ""
 
 
+ALT_Q = re.compile(r"^(?:is|are|was|were|should|does|do|did|would|will|can|could)\b[^?]*?, or (?:look|in|on|at|that|is it|are they|does the|do the)\b[^?]*\?$", re.I)
+# "Should I label it inaccessible, or look at its parent?", "..., or is it shared?": the second clause is the other answer.
+# "..., or would that be misleading?" / "..., or is that the wrong date?" / "..., or can I put zero?" still ask yes or no
+
+
 def has_yes_no(question):
-    yes_no = bool(YES_NO.search(question) or ABILITY_Q.search(question))
     sents = re.split(r"(?<=[.?!])\s+", question.strip())
-    asks = [s for s in sents if YES_NO.search(s)]
-    if yes_no and asks and all(CHOICE_Q.search(s) for s in asks) and not ABILITY_Q.search(question):
+    asks = [s for s in sents if YES_NO.search(s)]   # one sentence at a time: "... buildings that have an address but are missing
+    yes_no = bool(asks or ABILITY_Q.search(question))   # a ban_id. How many go in each?" ran "but are ... ?" across the full stop (8037ac50)
+    if yes_no and asks and all(CHOICE_Q.search(s) or ALT_Q.search(s) for s in asks) and not ABILITY_Q.search(question):
         yes_no = False                           # "Is the gap to the south or the west?" names its answers: no Yes/No lead (a5cef3fb);
         # every yes/no-shaped sentence must name its answers, wherever it sits ("..., should the mean use X or Y? Give both ...")
     return yes_no

@@ -71,7 +71,7 @@ def feature_facts(question, sids, dec=2):
     wn = tools.name(wsid)
     q = question
     out = []
-    add = lambda line, sid, loc, quote: out.append((line, sid, loc, str(quote)[:120]))
+    add = lambda line, sid, loc, quote, v="": out.append((line, sid, loc, str(quote)[:120]) + ((v,) if v else ()))
     resp = [c for c in cols if c.upper().startswith("Y")] or cols[-1:]
     feats = [c for c in cols if c not in resp]
     named = [c for c in cols if re.search(rf"\b{re.escape(c)}\b", q)]
@@ -191,7 +191,9 @@ def feature_facts(question, sids, dec=2):
         g = d.groupby(keep)[k].agg(["nunique", "size"])
         allv = d[k].nunique()
         add(f"Holding every feature except {k} fixed: {len(g)} matched groups; groups with all {allv} {k} values: {int((g['nunique'] == allv).sum())}; group sizes "
-            + ", ".join(f"{s} x {n}" for s, n in g['size'].value_counts().sort_index().items()) + ".", wsid, f"{wn}, {sheet}", len(g))
+            + ", ".join(f"{s} x {n}" for s, n in g['size'].value_counts().sort_index().items()) + ".", wsid, f"{wn}, {sheet}", len(g),
+            ("Yes" if (g['nunique'] == allv).all() else "No") if re.search(r"\bevery group (?:include|contain|ha)|\ball groups? (?:include|contain|ha)", q, re.I) else "")
+        # "does every group include all four recorded orientations?" was led "No." with 192 of 192 complete (5681338e)
     if re.search(r"which .*codes? .*occur|codes actually occur|distinct pairs|pairs (?:are )?present|how many different", q, re.I):
         for c in named:
             if c in feats and not re.search(rf"{c}\s*=", q):

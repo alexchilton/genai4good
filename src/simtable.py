@@ -133,7 +133,7 @@ def sim_facts(question, context, sids, dec=2):
     q = question
     fn = tools.name(sid); wn = tools.name(wsid)
     out = []
-    add = lambda line, s, loc, quote: out.append((line, s, loc, str(quote)[:120]))
+    add = lambda line, s, loc, quote, v="": out.append((line, s, loc, str(quote)[:120]) + ((v,) if v else ()))
     named = _named(q, cols, dic)
     lines = _lines(q)
 
@@ -259,7 +259,10 @@ def _arithmetic(q, r, ln, cols, dic, fn, sid, add, dec, allrows):
                 val = eval(re.sub(r"__(\d+)__", lambda m: repr(float(r[cols[int(m.group(1))]])), py))
                 add(f"CSV line {ln}: {e.strip()} = {val:.6f}" + (f"; reported Energy_Use_Intensity {r['Energy_Use_Intensity']:.6f}, rounded {val:.2f} vs {r['Energy_Use_Intensity']:.2f} "
                     f"({'match' if round(val, 2) == round(r['Energy_Use_Intensity'], 2) else 'no match'})" if "Energy_Use_Intensity" in cols and "Energy_Use_Intensity" not in used else "") + ".",
-                    sid, f"{fn}, CSV line {ln}", f"{val:.6f}")
+                    sid, f"{fn}, CSV line {ln}", f"{val:.6f}",
+                    ("Yes" if round(val, 2) == round(r['Energy_Use_Intensity'], 2) else "No")
+                    if "Energy_Use_Intensity" in cols and "Energy_Use_Intensity" not in used and re.search(r"\bdoes (?:it|this|that|the \w+) (?:match|reproduce|agree)", q, re.I) else "")
+                # "Does it match the reported Energy_Use_Intensity to two decimals?" was led "No." on a match (26d00e48)
             except Exception:
                 pass
     # 'add A and B ... from C' / 'A plus B minus C reproduce D'
