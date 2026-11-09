@@ -1,5 +1,6 @@
 # docs/ index
 
+- `docs/competition/README.md` — the prize path: Zindi top 100 -> panel (20 semi-finalists) -> 9 finalists ($10k prototype grant each) -> 3 winners (up to $30k pilot through 2027); a narrative proposal is also required by 13 Dec. Saved rules, use cases and pages beside it.
 - `README.md` (repo root) — the board, the model decision, how it works, what failed and why.
 - `docs/lessons/small-model-answers-2026-11-07.md` — what the 3B writer gets wrong and the checks around it.
 - `docs/batch_ledger.md` — every batch of Test questions read against our answers: each miss, its class and the fix.
