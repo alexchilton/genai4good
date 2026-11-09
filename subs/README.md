@@ -2,7 +2,18 @@
 
 Only one file lives here: the current best candidate from `tanmay/main-facts`. It is replaced, not added to.
 
-## m7s_final.md (9 Nov 2026, not yet uploaded)
+## m8s_final.md (9 Nov 2026, not yet uploaded)
+
+m7s (below) plus 15 rows, each read by hand against m7s.
+- **Changes:**
+  - Computed Yes/No where the guide said cannot_determine and the default "No." contradicted the facts: every X6 group complete (5681338e), the EUI formula matches (26d00e48), 281 and 281 BIS share one RNB building (108e75f2), a trim-aware check finds blanks (7357a6a2), blank Location rows with a Site_name (5b0c8179), Height>0 vs Act_height>0 differ (d52e8a63), Latin genus filled (90267fa9), arrival on the next calendar date (f592d5ac).
+  - `has_yes_no`: a yes/no question is found within one sentence (8037ac50 had no question but was led "No."), and "..., or look at its parent?" / "..., or is it shared?" name their answers (6 of 600 questions change).
+  - Backspace characters had replaced `\b` in some regexes, so a few Zürich and Berlin triggers never fired (585a7a0d now gets its zero-measurement line).
+- **Rows:** 17 rows changed facts or yes/no status; 12 m8 answers taken (11 better, 1 neutral), 5 rejected as worse (3f802599, a9aa8b52, bf4885d2, d2df0ea3, eda74293 keep m7s). From Alex's v32: 076e61fe, 289a8f13 (better), 539eea94 (both wrong; v32's counts).
+- **Regression (run_answers):** dev 1.000 / 0.750, synthetic 0.937 -> 0.948, labelled Test 0.905.
+- **File:** 232,605 bytes.
+
+## m7s (the base of m8s)
 
 m6 (below) plus 11 bike-share rows whose facts or yes/no status changed after two fixes.
 - **Changes:**

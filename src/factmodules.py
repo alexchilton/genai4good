@@ -13,6 +13,7 @@ import lazfacts
 import layerfacts
 import loadseries
 import needfacts
+import pairfacts
 import panelfacts
 import periodseries
 import raster
@@ -54,7 +55,8 @@ def computed_facts(row, sids, dec, log=print):
                      ("stats19", lambda: stats19facts.stats19_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # coded collision tables
                      ("zurich", lambda: zurichtrees.zurich_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Zürich tree files
                      ("berlin", lambda: berlintrees.berlin_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Berlin tree layers
-                     ("utility", lambda: utilityseries.utility_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # eThekwini workbooks
+                     ("utility", lambda: utilityseries.utility_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # eThekwini workbooks
+                     ("pairs", lambda: pairfacts.pair_facts(row["Question"], sids, DECIMALS.get("n", 2)))):   # complete column pairs
         try:
             lfacts += fn()
         except Exception as e:

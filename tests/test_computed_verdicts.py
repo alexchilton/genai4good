@@ -45,6 +45,7 @@ def _verdicts(prefix):
     "eda74293",   # the trip's service is active on Saturday 7 November
     "f592d5ac",   # the arrival is past 24:00
     "90267fa9",   # gattung Prunus is filled where gattung_deutsch is blank
+    "c937a180",   # Outremont: 0 Latitude/Longitude pairs but 7,679 Coord_X/Coord_Y pairs
 ])
 def test_computed_yes(prefix):
     assert _verdicts(prefix) == {"Yes"}
