@@ -25,6 +25,8 @@ Our pipeline: Python reads each file format and computes the facts, a small mode
 `qwen2.5-3b-trim` dropped 4,122 Cyrillic tokens to pass the 3B limit (tools/vocab_trim). It keeps the byte-level pieces, so it can still read and write Cyrillic one byte at a time, but how well it does so is untested.
 The 3B limit binds the Zindi assessment and the finalists' rerun of it; a prototype for Ukrainian or Macedonian users could use the untrimmed model or another one. Either way the proposal should say how the product handles Ukrainian or Macedonian text.
 
-## Recommendation
+## Recommendation and the team's leaning
 
-Rivne, then Pristina. The decision is Alex's and the teammate's, together with who writes the narrative proposal (due 13 Dec 2026, 23:59 EST).
+On pipeline fit alone: Rivne, then Pristina.
+2026-11-09: the teammate prefers **Pristina (transit)**, because they will work on it with their professor (Alex). Pristina is the close second on fit (structured data, source links, GTFS/NeTEx readers already built, Albanian in Latin script), and an academic partner strengthens Team Capability (20% of the panel score).
+Open: the final choice and who writes the narrative proposal (due 13 Dec 2026, 23:59 EST).
