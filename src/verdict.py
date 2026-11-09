@@ -7,7 +7,10 @@ from writer import REFUSE, _content
 
 SUFFICIENCY_Q = re.compile(r"\b(?:is (?:that|this|it) enough|enough to|sufficient(?:ly)? to|can (?:we|i|you) (?:promise|guarantee|confidently|safely|"
                            r"just|simply)|does (?:that|this|it) (?:alone )?(?:prove|establish|show|mean)|alone)\b", re.I)
-CHOICE_Q = re.compile(r"^(?:is|are|was|were)\b[^?]*\bor (?!not\b)(?:the |a |an )?[a-z-]+(?: [a-z-]+)?\?$", re.I)
+CHOICE_Q = re.compile(r"^(?:is|are|was|were)\b[^?]*\bor (?!not\b)(?:the |a |an )?[a-z-]+(?: [a-z-]+)?\?$"
+                      r"|^(?:[^,?]{3,60},\s*)?should (?:the|we|i)\b[^?]*\bor (?!not\b)(?:the |a |an |every )?[a-z-]+(?: [a-z-]+){0,2}\?$", re.I)
+# "At hour 17 on working days, should the mean use the number of recorded rows or every working date?" names its two
+# answers (f35043c9 was led "No.")
 PROOF_Q = re.compile(r"\bwhether (?:this|that|it|these|they) (?:alone )?(?:proves?|establish(?:es)?|demonstrates?)\b", re.I)   # 4400acff
 YES_NO = re.compile(r"(^|[.?!]\s+|,\s*(and\s+|but\s+|or\s+)?|\b(and|but)\s+)(can|could|is|are|was|were|does|do|did|should|would|will|has|have|may|must)\b(?!\s+you\b(?!\s+(?:please\s+)?(?:confirm|verify)\b))(?!\s+we\s+(please\s+)?(compare|give|tell|list|show|provide|calculate|report|explain|check|summari[sz]e|confirm|estimate|work)\b)[^?]*\?", re.I)
 # "Could you compare / express ...?" is a request, not a yes/no question (2e0fb2b9, 241eb132 got a "No." lead);
@@ -36,8 +39,10 @@ def profile_verdict(question, profiles):
 def has_yes_no(question):
     yes_no = bool(YES_NO.search(question) or ABILITY_Q.search(question))
     sents = re.split(r"(?<=[.?!])\s+", question.strip())
-    if yes_no and CHOICE_Q.search(sents[-1]) and not YES_NO.search(" ".join(sents[:-1])) and not ABILITY_Q.search(question):
-        yes_no = False                           # "Is the gap to the south or the west?" names its answers: no Yes/No lead (a5cef3fb)
+    asks = [s for s in sents if YES_NO.search(s)]
+    if yes_no and asks and all(CHOICE_Q.search(s) for s in asks) and not ABILITY_Q.search(question):
+        yes_no = False                           # "Is the gap to the south or the west?" names its answers: no Yes/No lead (a5cef3fb);
+        # every yes/no-shaped sentence must name its answers, wherever it sits ("..., should the mean use X or Y? Give both ...")
     return yes_no
 
 

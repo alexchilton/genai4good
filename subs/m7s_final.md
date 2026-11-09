@@ -254,7 +254,7 @@ No. Tilia is not equally common in the park and street layers. In the park layer
 
 ## 0e000229-2b6a-467a-9c84-5f79b7c5a2ce
 
-No, the hourly export did not leap day altogether. On 29 February 2012, there were 23 hourly rows, with absent hour labels for hours 0 and 24.
+No, the hourly export did not leap day altogether. On 29 February 2012, there were 23 hourly rows, and the hour label 4 was absent.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, dteday = 2012-02-29 | 23 rows
@@ -772,7 +772,7 @@ No. The dictionary defines Coord_X and Coord_Y as coordinates using the Quebec M
 
 ## 25f916dc-8087-4e0f-b415-f3402b9d4598
 
-No. Publisher metadata for publisher_metadata.json indicates that the dataset contains hourly and daily counts of rental bikes between 2011 and 2012 in the Capital Bikeshare system, along with corresponding weather and seasonal information. The data shows 3 hourly records with weathersit = 4, and the mean cnt for these records is 74.33.
+No. There are 3 recorded hourly examples with weathersit = 4, totaling 74.33 rentals over those dates: 26 January 2011, 9 January 2012, and 21 January 2012. The mean count for these records is 74.33 rentals per hour.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, weathersit = 4 | 3 rows
@@ -996,10 +996,10 @@ The other supplied markers that fall within 400.00 m of CG81TDJ17AXG, measured a
 
 ## 30fe1345-21de-4df6-aa0b-1e739ec1e7db
 
-No. There are no missing values in the date-hour pairs or hourly cells. The absence of missing values means that every date has all 24 hour labels. The total number of absent date-hour pairs is 165, affecting 76 dates.
+No, the absence of missing values does not imply that every date has all 24 hour labels. There are 165 absent date-hour pairs across 76 dates, indicating some dates are missing hourly records.
 
 ### Evidence
-- SRC_9653e8986c3b | hour.csv, rows where cnt = '24' | count_blank of cnt in T2 where cnt = '24': ('blank_or_null': 0, 'null': 0, 'rows': 76)
+- SRC_9653e8986c3b | hour.csv, rows where casual = '24' and cnt = '24' and registered = '24' | count_blank of cnt in T2 where casual = '24' and cnt = '24' and registered = '24': ('blank_or_null': 0, 'null': 0, 'rows': 0)
 
 ## 3127a6d0-73b5-4748-a1fe-54fabd44bba2
 
@@ -1045,10 +1045,10 @@ No. Adding an upper bound of 4 for HVAC Efficiency would exclude 11,081 rows and
 
 ## 35422437-71cd-43c8-a266-e8395c04828e
 
-For 30 October 2012, we have 11 rows in the hour.csv file. The first hour label is 13, and the last hour label is 23. There are no hourly records for the hours labeled 0 through 23, which means there were no records for the unrecorded hours.
+For 30 October 2012, there are 11 rows in the hourly records. The first hour label is 13, and the last hour label is 23; unrecorded hours include 0 through 12.
 
 ### Evidence
-- SRC_9653e8986c3b | hour.csv, rows where dteday year = '2012' and cnt = '30' | lookup in T2 where dteday year = '2012' and cnt = '30': ('rows': (('instant': 8836, 'dteday': '2012-01-08', 'season': 1, 'yr': 1, 'mnth': 1, 'hr': 23...
+- SRC_9653e8986c3b | hour.csv, dteday = 2012-10-30 | 11 rows
 
 ## 35914c48-64ca-42e0-bf62-33ba1f71c6eb
 
@@ -1129,10 +1129,10 @@ The accident 199850A310813 changed its effective date of change from 1998 to 202
 
 ## 3bd94b72-0c92-4770-b2c9-0854e6c1a928
 
-For the hypothetical support budget on 29-30 October 2012, the total is calculated as follows: Casual rentals: 29 October 2012 has 2 casual rentals, 30 October 2012 has 87 casual rentals. Casual rental for 29 October: 2 casual rentals 0.50 credits = 1.00 credits. Registered rentals: 29 October 2012 has 20 registered rentals, 30 October 2012 has 1,009 registered rentals.
+The total support budget for the rentals on 29-30 October 2012 would be 280.30 credits, based on FACTS (rates on the named dates' hour.csv rows: casual 89 x 0.5 = 44.50; registered 1,029 x 0.2 = 205.80; 2 of the 2 dates have at least one cnt: 2 x 15 = 30; total 280.30).
 
 ### Evidence
-- SRC_9653e8986c3b | hour.csv, dteday = 2012-10-29 | 1 rows
+- SRC_9653e8986c3b | hour.csv, casual, registered | 280.30
 
 ## 3c58d4ae-a490-459d-8e0e-928d990ef5f1
 
@@ -1766,10 +1766,10 @@ For the hypothetical North Eastern pilot under scenario 7, the order by the larg
 
 ## 634441d4-dbab-4d2a-8af7-fddc9ca9966d
 
-No. Yes. In both the day.csv and hour.csv files, cnt does not equal casual plus registered. The readme and publisher_metadata.json confirm that cnt represents the count of total rental bikes including both casual and registered, not the sum of casual and registered counts separately.
+Yes. In both the day.csv and hour.csv files, cnt always equals casual plus registered, as verified in all 731 and 17,379 rows respectively.
 
 ### Evidence
-- SRC_2b60cf6d4341 | publisher_metadata.json, data/variables/description | data/variables/description = count of total rental bikes including both casual and registered
+- SRC_7824dbf4af25 | day.csv, rows where all rows | rows of T1 where all rows: ('records': 731, 'table_records': 731, 'percent_of_table': 100.0, 'blank_or_null': 0, 'non_blank': 731, 'distinct': 696, 'top_values': ('1162': 2, '1096': 2, '1
 
 ## 65723dc8-1570-43a3-9105-d0fe5fdb0400
 
@@ -2095,7 +2095,7 @@ The budget for visiting every supplied building with more than one address link 
 
 ## 77a19e2e-ec71-477e-bee0-8e2794b762e4
 
-No. The dataset does not contain information about working days. The records for 25 December 2012 show that it was a holiday (workingday 0 in both day.csv and hour.csv), confirming that it was not a working day in this dataset.
+No. Christmas Day 2012 was not a working day in this dataset. The dataset does not provide information about whether a specific day is a working day or not. The record for 25 December 2012 shows it as a non-working day (workingday 0) in the hour.csv and day.csv files.
 
 ### Evidence
 - SRC_7824dbf4af25 | day.csv, dteday = 2012-12-25 | 2012-12-25
@@ -2662,7 +2662,7 @@ In Thames Valley, 58.22% of casualty records used injury-based reporting. In Ham
 
 ## a34b2f74-b1d5-49a2-8bfc-ede125cbc45f
 
-For 2 January 2011, the hour label 4 is absent. The mean of the normalized temperature over the recorded hours is 0.348333, while the mean with 0 inserted for the absent hour and divided by 24 is 0.363478. This matches the daily temperature value of 0.363478 from the day.csv file to six decimal places.
+For 2 January 2011, the hour label absent is 5. The mean of the normalised temperature, calculated by inserting a zero for the absent hour and dividing by 24, is 0.348333. This matches the daily average temperature of 0.363478 recorded in the day.csv file to six decimal places.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, temp | 0.363478
@@ -3089,7 +3089,7 @@ No fare file found for the journey from Port Dickson to Nilai Sentral. Therefore
 
 ## befcb93c-26b2-4cb2-8604-9507f2a926ec
 
-No. The data does not establish what instant 2 refers to in each file or if the daily and hourly tables can be joined on instant.
+No. In the day.csv file, instant 2 refers to dteday 2011-01-02, while in the hour.csv file, instant 2 refers to dteday 2011-01-01, hr 1. These dates and hours are different and do not match, preventing a direct join between the two files.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, instant = 2 | consulted: hour.csv, instant = 2
@@ -3586,10 +3586,10 @@ No. The maximum kVA was not exactly unchanged. The consecutive peak values were 
 
 ## ded0a7ba-148b-419e-92e7-e599850b1da1
 
-No. The record describes a six-storey building, as indicated by the source description which states it is a building and provides details about its OSM features, including its gtype which is 3 representing a building.
+The merged record indicates both six and seven storeys, but the guide suggests retaining OpenStreetMap contributors and attributions rather than making a definitive statement about the number of storeys. Therefore, neither six nor seven should be described definitively based on the provided information.
 
 ### Evidence
-- SRC_022c9f4ad7d0 | helsinki_graph.sqlite, table OsmBuilding nodes (Entity, OsmFeature | lookup in T2 where osm_kind = 'building': ('rows': (('node_id':
+- SRC_37c01579003b | SourceGuide.md, paragraph 6 | The source description distributes the fused OSM-containing graph under ODbL 1.0. Retain OpenStreetMap contributors, Hel
 
 ## df8a0d48-bb57-404e-9085-c1d51c255fac
 
@@ -3971,10 +3971,10 @@ No. The study describes physics-based simulations using jEPlus/EnergyPlus and co
 
 ## f35043c9-58dd-4105-88cf-58c7bd546ed5
 
-No. To calculate the mean use the number of recorded rows or every working date at hour 17, we need to consider two scenarios: 1. Mean using the number of recorded rows: Total records where hr is 17: 730 Resulting average: 0.68 2. Mean treating an absent hour as zero: Total records where hr is 17 and casual is 17: 10 Resulting average: 0.90 Therefore, the mean use at hour 17, considering the number of recorded rows, is 0.68, and treating an absent hour as zero, the mean is 0.90.
+For the mean use of the number of recorded rows, the average is 372.90 on 10 working days where hr is 17 and casual is 17. For the mean treating an absent hour as zero, the average is 524.24 on 500 working days where hr is 17 and casual is 17.
 
 ### Evidence
-- SRC_9653e8986c3b | hour.csv, rows where hr = '17' | mean of workingday in T2 where hr = '17': ('value': 0.6835616438356165, 'n_numeric': 730, 'rows': 730)
+- SRC_9653e8986c3b | hour.csv, rows where hr = '17' and casual = '17' | mean of workingday in T2 where hr = '17' and casual = '17': ('value': 0.9, 'n_numeric': 10, 'rows': 10)
 
 ## f41b77bf-0b32-4e6b-af44-046948e232d3
 
