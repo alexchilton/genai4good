@@ -203,7 +203,7 @@ def zurich_facts(question, context, sids, dec=2):
     if "crown" in w:
         cn = tools.name(w["crown"])
         cf = _load(w["crown"])["features"]
-        if re.search(r"validat|geometry fails|union|invalid (?:polygon|geometr)", q):
+        if re.search(r"\bvalidat|geometry fails|\bunion|invalid (?:polygon|geometr)", q):
             from shapely.validation import explain_validity
             bad = []
             for f in cf:
@@ -259,12 +259,12 @@ def zurich_facts(question, context, sids, dec=2):
         pn = tools.name(w["parts"])
         pf = _load(w["parts"])["features"]
         bt = collections.Counter(f["properties"].get("baumteil") for f in pf)
-        if re.search(r"stamm|krone|crown model|baumteil|3d", q):
+        if re.search(r"stamm|krone|crown model|baumteil|\b3d\b", q):
             out.append((f"{pn}: baumteil values in the {len(pf)} supplied features: " + ", ".join(f"{k} {n}" for k, n in bt.most_common())
                         + (f"; the service reports {hits:,} 3D features in total" if hits else "")
                         + ". A bounded subset with only Stamm does not show the full service lacks crown parts.", w["parts"], f"{pn}, baumteil",
                         ", ".join(f"{k} {n}" for k, n in bt.items())))
-        for t in (ids[:2] if re.search(r"stamm|vertical|height|z|extent", q) else []):
+        for t in (ids[:2] if re.search(r"stamm|vertical|height|\bz\b|extent", q) else []):
             hit = [f for f in pf if str(f["properties"].get("baumnummer")) in (t, "BK_" + t)]
             if not hit:
                 continue

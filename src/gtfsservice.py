@@ -50,7 +50,7 @@ def service_facts(question, context, sids):
         return []
     q = question
     out = []
-    add = lambda line, name, loc, quote: out.append((line, f[name], f"{name}, {loc}", str(quote)[:120]))
+    add = lambda line, name, loc, quote, v="": out.append((line, f[name], f"{name}, {loc}", str(quote)[:120]) + ((v,) if v else ()))
     yr = re.search(r"\b(20\d\d)\b", context)
     year = int(yr.group(1)) if yr else dt.date.today().year
     cal = _read(f["calendar.txt"])
@@ -64,7 +64,7 @@ def service_facts(question, context, sids):
         ex = cd[cd["date"] == ds]
         added, removed = set(ex[ex["exception_type"] == "1"]["service_id"]), set(ex[ex["exception_type"] == "2"]["service_id"])
         active = (flag | added) - removed
-        ta = trips[trips["service_id"].isin(active)]; tf = trips[trips["service_id"].isin(flag)]
+        ta =trips[trips["service_id"].isin(active)]; tf = trips[trips["service_id"].isin(flag)]
         line = (f"{day.day} {day:%B %Y} is a {wd.capitalize()}. Services by the calendar.txt {wd} flag and date range: {', '.join(sorted(flag)) or 'none'} "
                 f"({len(tf):,} trips, ignoring exceptions); calendar_dates.txt exceptions that day: added {', '.join(sorted(added)) or 'none'}, removed "
                 f"{', '.join(sorted(removed)) or 'none'}; active after exceptions: {', '.join(sorted(active)) or 'none'} with {len(ta):,} trips "
@@ -99,6 +99,7 @@ def service_facts(question, context, sids):
         routes = _read(f["routes.txt"]) if "routes.txt" in f else None
         for t in named:
             r = trips[trips["trip_id"] == t].iloc[0]
+            v = ""
             line = f"Trip {t}: route_id {r['route_id']}"
             if routes is not None:
                 rr = routes[routes["route_id"] == r["route_id"]]
@@ -131,7 +132,11 @@ def service_facts(question, context, sids):
                         on = (len(c) and c.iloc[0][wd] == "1" and c.iloc[0]["start_date"] <= ds <= c.iloc[0]["end_date"])
                         on = (on or (ex["exception_type"] == "1").any()) and not (ex["exception_type"] == "2").any()
                         line += f"; service {r['service_id']} on {day.day} {day:%B %Y} ({wd.capitalize()}): {'active' if on else 'not active'}"
-            add(line + ".", "trips.txt", f"trip_id = {t}", t)
+                        if len(named) == 1 and re.search(r"\bis (?:this|the|that) trip active\b", q, re.I):
+                            v = "Yes" if on else "No"            # eda74293: active on Saturday, led "No."
+                    if len(named) == 1 and re.search(r"\b(?:fall|land|arrive)s? on the (?:following|next) (?:calendar )?(?:date|day)\b", q, re.I):
+                        v = "Yes" if h >= 86400 else "No"        # f592d5ac: arrives 24:51:00, led "No."
+            add(line + ".", "trips.txt", f"trip_id = {t}", t, v)
         if len(named) >= 2 and st is not None:
             m = re.search(r"at ([A-Z][\w' ]+?)(?:\.|$)", context[context.find(named[1]):])
             a = st[st["trip_id"] == named[0]]; b = st[st["trip_id"] == named[1]]

@@ -165,7 +165,11 @@ def berlin_facts(question, context, sids, dec=2):
             from pyproj import Transformer
             lon, lat = Transformer.from_crs(25833, 4326, always_xy=True).transform(r["_x"], r["_y"])
             line += f"; native CRS EPSG:25833 (ETRS89 / UTM 33N), which is longitude {lon:.6f}, latitude {lat:.6f} in EPSG:4326"
-        out.append((line + ".", w["anlagenbaeume" if lay == "park" else "strassenbaeume"], f"gisid {r['gisid']}", f"{r['gisid']}"))
+        v = ""
+        if len(named) == 1 and re.search(r"\b(?:still )?identif\w* (?:its|the) (?:latin )?genus\b", q):
+            v = "Yes" if r.get("gattung") else "No"        # 90267fa9: gattung Prunus with gattung_deutsch blank, led "No."
+            line += f"; the Latin genus field gattung is {'filled: ' + str(r['gattung']) if r.get('gattung') else 'blank'}"
+        out.append((line + ".", w["anlagenbaeume" if lay == "park" else "strassenbaeume"], f"gisid {r['gisid']}", f"{r['gisid']}") + ((v,) if v else ()))
     if len(named) >= 2:
         a, b = named[:2]
         d = math.hypot(a["_x"] - b["_x"], a["_y"] - b["_y"])
@@ -206,7 +210,7 @@ def berlin_facts(question, context, sids, dec=2):
                     f"{len(outside)} outside"))
 
     # --- zero measurements, nearest pair, fid join, standortnr
-    if re.search(r"zero", q):
+    if re.search(r"\bzero\b", q):
         z = [r for r in A if r.get("kronedurch") == 0 and r.get("baumhoehe") == 0]
         out.append((f"Records with kronedurch 0 and baumhoehe 0: " + (", ".join(f"{r['_layer']} tree {r['gisid']}" for r in z) or "none")
                     + ". Zero measurements are stored values, not a recorded removal event.", w["anlagenbaeume"], "kronedurch = 0 and baumhoehe = 0",

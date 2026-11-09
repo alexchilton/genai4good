@@ -83,7 +83,7 @@ def inventory_facts(question, context, sids, dec=2):
         return []
     q = question
     out = []
-    add = lambda line, sid, loc, quote: out.append((line, sid, loc, str(quote)[:120]))
+    add = lambda line, sid, loc, quote, v="": out.append((line, sid, loc, str(quote)[:120]) + ((v,) if v else ()))
     rule = _rule(note)
     bands = _bands(note)
     costs = next((pd.read_csv(tools.path(s)) for s in sids if tools.name(s).lower().endswith(".csv")), None)
@@ -152,13 +152,16 @@ def inventory_facts(question, context, sids, dec=2):
             if re.search(r"\bnull|no \w+ value|have no|missing|blank|nonblank|no label", q, re.I):
                 n0 = int(d[c].isna().sum()); nb = int(_blank(d[c]).sum())
                 add(f"{fn} {c}: JSON null {n0:,} ({100 * n0 / len(d):.{dec}f}%); blank after trimming spaces {nb:,} ({100 * nb / len(d):.{dec}f}%); nonblank {len(d) - nb:,} "
-                    f"({100 * (len(d) - nb) / len(d):.{dec}f}%) of {len(d):,}.", sid, f"{fn}, {c}", nb)
+                    f"({100 * (len(d) - nb) / len(d):.{dec}f}%) of {len(d):,}.", sid, f"{fn}, {c}", nb,
+                    ("Yes" if nb > n0 else "No") if re.search(r"\bcan an? trim\w*[- ]aware check find", q, re.I) else "")
+                # "Can a trim-aware check find missing Site_name text even though SQL reports no nulls?" (7357a6a2 was led "No.")
             if re.search(r"distinct", q, re.I):
                 add(f"{fn} {c}: {d[c].dropna().nunique():,} distinct non-null values; {int(d[c].isna().sum()):,} rows null.", sid, f"{fn}, {c}", d[c].dropna().nunique())
         if len(named) == 2 and re.search(r"blank .* nonblank|both fields|missing together", q, re.I):
             a, b = named
             ba, bb = _blank(d[a]), _blank(d[b])
-            add(f"{fn}: blank {a} {int(ba.sum()):,}; of those, nonblank {b} {int((ba & ~bb).sum()):,} and blank {b} {int((ba & bb).sum()):,}.", sid, f"{fn}, {a} and {b}", int((ba & ~bb).sum()))
+            add(f"{fn}: blank {a} {int(ba.sum()):,}; of those, nonblank {b} {int((ba & ~bb).sum()):,} and blank {b} {int((ba & bb).sum()):,}.", sid, f"{fn}, {a} and {b}", int((ba & ~bb).sum()),
+                ("Yes" if (ba & ~bb).any() else "No") if re.search(r"\bare there any\b", q, re.I) else "")   # 5b0c8179: 32 exist, led "No."
         if "ID" in d and re.search(r"distinct ID|ID values|deduplicat|0\.00E\+00|exact string", q, re.I):
             vc = d["ID"].astype("string").value_counts()
             line = f"{fn} ID: {len(d):,} rows, {d['ID'].nunique():,} distinct values, {int((vc > 1).sum())} values occur more than once; an ID-only deduplication discards {len(d) - d['ID'].nunique():,} rows"
@@ -217,7 +220,9 @@ def inventory_facts(question, context, sids, dec=2):
                 add(f"{fn}{'' if sc_ is None else f' {sc_} = {sv}'}: {len(sub):,} records; raw mean {c} {sub[c].mean():.{dec}f}; strictly positive {len(pos):,} "
                     f"(mean {pos.mean():.{dec}f}); zero {int((sub[c] == 0).sum()):,}" + (f", of which not Stump {int(((sub[c] == 0) & (sub['Common_nam'] != 'Stump')).sum()):,}" if "Common_nam" in sub else "") + ".", sid, f"{fn}, {c}", f"{sub[c].mean():.{dec}f}")
         if len(numc) >= 2 and re.search(r">\s*0", q):
-            add(f"{fn}: " + "; ".join(f"{c} > 0 keeps {int((d[c] > 0).sum()):,}" for c in numc) + f" of {len(d):,}.", sid, fn, "")
+            keeps = {int((d[c] > 0).sum()) for c in numc}
+            add(f"{fn}: " + "; ".join(f"{c} > 0 keeps {int((d[c] > 0).sum()):,}" for c in numc) + f" of {len(d):,}.", sid, fn, "",
+                ("Yes" if len(keeps) > 1 else "No") if len(numc) == 2 and re.search(r"\b(?:retain|keep)s? different numbers\b", q, re.I) else "")   # d52e8a63
         code = re.search(r"\b(Height|Age|Spread|Trunk) code (\d+)", q)
         if code and code.group(1) in d and pd.api.types.is_numeric_dtype(d[code.group(1)]):
             c, v = code.group(1), int(code.group(2))

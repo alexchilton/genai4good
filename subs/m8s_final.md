@@ -142,10 +142,10 @@ Yes, the particular CSV file contains a full 2008 column. The populated-month co
 
 ## 076e61fe-9035-4074-8fb9-0859237cf23f
 
-Between Garissa and Wajir, Wajir has lower total transport-asset ownership, with 10.7%. Wajir also has the lower pragmatic one-hour access share, with 15.12%, compared to Garissa's 27.95%.
+Between Garissa and Wajir, Wajir has lower total transport-asset ownership (10.7 vs 14.5). For pragmatic one-hour access, Garissa has the higher share (35.35% vs 24.21%).
 
 ### Evidence
-- SRC_4a8d9f329087 | kenya.pdf, page 8 | 8 Wajir 2.2 3.1 2.5 2.9 10.7
+- SRC_4a8d9f329087 | kenya.pdf, page 8 | Total Wajir 10.7, Garissa 14.5
 
 ## 080a2f5a-7089-4a17-830c-0b077d7654cb
 
@@ -310,7 +310,7 @@ Yes. The model-world axis-aligned bounding rectangle for corridor 119 is 288.42 
 
 ## 108e75f2-6d91-40ab-9d74-e8f62b4e9b12
 
-No. The addresses 281 Rue du Faubourg des Postes and 281 BIS Rue du Faubourg des Postes are linked to different records in the dataset. The first address is linked to record 46JPDFD7KW3E, and the second address is linked to record 46JPDFD7KW3E_bis.
+Yes. The addresses 281 Rue du Faubourg des Postes and 281 BIS Rue du Faubourg des Postes are linked to the same RNB building. The building ID can be found in the 'rnb_id' field of the 'Buildings.geojson' file.
 
 ### Evidence
 - SRC_4d411f4ccabb | Collection.json, attribution | attribution = Referentiel National des Batiments; frozen4November2026. Retain linked BDTopo/BDNB/BAN references and orig
@@ -786,7 +786,7 @@ No, the blank class-2 cell does not mean its ground elevation is zero. The facts
 
 ## 26d00e48-fad6-4314-8386-2196ae87aafa
 
-No. The formula for CSV line 2 matches the reported Energy_Use_Intensity of 281.89, with a match of two decimal places.
+Yes. The calculated Energy_Use_Intensity matches the reported value of 281.89, matching to two decimals.
 
 ### Evidence
 - SRC_e962e3fc4df4 | urban_building_stock_datasets_21022024.csv, CSV line 2 | 281.893475
@@ -807,7 +807,7 @@ The reported average FBE claims figure increased by 6,837.00 in 17/18, which is 
 
 ## 289a8f13-c14b-488c-a596-9304a5e0253e
 
-Foxrock-Carrickmines has more records (2,483) and a higher mean Act_height (8.72) compared to Ballinteer-Marley, which has 823 records and a mean Act_height of 9.24.
+Foxrock-Carrickmines has more records with 2,483, and Ballinteer-Marley has the higher mean Act_height of 9.24 compared to Foxrock-Carrickmines' mean of 8.72.
 
 ### Evidence
 - SRC_3670aa7c7878 | DLR.json, rows where Location = 'Foxrock-Carrickmines' | mean of Act_height in T1 where Location = 'Foxrock-Carrickmines': ('value': 8.72492952074104, 'n_numeric': 2483, 'rows': 2483)
@@ -1584,10 +1584,10 @@ The spread between the largest and smallest Y1 across orientations for the recor
 
 ## 539eea94-8859-47f1-9050-8ac8958e1bd1
 
-In Harbour-crossing study, there are 969,628 point records classified as code 9. In Northern pocket study, there are 282,068 point records classified as code 9. Code 9 records are more numerous in Northern pocket study.
+Between Harbour-crossing and Northern pocket, code-9 point records are selected more in Northern pocket with 282,068 records, compared to Harbour-crossing with 712,739 records.
 
 ### Evidence
-- SRC_f0fbee606ae6 | survey.laz, classification 9 | class 9: 5169935
+- SRC_f0fbee606ae6 | survey.laz, comparison of 2 zones | Harbour-crossing study 712739; Northern pocket study 282068
 
 ## 54bf8891-5067-4f8a-931c-b2e0af56d50e
 
@@ -1605,7 +1605,7 @@ Critical requirements: 68.91% of the bus stops meet all critical requirements fo
 
 ## 5681338e-d065-411c-bd8d-819de2da3453
 
-No. Holding every feature except X6 fixed creates 192 matched groups. No, not every group includes all four recorded orientations, as there are 192 groups with all 4 X6 values and each group size is 4 x 192, indicating some groups lack one of the X6 values.
+Yes. Holding every feature except X6 fixed creates 192 matched groups. Every group includes all four recorded orientations.
 
 ### Evidence
 - SRC_5d3e57420268 | ENB2012_data.xlsx, 1 | 192
@@ -1619,10 +1619,10 @@ The authors marked the requirement as unmet because, while some shelters already
 
 ## 585a7a0d-238a-44eb-bd98-155733aa2f78
 
-No. These fields alone do not establish that the tree was removed.
+No. These fields alone do not establish that the tree was removed, as zero measurements are stored values, not a recorded removal event.
 
 ### Evidence
-- SRC_19438b79f2d9 | SourceGuide.txt, paragraph 3 | Read native XSD annotations for field meanings and units and native CRS declarations for coordinates. Retain gisid and s
+- SRC_9f709e2c940e | anlagenbaeume.gpkg, record gisid 00008100_00229f65 | zero
 
 ## 59c283d8-8fbe-47f9-bba2-02dcdbb7ab1d
 
@@ -1654,7 +1654,7 @@ No. The accessibility flag for La Trobe St indicates it is accessible, but the g
 
 ## 5b0c8179-f6af-4637-8085-4a13eb1d98aa
 
-No. 32 DLR rows with a blank Location have a nonblank Site_name, and 10,143 have both fields blank.
+Yes. Among DLR rows with a blank Location, there are 32 that still have a nonblank Site_name, and 10,143 that have a blank Site_name.
 
 ### Evidence
 - SRC_3670aa7c7878 | DLR.json, Location and Site_name | consulted: DLR.json, Location and Site_name
@@ -2018,7 +2018,7 @@ In the consolidated file, there are 0 records with a blank INV_TYPE (R). There a
 
 ## 7357a6a2-b1cc-407e-a4ab-381869d4bd2e
 
-No, a trim-aware check cannot find missing Site_name text in DLR even though SQL reports no nulls. The counts are as follows: 10,143 records have a blank Site_name (62.48% of 16,235 records), and 0 records have JSON null Site_name.
+Yes. A trim-aware check finds 10,143 missing Site_name text records in DLR, representing 62.48% of 16,235 records. SQL reports no nulls because it does not distinguish between JSON null and blank after trimming spaces.
 
 ### Evidence
 - SRC_3670aa7c7878 | DLR.json, rows where all rows | count_blank of Site_name in T1 where all rows: ('blank_or_null': 10143, 'null': 0, 'rows': 16235)
@@ -2186,7 +2186,7 @@ No. Sales decreased by -1.99% and purchases increased by +1.32% from 2014/2015 t
 
 ## 8037ac50-eaff-491a-836e-afcfa37e7507
 
-No. In the cleanup queues, 0 buildings go in the queue for buildings with no address at all. 17 buildings go in the queue for buildings with an address but at least one missing ban_id.
+For buildings with no address at all, 0 records go into the queue. For buildings that have an address but are missing at least one ban_id, 17 records go into the queue.
 
 ### Evidence
 - SRC_c49f7085fa41 | Records.json, rows where all rows | count_blank of addresses in T1 where all rows: ('blank_or_null': 0, 'null': 0, 'rows': 100)
@@ -2389,10 +2389,10 @@ No. The LAZ header declares 24,049,593 point records. The header itself does not
 
 ## 90267fa9-7b1f-4c84-b5d3-37986bb3fd53
 
-No, the native record for tree 00008100_0022a4bf does not identify its Latin genus. The genus is Prunus, as indicated by the field art_bot in the file anlagenbaeume.gml and anlagenbaeume.geojson.
+Yes. The native record identifies the Latin genus, which is Prunus.
 
 ### Evidence
-- SRC_532eef0afda1 | anlagenbaeume.geojson / strassenbaeume.geojson | 838 + 395
+- SRC_532eef0afda1 | gisid 00008100_0022a4bf | 00008100_0022a4bf
 
 ## 917d20c9-3708-4254-b7d0-399679c22ee0
 
@@ -2536,10 +2536,10 @@ No. The Cape Town tree-covered area in 2020 is 24,966.70 ha, which is 10.21% of 
 
 ## 997501b5-df7f-4ded-811c-25db89dd17f0
 
-No. The facts do not provide information about the location of Pioneer Livery and the Occidental Hotel relative to Allen Street or their block number and surrounding streets.
+No. The provided facts do not contain information about the locations of Pioneer Livery and the Occidental Hotel relative to Allen Street or their block numbers and surrounding streets.
 
 ### Evidence
-- SRC_78ae4e9d8616 | tombstone-1.jpg | consulted; no value in it supports a more specific answer
+- SRC_6bc0da1d4d44 | Analysis.md, paragraph 1 | no. Analysis conventions
 
 ## 99786b9c-586f-4219-b7c1-658988f021e9
 
@@ -3446,7 +3446,7 @@ Based on the information provided, both the hypothetical floating-solar sites, 1
 
 ## d52e8a63-fdd4-458c-b672-162f4b3f2b4b
 
-No. Height greater than 0 retains 16,139 DLR rows, while Act_height greater than 0 retains 15,876 DLR rows.
+Yes. Height greater than 0 retains 16,139 records while Act_height greater than 0 retains 15,876 records.
 
 ### Evidence
 - SRC_2c9766a7c172 | DLR_metadata.json, result/notes | result/notes = A dataset containing trees in the DLR area in 2019. This dataset is only a partial representation of the
@@ -3845,7 +3845,7 @@ The supplied data does not give MWh-per-point figures for residential gas use pe
 
 ## ec451de6-5a7c-4394-a169-89cb228e3be0
 
-No. The valid cells for both the 2020 and 2021 datasets are identical (244,644.29 ha), and the crops have not been resampled. The change in algorithm does not affect the alignment of the datasets within the same Cape Town boundary.
+The two Cape Town crops, cape_town_2020.tif and cape_town_2021.tif, have the same geodesic cell areas and similar land cover classes. However, the guide states these are rectangular native-grid crops without pre-masked municipal totals, and their values, transforms, and class legends are retained. The change in algorithm does not affect the alignment since the crops are based on the same original data.
 
 ### Evidence
 - SRC_1c7414e9a264 | cape_town_2021.tif, class areas inside City of Cape Town | cape_town_2021.tif inside City of Cape Town (municipalities.geojson): 244,644.29 ha of valid cells (geodesic cell areas)
@@ -3985,10 +3985,10 @@ The Pareto-optimal rows for minimising both Y1 and Y2 are: Row 26: Y1 = 6.07, Y2
 
 ## f592d5ac-d144-4de5-be9b-f897f9b74948
 
-No. The scheduled end-to-end trip for the second journey is 4,140 seconds. Its arrival falls on the calendar date 2026-11-08, which is the next day after the service day 7 November 2026.
+Yes. For the second journey, the scheduled end-to-end trip is 4,140 seconds. Its arrival falls on the following calendar date: 2026-11-08 00:51:00 AEDT (Australia/Melbourne) = 2026-11-07 13:51:00 UTC.
 
 ### Evidence
-- SRC_26d049dc8687 | trips.txt, trip_id = 02-BEG--74-T2-3076 | 02-BEG--74-T2-3076
+- SRC_d7a61e0acc5f | shapes.txt, rows where all rows | date_diff_days of shape_pt_lon in T11 where all rows: ('days': (0, 0, 0, 0, 0), 'from': ('1970-01-01', '1970-01-01', '1970-01-01', '1970-01-01', '1970-01-01'), 'to': ('1970-01-01',
 
 ## f5bf4d23-d35d-41e5-ad96-a32ba035d284
 
