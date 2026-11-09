@@ -466,9 +466,83 @@ def scope(sids, context):
     return [s for s in sids if s in keep or s not in docs]
 
 
+YEARS = re.compile(r"\b((?:19|20)\d\d)\s*[-–]\s*((?:19|20)\d\d)\b")
+
+
+def cell_table_facts(question, sids, limit=4):
+    """Rows of a PDF's cell tables (tools.pdf_tables) that the question is about, one fact per row with every column named:
+    "Table 2 Dataset changes ... (X.pdf, page 15), row 'Solar radiation (satellite)': PVGIS 5.2.1: ... Time frame: 2005-2020 ...;
+    PVGIS 5.3 ...: ... Time frame: 2005-2023". A table the question names ('Table 2') is always read; otherwise a table must
+    share at least 3 content words with the question. A year range gets its count of calendar years counting both ends."""
+    qw = _words(question); named = set(re.findall(r"\bTable\s*(\d+)", question, re.I)); out = []
+    # the question's names ('Garissa', 'Wajir', 'SARAH-3'): capitalised words that do not open a sentence
+    names = {w.lower() for w in re.findall(r"(?<![.?!]\s)(?<!^)\b([A-Z][\w\-]{2,})", question)} - {"table", "the", "for", "can", "does", "did"}
+    outside = bool(re.search(r"\boutside\b|\bnot within\b|\bbeyond\b|\bremaining\b", question, re.I))
+    for s in sids:
+        if not tools.name(s).lower().endswith(".pdf"):
+            continue
+        try:
+            tables = tools.pdf_tables(s)
+        except Exception:
+            continue
+        for page, cap, rows in tables:
+            tno = (re.match(r"\s*Table\s*(\d+)", cap, re.I) or [None, None])[1]
+            is_named = bool(tno and tno in named)
+            head, body = rows[0], [r for r in rows[1:] if any(re.search(r"\w", v) for v in r[1:])]   # rows with a value
+            if not body:
+                continue
+
+            hl = " ".join(head).lower()
+            if not is_named and re.search(r"\btitle\b", hl) and re.search(r"\b(year|authors?|source)\b", hl):
+                continue                                 # a bibliography: its rows are paper titles, not data
+            has = lambda n, text: re.search(r"(?<![\w])" + re.escape(n) + r"(?![\w])", text) is not None
+            texts = [" ".join(r).lower() for r in body]
+            tnames = {n for n in names if sum(has(n, t) for t in texts) <= max(1, len(body) // 2)}   # a name in most rows
+            #                                            ('PVGIS' in a PVGIS report's tables) does not pick a row
+
+            def row_score(r):
+                text = " ".join(r).lower()
+                return len(qw & _words(text)) + 3 * sum(1 for n in tnames if has(n, text))
+
+            def named_row(r):
+                text = " ".join(r).lower()
+                return any(has(n, text) for n in tnames)
+
+            ranked = sorted(body, key=row_score, reverse=True)
+            cap_score = len(qw & _words(cap + " " + " ".join(head)))
+            best = row_score(ranked[0])
+            # a table counts when the question names it, or when a row carries the question's names / several of its words
+            # and the caption or header shares a word: reference lists and glossaries rarely do both
+            if not is_named and (best < 4 or cap_score < 1):
+                continue
+            keep = ranked if is_named and len(body) <= limit else \
+                [r for r in ranked[:limit] if named_row(r) or row_score(r) >= max(2, best // 2)]
+            # a column the question names ('scenario 7'): keep it and the identifying columns (headers without a number)
+            ql = question.lower()
+            named_cols = [j for j, h in enumerate(head) if j and h and re.search(r"\d", h) and re.search(r"(?<![\w])" + re.escape(h.lower()) + r"(?![\w])", ql)]
+            cols_kept = {j for j, h in enumerate(head) if j and (j in named_cols or not re.search(r"\d", h or ""))} if named_cols else set(range(1, len(head)))
+            for r in keep:
+                cells = []
+                for j, v in enumerate(r[1:], start=1):
+                    if j not in cols_kept:
+                        cells.append("")
+                        continue
+                    v = YEARS.sub(lambda m: f"{m.group(0)} ({int(m.group(2)) - int(m.group(1)) + 1} calendar years counting both ends)"
+                                  if int(m.group(2)) >= int(m.group(1)) else m.group(0), v)
+                    if outside and re.search(r"\bwithin\b", cap + " " + " ".join(head), re.I):   # share outside = 100 - share within
+                        v = re.sub(r"(?<![\d.])(\d{1,2}(?:\.\d+)?)\s*\[\s*(\d{1,2}(?:\.\d+)?)\s*[–-]\s*(\d{1,2}(?:\.\d+)?)\s*\]",
+                                   lambda m: f"{m.group(0)} (outside = {100 - float(m.group(1)):.2f} [{100 - float(m.group(3)):.2f}–{100 - float(m.group(2)):.2f}])", v)
+                    cells.append(v[:260])
+                cols = "; ".join(f"{h or 'column ' + str(i + 2)}: {v}" for i, (h, v) in enumerate(zip(head[1:], cells)) if v)
+                line = f"{cap or 'Printed table'} ({tools.name(s)}, page {page}), row '{r[0]}': {cols}"
+                out.append(((100 if is_named else 0) + 2 * cap_score + row_score(r), (line[:800] + ".", s, f"{tools.name(s)}, page {page}", f"{r[0]} {' '.join(r[1:])}"[:120])))
+    out.sort(key=lambda x: -x[0])
+    return [x for _, x in out[:limit]]
+
+
 def text_facts(question, sids, dec=2, context=""):
     """-> [(fact line, sid, locator, quote)] from the cited text sources."""
     sids = scope(sids, context)
     sents = sentence_facts(question, sids, limit=8)
     return (question_arithmetic(question, dec) + compared_figures(question, [(0, s, loc, line) for line, s, loc, _ in sents], dec)
-            + table_facts(question, sids) + xml_facts(question, sids) + sents[:4])
+            + cell_table_facts(question, sids) + table_facts(question, sids) + xml_facts(question, sids) + sents[:4])

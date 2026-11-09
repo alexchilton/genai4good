@@ -79,6 +79,43 @@ def pdf_pages(sid):
     return [p.extract_text() or "" for p in PdfReader(path(sid)).pages]
 
 
+TABLE_CACHE = RAW.parent / "cache" / "tables"
+
+
+def pdf_tables(sid):
+    """[(physical page, caption, rows)] for the ruled/aligned tables PyMuPDF's table finder sees in a PDF; each cell's text is
+    re-read from the page inside the cell's box, so words keep their spaces (the finder's own text drops them:
+    'CMSAFSARAH 2'). The caption is the nearest 'Table N ...' block above the table. Cached per source."""
+    out = TABLE_CACHE / f"{sid}.json"
+    if out.exists():
+        return json.loads(out.read_text())
+    import re
+    import pymupdf
+    res = []
+    try:
+        for pn, page in enumerate(pymupdf.open(path(sid))):
+            try:
+                tabs = page.find_tables().tables
+            except Exception:
+                continue
+            blocks = page.get_text("blocks") if tabs else []
+            for t in tabs:
+                rows = []
+                for r in t.rows:
+                    cells = [" ".join(page.get_text("text", clip=c).split()) if c else "" for c in r.cells]
+                    if any(cells):
+                        rows.append(cells)
+                caps = [b for b in blocks if b[3] <= t.bbox[1] + 2 and re.match(r"\s*Table\s*\d+", b[4], re.I)]
+                cap = " ".join(max(caps, key=lambda b: b[3])[4].split())[:200] if caps else ""
+                if len(rows) >= 2 and max(len(r) for r in rows) >= 2:
+                    res.append((pn + 1, cap, rows))
+    except Exception:
+        res = []
+    TABLE_CACHE.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res))
+    return res
+
+
 OCR_CACHE = RAW.parent / "cache" / "ocr"
 IMAGE_EXT = (".jpg", ".jpeg", ".png")             # not .tif: those are GeoTIFF rasters (raster.py)
 
