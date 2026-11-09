@@ -46,6 +46,7 @@ def _verdicts(prefix):
     "f592d5ac",   # the arrival is past 24:00
     "90267fa9",   # gattung Prunus is filled where gattung_deutsch is blank
     "c937a180",   # Outremont: 0 Latitude/Longitude pairs but 7,679 Coord_X/Coord_Y pairs
+    "6bf68aff",   # the 07:30 N50 runs 3 min late; the 07:30 N52 still connects to the 08:25 N57 (KLIA2 08:45)
 ])
 def test_computed_yes(prefix):
     assert _verdicts(prefix) == {"Yes"}
