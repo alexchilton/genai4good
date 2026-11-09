@@ -44,7 +44,13 @@ A writer LoRA could at most address the 5 (and the 5 partly right); the facts si
 
 ## The facts-missing rows, grouped by cause
 
-- Text retrieval misses the answering sentence (3): a7e846be (Burgos fieldwork January-June 2022), d05d2011 (Kenya: Samburu, Mandera, West Pokot), 29606bcf (870,000 tweets, 45,000 crash reports, 30,000 crashes: pypdf merges the two page columns, so the sentence breaks; `pdftotext -layout` keeps it).
+- Text retrieval misses the answering sentence (2): a7e846be (Burgos fieldwork January-June 2022), 29606bcf (870,000 tweets, 45,000 crash reports, 30,000 crashes).
+  Corrected 2026-11-09 evening, measured on v34: the pypdf column-merge cause was wrong. pypdf, `pdftotext` and `pdftotext -layout` all hold the sentences ('45,000' once, '870,000' twice, 'June 2022' twice).
+  The loss is in `textfacts.sentence_facts`: a7e846be's answering sentences ('Conducted between January and June 2022', 'between 1 January 2022 and 30 June 2022') share no word with the question; 29606bcf's '45,000 were reports of crashes on Twitter' shares only 'report' ('crashes' cuts to 'crashe', not 'crash').
+  Tried and reverted: singular before the 6-letter cut in `common.words` changed the sentence facts of 32 of 600 Test rows, gained none of the labelled rows and lost d05d2011's answering sentence (3 of 3 expected values in the facts before, 0 after); 29606bcf still missed it.
+  Not built: a date-range fact for 'what period / when was it conducted' questions (2 of 600 Test questions ask it: a one-row trigger).
+- Moved to written wrong: d05d2011. Its v34 facts hold the answer (F4: 'the pragmatic scenario, also identified Samburu, Mandera, and West Pokot counties ...'); the writer refused, and the refusal redraft (shown F1, the fact with most shared words) refused again.
+  In v34, 30 rows took the refusal redraft and 18 still refuse after it (some correctly, e.g. 29bf25fc's trap question).
 - Metadata notes not used as facts (2): 1e95c9f4 (UCI note "clients created after 2011 are recorded as zero"), d28c224c (windspeed x 67 = 9.00 never computed; no unit is documented).
 - Cross-file checks not done (2): d9a580f4 (coverage table says LaSalle and Saint-Laurent are included; their codes 13 and 27 are not in current.csv), 121f2e2d (2,389 stop rows across two archives are 2,265 distinct stop_id).
 - Calendar arithmetic (1): 54bf8891 (2012 is a leap year: 366 x 96 = 35,136, not duplicates).
