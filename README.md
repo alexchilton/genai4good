@@ -73,9 +73,11 @@ Owner in brackets. Ticked when done; this list is replaced, not appended, after 
 - [ ] (agent) Written wrong (5 misses), then Fable's writer levers L5-L6.
 - [ ] (agent) Thursday night: full 600-row build of the best code; score it on both samples.
 - [ ] (teammate) Push your current best to `subs/` on `tanmay/main-facts` by Thursday so it is compared in the same table.
-- [ ] (teammate) Your TO FILL paragraphs in `docs/SOLUTION.md` (sections 2 and 8).
 - [ ] (Alex) Friday: upload the best candidate by the fresh 39-row sample (agent recommends one Thursday night).
-- [ ] (Alex) `docs/SOLUTION.md` TO FILL: team details, licence (no LICENSE file yet; MIT/Apache required), Ollama version, the fresh-case input path.
+- [x] (agent) `docs/SOLUTION.md`: licence (MIT, `LICENSE`), Ollama version (server 0.33.3), the teammate's modules drafted from their commits, the trigger limit.
+- [ ] (agent) After v34: a `--questions <csv>` argument in `src/make_submission.py` so organisers can run fresh cases (not while a build runs from this checkout).
+- [ ] (Alex) `docs/SOLUTION.md` TO FILL: team name, your Zindi ID, both countries; the two selected submissions at selection time.
+- [ ] (teammate) Check the paragraph drafted about your modules in `docs/SOLUTION.md` section 2, and add limits in section 8.
 - [ ] (Alex) Application: narrative proposal and GENIE.AI (`docs/competition/application_checklist.md`), due 2026-12-13; Q&A 19 Nov.
 
 ## Task

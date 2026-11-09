@@ -8,11 +8,13 @@ Update the commit, the submission names and the numbers when the two final submi
 
 ## 1. Team and submissions
 
-- Team: **TO FILL (Alex)**: team name, members (name, Zindi ID, country).
+- Team members: Alex Chilton and Tanmay Mohan (Zindi ID OrDant).
+  **TO FILL (Alex)**: the team name, Alex's Zindi ID and both countries (not recorded in the repo).
 - Contributors to this code: Alex (`main`), the teammate (`tanmay/main-facts`, merged into `main` in 8b948ea and 5afe774; `tanmay/c4w` is their separate MiniCPM5-2B pipeline, not part of the selected submissions).
 - Selected submissions: **TO FILL (Alex)** at selection time: the two file names, their commits and public scores.
   Candidates as of 2026-11-09: v28 (public 0.4719, commit f73fcdc), v33 (commit 454d7d2), v34 (building).
-- Licence of our code: **TO FILL (Alex)**: the rules require a permissive licence (Apache 2.0, MIT or equivalent); the repo has no LICENSE file yet.
+- Licence of our code: MIT (`LICENSE`, added 2026-11-09), as the rules require a permissive licence (Apache 2.0, MIT or equivalent).
+  The model weights keep their own licence (section 3).
 
 ## 2. What the solution does
 
@@ -33,7 +35,11 @@ Python computes every fact from the cited source files; one small local language
 
 The full step list is in the README ("How it works"); `notebooks/01_one_question_end_to_end.ipynb` prints every prompt and reply for one question.
 
-**TO FILL (teammate)**: a short paragraph on the parts you built (pair facts, computed verdicts for checks the guide leaves open, either/or questions), and anything in your pipeline the reviewers should know.
+The teammate's modules (drafted from their commits; **teammate to check and correct**):
+file-family fact modules for Berlin and Zürich tree inventories (`berlintrees`, `zurichtrees`), eThekwini electricity and FBE workbooks (`utilityseries`), IFC headers and selections, and panel data (`panelfacts`);
+PDF cell tables (`tools/pdf_tables`, on pdfplumber, MIT, after PyMuPDF's AGPL-3.0 was ruled out), one fact per question-relevant row with every column named;
+complete column pairs (`pairfacts`);
+computed Yes/No verdicts where the guide check returns cannot_determine, and either/or questions answered without a Yes/No lead (73b95e0, 545bf42).
 
 ## 3. Model details
 
@@ -79,7 +85,8 @@ A full run of 600 questions takes about 2.5 hours there (`logs/v33_build.out`).
 
 With temperature 0 and fixed seeds, reruns on our machine give the same answers (v31 to v32 changed 5 answers, all traced to code changes).
 **HYPOTHESIS (unverified):** a different machine or Ollama version may change a few sampled tokens; we have not rerun on other hardware.
-**TO FILL (Alex)**: the Ollama version used for the selected runs (`ollama --version`).
+Ollama: server 0.33.3, client 0.32.14 (`ollama --version`, 2026-11-09).
+  **Check at selection time** that the selected runs used the same server version.
 
 ## 7. Fresh cases
 
@@ -91,4 +98,6 @@ The pipeline needs only a CSV with the Test columns and the cited source files i
 
 - Questions whose sources are not covered by a file-family module get an answer from the generic table operations only, and often a "the data does not establish it" answer.
 - The output file must stay under 256 KiB; v33 uses 235,318 bytes (89.8%).
-- **TO FILL (teammate)**: limits you know of in the parts you built.
+- The computed-verdict triggers generalise weakly: 7 of the 10 in 73b95e0 / 545bf42 catch 1 of 6 paraphrases of their own question (`dev/trigger_generalisation.py`, results in `dev/trigger_generalisation_2026-11-09.txt`).
+  On fresh cases those questions fall back to the guide check.
+- **Teammate to add**: other limits in the parts they built.
