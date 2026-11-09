@@ -9,6 +9,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   v28: commit f73fcdc, all 600 rows on Fable's writer fixes L1-L4, clause trimming, OCR, superlatives, the quote-aware split; refusal-style answers 95 -> 63.
 - Before it: v11 **0.3691** (2026-11-08, commit ba38e3f); v7 0.1127 (Python-written answers, qwen3:1.7b); v1 0.0997.
 - Submissions: 4 of 20 used (v1, v7, v11, v28); deadline 2026-12-13. Next upload about Thursday 2026-11-12 (Alex). Alex uploads; the agent never submits.
+- Fresh labelled sample (2026-11-09, `docs/test_sample_2026-11-09.md`, labels `dev/test_expected_2.jsonl`): 39 new Test rows score 0.746 on v33 against 0.943 on the old 35; of 16 wrong rows, 10 lack the answering fact, 1 computes the wrong one, 5 are writing faults.
 - Candidates not yet uploaded:
   - `submissions/v30.md`: all 600 rows on two sampled drafts + a Python selector (f23660d): 140 answers changed, 42 refusals (v28 63), 233 KiB.
   - `submissions/v31.md`: v30 plus the 68 raster/LAZ rows re-answered on the lidar conventions (b4cd41a): 4 answers changed, all with correct figures; 2 of them still name the wrong side of a comparison. 238,672 bytes (91.0% of 256 KiB).

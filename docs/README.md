@@ -1,5 +1,6 @@
 # docs/ index
 
+- `docs/test_sample_2026-11-09.md` — 40 fresh Test rows labelled by hand: v33 0.746 there vs 0.943 on the old 35; failures by class (facts missing 10, facts wrong 1, written wrong 5) and by cause.
 - `docs/SOLUTION.md` — draft documentation for the Zindi code review (model, limits, Train/Test separation, how to reproduce); TO FILL slots for Alex and the teammate.
 - `docs/competition/README.md` — the prize path: Zindi top 100 -> panel (20 semi-finalists) -> 9 finalists ($10k prototype grant each) -> 3 winners (up to $30k pilot through 2027); a narrative proposal is also required by 13 Dec. Saved rules, use cases and pages beside it.
 - `docs/competition/application_checklist.md` — what the application still needs: the narrative proposal (not started; questions only in the portal's Preview), GENIE.AI (required), licences (qwen2.5:3b is research-licensed), team details, the 19 Nov Q&A.
