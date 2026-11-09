@@ -13,6 +13,8 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   - `submissions/v30.md`: all 600 rows on two sampled drafts + a Python selector (f23660d): 140 answers changed, 42 refusals (v28 63), 233 KiB.
   - `submissions/v31.md`: v30 plus the 68 raster/LAZ rows re-answered on the lidar conventions (b4cd41a): 4 answers changed, all with correct figures; 2 of them still name the wrong side of a comparison. 238,672 bytes (91.0% of 256 KiB).
   - `submissions/v32.md`: v31 with comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict (b123410, 54949cc); all 600 rows re-answered, 5 answers changed: 076e61fe and 289a8f13 now name the right side, 26d00e48 reworded, 539eea94 and f1a37565 still name the wrong side. 238,694 bytes (91.1% of 256 KiB).
+  - v33 (in progress): v32 re-answered on run 73's code (all 600 rows).
+  - `subs/m7s_final.md`: the teammate's candidate from `tanmay/main-facts` (v31 + their re-answered rows, hand-checked; see `subs/README.md`); its code is in main since run 73, so v33 covers it.
 - Model: `qwen2.5-3b-trim` (see Limits); identical answers to qwen2.5:3b on every gate row.
 - Pipeline (branch `main`): Python computes the facts, qwen2.5-3b-trim writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
@@ -45,6 +47,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   | 70 | 1.000 | 1.000 | 0.983 | 0.914 | lidar conventions: admissible range, linear percentiles, float64 DSM-DTM, boundary points (b4cd41a, v31) |
   | 71 | 1.000 | 1.000 | 0.983 | 0.914 | comparison facts for named raster/LAZ zones (`common.compare_line`): 'A 19,654.38 m2 > B 15,779.44 m2; highest: A'; every row and Train identical |
   | 72 | 1.000 | 1.000 | 0.983 | 0.914 | writer check `wrong_order`: a sentence whose comparative its own two numbers contradict gets one redraft, fails a sampled draft, and loses in `pick_draft`; it fired on 0 gate rows, every row and Train identical |
+  | 73 | 1.000 | 1.000 | 0.983 | **0.943** | merge of `tanmay/main-facts` (berlintrees, zurichtrees, utilityseries, IFC header, PDF cell tables, panelfacts verdicts), `pdf_tables` on pdfplumber (MIT) instead of PyMuPDF (AGPL-3.0, not allowed by the challenge rules), `wrong_order` reads 'code-9' as a name (6a554c4): ae2a9995 now right (Berlin crown footprints), 19c14448 lost its 'Yes. No. No.' lead; Train identical |
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
 - Synthetic set 2 (`dev/synth2/`: 6 towns, 3 column-name schemes, 8 question families x 4 wordings; wordings 0-1 dev, 2-3 held out, so a fix tuned to the wordings read shows as a gap):
@@ -192,6 +195,6 @@ to get `data/cache/` (GTFS graphs, XML, IFC, LAZ and OCR results), so a first ru
   `periodseries.py`, `loadseries.py`, `inventoryfacts.py`, `cityjsonfacts.py`, `needfacts.py`, `stats19facts.py`). `common.py`: the helpers several modules shared as identical copies (months, number format, words). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
   `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
 - `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
-  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 37 tests, each naming the wrong answer it prevents (`test_ops.py` record operations, `test_facts.py` fact-module bugs, `test_writer.py` answer checks, `test_textfacts.py` text facts); run with `tools/runtests.py` (above) or pytest. `dev/synth2/`: synthetic set 2 (generator, runner, rescorer and its files).
+  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 69 tests, each naming the wrong answer it prevents (`test_ops.py` record operations, `test_facts.py` fact-module bugs, `test_writer.py` answer checks, `test_textfacts.py` text facts); run with `tools/runtests.py` (above) or pytest. `dev/synth2/`: synthetic set 2 (generator, runner, rescorer and its files).
 - `submissions/`: every Markdown file we built, v1-v32 (tracked; `make_submission.py --write` refuses one over 256 KiB). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).
 - `tools/`: `repair_chain.sh` (gate + commit + repair pass), `runtests.py`, `vocab_trim/` (the 3B-limit model). `dist/data-cache.tar.gz`: parsed-file and OCR caches.
