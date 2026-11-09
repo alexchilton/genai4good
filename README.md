@@ -14,7 +14,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   - `submissions/v31.md`: v30 plus the 68 raster/LAZ rows re-answered on the lidar conventions (b4cd41a): 4 answers changed, all with correct figures; 2 of them still name the wrong side of a comparison. 238,672 bytes (91.0% of 256 KiB).
   - v32 (in progress): comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict; all 600 rows re-answered.
 - Model: `qwen2.5-3b-trim` (see Limits); identical answers to qwen2.5:3b on every gate row.
-- Pipeline (branch `fix`): Python computes the facts, qwen2.5-3b-trim writes the answer few-shot from them.
+- Pipeline (branch `main`): Python computes the facts, qwen2.5-3b-trim writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
   | run | Dev named (12) | Dev no-file (12) | synthetic (29) | labelled Test sample (35) | change |
@@ -44,6 +44,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   | 69t | 1.000 | 1.000 | 0.983 | 0.914 | the same with qwen2.5-3b-trim: every row and Train identical (9bd4fb3) |
   | 70 | 1.000 | 1.000 | 0.983 | 0.914 | lidar conventions: admissible range, linear percentiles, float64 DSM-DTM, boundary points (b4cd41a, v31) |
   | 71 | 1.000 | 1.000 | 0.983 | 0.914 | comparison facts for named raster/LAZ zones (`common.compare_line`): 'A 19,654.38 m2 > B 15,779.44 m2; highest: A'; every row and Train identical |
+  | 72 | 1.000 | 1.000 | 0.983 | 0.914 | writer check `wrong_order`: a sentence whose comparative its own two numbers contradict gets one redraft, fails a sampled draft, and loses in `pick_draft`; it fired on 0 gate rows, every row and Train identical |
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
 - Synthetic set 2 (`dev/synth2/`: 6 towns, 3 column-name schemes, 8 question families x 4 wordings; wordings 0-1 dev, 2-3 held out, so a fix tuned to the wordings read shows as a gap):
@@ -151,8 +152,9 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 
 ## Setup and working together
 
-Branches: `fix` is the working branch; `main` is fast-forwarded to `fix` after each gated batch, so a fresh clone of `main` matches the last gate.
-`tanmay/c4w` is our teammate's MiniCPM5-2B code-agent pipeline (separate history; public 0.3622). Work on your own branch and say in this README what it changes.
+Branches: `main` only; work happens on it directly in the main checkout (no worktrees). `tanmay/c4w` is our teammate's MiniCPM5-2B code-agent
+pipeline (separate history; public 0.3622). Old branches are kept as tags: `archive/write`, `archive/prompt` (an unmerged prompt arm), `archive/fix`.
+Work on your own branch if you prefer, and say in this README what it changes.
 
     python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
     brew install tesseract poppler ollama                          # OCR and the model server

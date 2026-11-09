@@ -90,3 +90,23 @@ def test_a_sampled_draft_never_swaps_the_asked_figure_for_another_files():
     finally:
         writer.chat, writer.tools.name = llm.chat, name
     assert "20.22" in got and "20.48" not in got
+
+
+def test_comparison_that_contradicts_its_own_numbers_is_caught():
+    # 289a8f13 (v16-v31): "a higher mean Act_height (8.72) compared to Ballinteer-Marley, ... a mean Act_height of 9.24";
+    # 076e61fe: "Garissa has the lower share (35.35% vs 24.21%)". The judge caps a contradicted element at half.
+    assert writer.wrong_order("Foxrock-Carrickmines has more records (2,483) and a higher mean Act_height (8.72) compared to "
+                              "Ballinteer-Marley, which has 823 records and a mean Act_height of 9.24.")[1:] == ("higher", 8.72, 9.24)
+    assert writer.wrong_order("For pragmatic one-hour access, Garissa has the lower share (35.35% vs 24.21%).")[1:] == ("lower", 35.35, 24.21)
+    assert writer.pick_draft(["Garissa has the higher share (35.35% vs 24.21%).", "Garissa has the lower share (35.35% vs 24.21%)."],
+                             "35.35% 24.21%", lambda *_: None).startswith("Garissa has the higher")
+
+
+def test_differences_and_adjectives_are_not_read_as_wrong_comparisons():
+    # Each of these was flagged by a first version of the check and would have cost a redraft of a correct answer.
+    for ok in ("Among the 14,933 records with a height band, we can use the mean of the lower edges, which is 8.98 meters.",   # dddf2c7b
+               "DCC.json: 22 ID values occur more than once, covering 160 records.",                                       # 70c29c7b
+               "The detached-house group used 0 kWh more on average than purpose-built flats in the 2024 sample.",          # 1d6a4082
+               "The electricity sample (23,484,625 dwellings) is 4,542,606 larger than the gas sample (18,942,019 dwellings).",
+               "Wajir has lower total transport-asset ownership (10.7 vs 14.5)."):
+        assert writer.wrong_order(ok) is None, ok

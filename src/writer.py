@@ -217,6 +217,55 @@ def contradiction(text, facts):
     return None
 
 
+UP = r"higher|larger|greater|more|bigger|longer|later|faster|heavier|taller|wider|older"
+DOWN = r"lower|smaller|fewer|less|shorter|earlier|slower|lighter|narrower|younger|cheaper"
+COMP = re.compile(rf"\b({UP}|{DOWN})\b", re.I)
+NUM = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?")
+SPLIT = re.compile(r"\s(?:compared (?:to|with)|than|whereas|while|versus|vs\.?)\s|,\s*which (?:has|is|had|was)\b", re.I)
+PAIR = re.compile(rf"\b({UP}|{DOWN})\b[^.;()]{{0,80}}\((-?\d[\d,]*(?:\.\d+)?)\s*%?\s*[a-zA-Z²³/]*\s*(?:vs\.?|versus|against|compared (?:to|with))\s*(-?\d[\d,]*(?:\.\d+)?)", re.I)
+
+
+def _f(x):
+    return float(x.replace(",", ""))
+
+
+def _wrong(word, a, b):
+    up = re.fullmatch(UP, word, re.I) is not None
+    return (a < b) if up else (a > b)
+
+
+def wrong_order(text):
+    """-> (sentence, word, a, b) when a sentence says one side is higher/lower than the other and its own two numbers say
+    the opposite: 'a higher mean Act_height (8.72) compared to Ballinteer-Marley, which has ... 9.24' (289a8f13),
+    'Garissa has the lower share (35.35% vs 24.21%)' (076e61fe). Only sentences whose comparatives and numbers pair up
+    one to one are checked; a difference ('4,542,606 larger than') leaves the counts unequal and is not."""
+    for sent in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text):
+        for m in PAIR.finditer(sent):
+            if _wrong(m.group(1), _f(m.group(2)), _f(m.group(3))):
+                return sent, m.group(1), _f(m.group(2)), _f(m.group(3))
+        parts = SPLIT.split(sent, maxsplit=1)
+        if len(parts) != 2 or PAIR.search(sent):
+            continue
+        left, right = parts
+        if re.search(rf"\d[\d,.]*%?(?:\s+[A-Za-z²³/]+){{0,2}}\s+(?:{UP}|{DOWN})\b", left, re.I):   # a difference: "0 kWh more on
+            continue                                                       # average than" (1d6a4082), "4,542,606 larger than"
+        if re.match(r"\s*(?:once|twice|ever|before|usual|expected|average|normal)\b", right, re.I):   # "occur more than once" (70c29c7b)
+            continue
+        comps = COMP.findall(left)
+        year = lambda xs: [x for x in xs if not re.fullmatch(r"(?:19|20)\d\d", x)]   # "in the 2024 sample" is no measure
+        ln, rn = year(NUM.findall(left)), year(NUM.findall(right))
+        if re.search(r",\s*which", sent[len(left):len(left) + 12]):   # "... more records (2,483) ..., which has 823": each word
+            cp = [m.start() for m in COMP.finditer(left)]          # precedes its own number; "the 14,933 records ... the
+            npos = [m.start() for m in NUM.finditer(left) if not re.fullmatch(r"(?:19|20)\d\d", m.group(0))]           # lower edges, which is 8.98" is no comparison (dddf2c7b)
+            if len(cp) != len(npos) or any(c > n for c, n in zip(cp, npos)):
+                continue
+        if comps and len(comps) == len(ln) == len(rn):
+            for w, a, b in zip(comps, ln, rn):
+                if _wrong(w, _f(a), _f(b)):
+                    return sent, w, _f(a), _f(b)
+    return None
+
+
 # Few-shots per file family (invented places, files and numbers; no Train or Test material). One set for every row
 # made the 3B write a raster area as a table change and answer a 400 m zone question with order PO12 (v10 30da4003).
 FAMILY_SHOTS = {
@@ -323,7 +372,7 @@ def pick_draft(cands, facts, log=print):
     numbers, then the later one (it had the feedback). The second draft was taken whatever it said: 50c85974 had the
     answer in draft 1 and the refusal retry lost it; 9 of 75 logged rows kept a refusal after the retry (Fable 2026-11-08)."""
     have = set(_nums(facts))
-    score = lambda i, t: (not REFUSE.search(t), len(set(_nums(t)) & have), i)
+    score = lambda i, t: (not REFUSE.search(t), not wrong_order(t), len(set(_nums(t)) & have), i)
     best = max(enumerate(cands), key=lambda c: score(*c))[1]
     if best is not cands[-1]:
         log(f"  pick_draft: kept draft {cands.index(best) + 1} of {len(cands)}")
@@ -358,7 +407,7 @@ def sampled_drafts(msgs, row, facts, verdict, budget, log=print, n=2):
         raw = re.sub(r"\s+-\s+", " ", " ".join(chat(msgs, budget, max_new=250, think=False, temperature=0.6, seed=seed).split()))
         t, dropped = _prune(raw, facts, row["Question"], row["Context"])
         t = " ".join(dict.fromkeys(sentences(t)[:3]))
-        ok = t and not dropped and not contradiction(t, facts) and bound_numbers(t, facts, verdict) == t
+        ok = t and not dropped and not contradiction(t, facts) and bound_numbers(t, facts, verdict) == t and not wrong_order(t)
         log(f"  sampled draft {seed}: {raw[:200]}" + ("" if ok else "  [failed a check]"))
         if ok:
             out.append(t)
@@ -414,6 +463,13 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
                           f"year, place and condition written next to it in the FACTS."}]
                 continue
             text = bound or text
+        wo = wrong_order(text) if text else None
+        if wo and attempt == 0 and budget.ok():      # "a higher mean (8.72) compared to ... 9.24" (289a8f13): one more draft,
+            log(f"  wrong order: '{wo[0][:120]}' ({wo[2]:g} vs {wo[3]:g}, '{wo[1]}')")   # told which way its numbers point
+            msgs += [{"role": "assistant", "content": raw},
+                     {"role": "user", "content": f"This sentence says \"{wo[1]}\" but its own numbers say the opposite ({wo[2]:,g} against "
+                      f"{wo[3]:,g}): \"{wo[0]}\". Rewrite the answer; decide which one is higher or lower from the numbers in the FACTS."}]
+            continue
         hit = relevant_fact(facts, row["Question"]) if REFUSE.search(text or "") else None
         if hit and attempt == 0 and budget.ok():     # "does not give" while a fact line holds the question's measure (29 of the
             log(f"  refusal with a relevant fact: {hit[:120]}")   # first 165 v10 answers refused with non-empty facts)
