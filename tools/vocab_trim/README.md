@@ -20,3 +20,12 @@ Result: 106,173 tokens, **2,992,216,064 parameters**; the starter notebook's ass
 
 The input is Ollama's own qwen2.5:3b blob (Q4_K_M, token_embd Q6_K), so nothing is re-quantised.
 Checked 2026-11-09: 5 of 5 prompts (English, German, French, Estonian, JSON schema) give identical text and token counts.
+
+## Same file everywhere
+
+The trim is deterministic. Input and output sha256:
+
+    5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6  qwen2.5:3b blob (Ollama)
+    2f7225ef4ec1b358bb34e94c66d2a8b623929b29229d56192aa0502807fa690a  qwen25-3b-trim.gguf
+
+Check a rebuild with `shasum -a 256 qwen25-3b-trim.gguf`: a different hash is a different model.
