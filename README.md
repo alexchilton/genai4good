@@ -64,6 +64,20 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   simulation CSV, ENB2012, eThekwini, EightClients, DCC/DLR inventories, 3DBAG, NEED, STATS19, part of PDF).
   Not yet: the accra/burgos/kenya HTML+PDF reports (36), PVGIS (16), Kenya road safety (12), the Tombstone map images (15), certificates (7), about 200 rows in groups not yet read.
 
+## Plan to the next upload (Friday 2026-11-13)
+
+Owner in brackets. Ticked when done; this list is replaced, not appended, after each upload.
+
+- [ ] (agent) v34: finish the build, diff against v33, score on the fresh 39 and the old 35, check 076e61fe and 7357a6a2, record here.
+- [ ] (agent) Facts missing (10 of the 16 fresh-sample misses): add the missing computations, one pattern across several rows each, checked on unread rows (no one-row triggers).
+- [ ] (agent) Written wrong (5 misses), then Fable's writer levers L5-L6.
+- [ ] (agent) Thursday night: full 600-row build of the best code; score it on both samples.
+- [ ] (teammate) Push your current best to `subs/` on `tanmay/main-facts` by Thursday so it is compared in the same table.
+- [ ] (teammate) Your TO FILL paragraphs in `docs/SOLUTION.md` (sections 2 and 8).
+- [ ] (Alex) Friday: upload the best candidate by the fresh 39-row sample (agent recommends one Thursday night).
+- [ ] (Alex) `docs/SOLUTION.md` TO FILL: team details, licence (no LICENSE file yet; MIT/Apache required), Ollama version, the fresh-case input path.
+- [ ] (Alex) Application: narrative proposal and GENIE.AI (`docs/competition/application_checklist.md`), due 2026-12-13; Q&A 19 Nov.
+
 ## Task
 Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 148; 155 cases) from 188 source files
 (spreadsheets, GeoJSON/GPKG/GML, GTFS, PDF, IFC, LAZ, TIF). Answer in English plus evidence (source id | locator | claim).
