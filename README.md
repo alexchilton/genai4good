@@ -149,6 +149,10 @@ It runs Dev, Dev without files, Synthetic and the 35 labelled Test rows plus Tra
 `SYNTH=1` also runs synthetic set 2 (`dev/synth2/`: invented towns and files, no Test material) on the snapshot.
 Logs and snapshots go to `scratch/chain/` (gitignored; override with `J=`).
 
+Data: download Zindi's files into `data/raw/` (gitignored). Our parsed-file and OCR caches ship as `dist/data-cache.tar.gz`
+(13 MB, made from Test sources: keep this repo private); unpack from the repo root with `tar -xzf dist/data-cache.tar.gz`
+to get `data/cache/` (GTFS graphs, XML, IFC, LAZ and OCR results), so a first run skips OCR and the slow parses.
+
 ## Layout
 - `data/raw/` (gitignored): Zindi files. `SourceMaterials.zip` was served by Zindi under the name
   `SRC_535ab8cab643__3dbag_page_a.json`; renamed. Extracted to `data/raw/sources/`, all 188 SHA256 match SourceManifest.csv.
