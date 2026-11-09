@@ -19,6 +19,7 @@ import raster
 import recordfacts
 import simtable
 import stats19facts
+import utilityseries
 import xmltables
 import zurichtrees
 
@@ -52,7 +53,8 @@ def computed_facts(row, sids, dec, log=print):
                      ("need", lambda: needfacts.need_facts(row["Question"], row["Context"], sids)),   # statistics workbooks
                      ("stats19", lambda: stats19facts.stats19_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # coded collision tables
                      ("zurich", lambda: zurichtrees.zurich_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Zürich tree files
-                     ("berlin", lambda: berlintrees.berlin_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # Berlin tree layers
+                     ("berlin", lambda: berlintrees.berlin_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Berlin tree layers
+                     ("utility", lambda: utilityseries.utility_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # eThekwini workbooks
         try:
             lfacts += fn()
         except Exception as e:

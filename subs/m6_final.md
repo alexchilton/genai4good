@@ -65,10 +65,10 @@ No. The vehicle's wheelchair flag indicates it is accessible (wheelchair_accessi
 
 ## 0281d61c-f50b-486a-af46-d9c7602461dd
 
-In 2007/2008, the number of customer accounts was 632,112, and the energy sold was 11,163.19 GWh. In 2018/2019, the number of customer accounts increased to 777,143, and the energy sold decreased to 10,316.74 GWh. For the percentage change in customer accounts: The percentage change is +22.94%.
+In 2007/2008, the number of customers was 632,112 and the energy sold was 11,163.19 GWh. In 2018/2019, the number of customers increased to 777,143 (+22.94%) and the energy sold decreased to 10,316.74 GWh (-7.58% compared to 2007/2008).
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Number of customers: 2007/2008 to 2018/2019: 632112.0 to 777143.0, difference 145031.0, percent
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2007/2008 vs 2018/2019 | Number of customers 632,112.00 to 777,143.00: change +145,031.00 = +22.94% of 2007/2008; Energy (kWh) sold 11,163.19 GWh
 
 ## 0296d851-01f1-4ee4-8355-c54a9239419a
 
@@ -100,7 +100,7 @@ No. The raw difference grid shows 11,490 cells (718.12 m2, 0.83% of the valid ar
 
 ## 046cefe8-3337-43de-a98e-2de3e9e7bdbb
 
-For the consumption test quoted in the frozen FBE catalogue description alone, 149 kWh and exactly 150 kWh in a month would both be treated as eligible under the Free Basic Electricity (FBE) scheme. The FBE is aimed at indigent households who consume less than 150 kWh per month.
+Under the consumption test quoted in the frozen FBE catalogue description alone, 149 kWh in a month would be considered eligible for free basic electricity, while exactly 150 kWh would not meet the criteria.
 
 ### Evidence
 - SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = Free basic electricity is aimed at the indigent population of Durban. Only indigent households w
@@ -604,10 +604,10 @@ The detached-house group used an average of 8,704.6 kWh more gas than purpose-bu
 
 ## 1d73f7b8-7e34-441a-9f9e-3045a48836d1
 
-No. The records provided do not address the labeling of records based on a calendar year or any hypothetical screening rule for such labeling.
+No. The final record in the electricity-use-ethekwini.xlsx file represents '2018/2019', which does not have a direct label 'calendar year 2019' without specifying the interval from January to December. The annual-free-basic-electricity-claims.xlsx file contains different types of records with varying periods, making it unsuitable for labeling the final record of '2018/2019'.
 
 ### Evidence
-- SRC_e7bcea2ef31f | CatalogueRecord.json, author | author = Siyethemba Luthuli
+- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, Sheet1 | 10 records
 
 ## 1dc0217e-65ca-463e-8274-3f8a4417e15e
 
@@ -800,10 +800,10 @@ In this snapshot, there are 0 rows of street trees and 0 rows of off-street tree
 
 ## 285f7282-a4d8-498b-bc20-9cea80403f10
 
-The reported average FBE claims figure increased by 6,837 from 16/17 to 17/18. The percentage increase relative to 16/17 is 7.08%.
+The reported average FBE claims figure increased by 6,837.00 in 17/18, which is a percentage increase of 7.08% relative to 16/17.
 
 ### Evidence
-- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, Sheet1, Year 16/17 | 16/17
+- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, 16/17 vs 17/18 | 6837.00
 
 ## 289a8f13-c14b-488c-a596-9304a5e0253e
 
@@ -926,10 +926,10 @@ No. The art_bot label occurs 94 times across the two layers, which is a count of
 
 ## 2f0c8d1a-207d-4fe8-9e5d-9f2ac22471e2
 
-The free-basic-electricity claims workbook supplied the period labels 08/09 and 17/18, with 1 record each. The free-basic-electricity claims workbook contains a quantity of 59,840 records per year. The value column in the workbook says it contains the number of free-basic-electricity claims per year.
+The workbook supplies period labels '08/09' to '17/18' and '1978/1979' to '2018/2019'. It contains 10 records in the workbook, with 41 records in the sheet. The value column in the workbook represents an average of free basic electricity claims per year, not a count of unique households.
 
 ### Evidence
-- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, sheet Sheet1, flat table (header row | lookup in T1 where row_label = '08/09': ('rows': (('row_label': '08/09', 'Year': '08/09', 'Average FBE
+- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, Sheet1 | 10 records
 
 ## 2f7e8409-c799-4e6c-9b61-1cf5204527aa
 
@@ -940,10 +940,10 @@ For the GIS handover, you should write down the horizontal coordinate system as 
 
 ## 2fa84d08-411b-43e4-b4ef-73184ab2d52e
 
-The period labels that qualify for the hypothetical retrospective screen are 2014/2015, 2015/2016, 2016/2017, and 2017/2018. These periods have a percent loss of 0.08 and 0.07 respectively, which are strictly above 7%, and they both have at least 700,000 customer accounts.
+The periods qualifying are 2014/2015, 2015/2016, 2016/2017, and 2017/2018. They all have a percent loss greater than 7% and at least 700,000 customer accounts.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, Sheet1!H40 to Sheet1!H41 | change of Percent loss (%) in T1 where row_label = '2016/2017': ('stored': ('from': 0.0758, 'to': 0.0712, 'difference': -0.004600000000000007, 'percent_change':
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Percent loss (%): 2014/2015 to 2017/2018: 0.07696689669133716 to 0.0712, difference -0.005766896691337162, percent
 
 ## 2fba2039-aa20-487b-96c1-971e34125389
 
@@ -982,10 +982,10 @@ No. The maximum Act_height is 89.0 at 2 records. Tree_code 194608 and 205204 att
 
 ## 30a08018-04e6-4e57-9d9f-077ae330da2c
 
-No. We cannot recover exact annual kWh simply by multiplying the maximum kVA by 8760 and the average monthly load factor. The average monthly load factor is a percentage, and without knowing the actual load factor for the year, we cannot convert it to a kWh value.
+No. We cannot recover exact annual kWh simply by multiplying the maximum kVA by 8760 and the average monthly load factor because the guide states that the ideal power factor is 1, meaning that the demand exactly equals the power. In reality, power factors can range from as low as 0.6 to 0.999. This means that the actual load factor is less than the nominal load factor, making the multiplication an approximation.
 
 ### Evidence
-- SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = Annual electricity use statistics; including number of customers, energy sold, purchased and los
+- SRC_fc4cf6b1c950 | data-dictionary-for-electricity-usage-file.pdf, page 1 | Average monthly load factor (%) numeric Monthly load factor.
 
 ## 30da4003-e8d1-4a2e-80b1-f8321ca8d61e
 
@@ -1024,10 +1024,10 @@ No. Only 6,321 keys occur only in the inventory BK_ group and only in the regist
 
 ## 34e9567c-d99a-4cda-9b6e-e248ff1ac401
 
-The supplied period with the largest reported average FBE claims figure is 1978/1979 with a value of 125,304 claims, as per.
+The period '15/16' in 'annual-free-basic-electricity-claims.xlsx' has the largest reported average FBE claims figure of 125,304.00.
 
 ### Evidence
-- SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = Free basic electricity is aimed at the indigent population of Durban. Only indigent households w
+- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, 15/16 | 15/16 125304
 
 ## 350ff8f9-fcf5-442f-aed9-6e1bc555ec80
 
@@ -1493,10 +1493,10 @@ No normal longitude/latitude pin for the stored centre of the building can be pr
 
 ## 505ad393-7830-46d5-ac76-5d9eb921eafd
 
-For a hypothetical peak-power estimate in 2018/2019, using the formula P(kW)=S(kVA)xthe recorded power factor, the calculation would be: 1,708,347 x 0.9898 = 1,690,921.58 kW Therefore, the peak power estimate for 2018/2019 would be 1,690,921.58 kW.
+Using the formula P(kW) = S(kVA) x the recorded power factor, the peak-power estimate for 2018/2019 is 1,690,921.58 kW.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019 | 1690921.58
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019 | 1690921.58 kW
 
 ## 509b3d77-2779-4b59-acf8-6651158deb64
 
@@ -1731,10 +1731,10 @@ No. 1,568 register records were excluded, leaving 79,574 records. This does not 
 
 ## 605fad4c-9bcf-491d-90f4-204eea7804c1
 
-No. The 10/11 claims figure has a fractional value of 64,385.72 to two decimals. Whether this makes it an invalid count of unique households is not determined by the provided facts.
+No. The 10/11 claims figure is 64,385.72 to two decimals. No, this does not make it an invalid count of unique households, as it represents an average of claims over customer accounts, not a direct count of unique households.
 
 ### Evidence
-- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, sheet Sheet1, flat table (header row | lookup in T1 where Year = '10/11': ('rows': (('row_label': '10/11', 'Year': '10/11', 'Average FBE claims per
+- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, 10/11 | 10/11 64385.722222222226
 
 ## 629669a8-0e9e-4f32-a081-3751a4c9eae7
 
@@ -2067,10 +2067,10 @@ No. Yes, you can quote this as the walking distance.
 
 ## 76163b71-e58f-4f82-9914-9d10989d2637
 
-The average FBE claims indicator for 17/18 is 103,378 per year. When divided by the total number of customers, the percentage is 13.46%. The number of customers is not provided in the records, so we cannot calculate the coverage rate among eligible households.
+The record for 17/18 in the FBE workbook matches the record for 2017/2018 in the utility series. The average FBE claims indicator divided by all customer accounts is 13.46%. This is not a proven coverage rate among eligible households because the average claims per year is an indicator of service provision across all accounts, not a direct measure of the proportion of eligible households receiving free basic electricity.
 
 ### Evidence
-- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, 17/18 | 13.46%
+- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx 17/18 / | 13.46%
 
 ## 76b2cf40-48e9-43a5-96e8-b289e6e33f61
 
@@ -2179,10 +2179,10 @@ No. The lowest daily count was 22 rentals on 2012-10-29. There are 1 rows in the
 
 ## 7fe12ae7-c3af-47b2-ba34-1cb522e66608
 
-No, sales and purchases did not move in the same direction. Sales decreased by -1.99% (from 10,186.83 GWh to 9,984.29 GWh), while purchases increased by +1.32% (from 11,036.26 GWh to 11,182.25 GWh). The loss share increased by +3.01 percentage points (from 7.70% to 10.71%).
+No. Sales decreased by -1.99% and purchases increased by +1.32% from 2014/2015 to 2015/2016. The loss share increased by 3.01 percentage points from 7.70% to 10.71%.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, Sheet1!H38 to Sheet1!H39 | change of Percent loss (%) in T1 where row_label = '2014/2015': ('stored': ('from': 0.07696689669133716, 'to': 0.1071, 'difference': 0.03013310330866284,
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Percent loss (%): 2014/2015 to 2015/2016: 0.07696689669133716 to 0.1071, difference 0.03013310330866284, percent
 
 ## 8037ac50-eaff-491a-836e-afcfa37e7507
 
@@ -2249,10 +2249,10 @@ No. The printed claim in paragraph 118 of kenya.html states that 'Nine counties 
 
 ## 8457add5-d359-438e-b95f-4ddbec5bcfcb
 
-For the 2009/2010 period, the published loss percentage is 5.00%, and the calculated loss percentage based on the formula 100x(purchased-sold)/purchased is also 4.97%.
+For 2009/2010, the published loss percentage is 5.00%, while calculating 100x(purchased-sold)/purchased results in 4.97%. The published figure differs from the calculated one.
 
 ### Evidence
-- SRC_e7bcea2ef31f | CatalogueRecord.json, metadata_modified | metadata_modified = 2020-12-01T09:11:51.182733
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2009/2010, loss | 4.97% vs 5.00%
 
 ## 84a433c1-06b2-4a0e-ad6b-ef618e766cfd
 
@@ -2585,7 +2585,7 @@ No. The CSV file contains 824 change rows and 127 distinct collision IDs. Neithe
 
 ## 9c31aaef-bf3c-46e3-b77f-b9fd8b88ff36
 
-The period with the highest energy sold in this file is 2007/2008, with a value of 11,163.19 GWh.
+The period with the highest energy sold in this file is 2007/2008, with 11,163.19 GWh.
 
 ### Evidence
 - SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = Annual electricity use statistics; including number of customers, energy sold, purchased and los
@@ -2781,7 +2781,7 @@ No. The distinct Building identifiers across the two pages are 4.
 
 ## ab945b47-cee4-4ce7-bcca-01441e27bf08
 
-Energy sold grew by 78,117,440.16 kWh in 2018/2019 relative to 2017/2018, which is a growth of 0.76%.
+Energy sold grew by 78,117,440.16 kWh in 2018/2019 relative to 2017/2018, which is a 0.76% increase compared to 2017/2018.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Energy (kWh) sold: 2017/2018 to 2018/2019: 10238624409.998192 to 10316741850.16, difference 78117440.16180801,
@@ -2809,10 +2809,10 @@ No, the maximum Z of 661.57 (unstated units) does not represent the height of th
 
 ## acd38301-3366-4e8a-974c-78664fe9ab11
 
-No. For the period 1978/1979, the power factor at the system peak and the average monthly load factor were blank in the register. The loss percentage reported for that period was 0.05%, or 5.00%.
+No. For 1978/1979, the power factor at system peak and the average monthly load factor are blank, not reported as zero. The loss percentage for that period is 5.00%.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 1978/1979 | 5.00%
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 1978/1979, loss | 5.00% vs 5.00%
 
 ## ace4ca34-a7a4-4f1c-bc5c-4ad26ee74876
 
@@ -3215,10 +3215,10 @@ The Inspection corridor has the highest share of raw differences at least 6 m at
 
 ## c57af44e-18cd-4844-9038-d12e8f0d59b7
 
-No. The percentage published for maximum kVA in 1978/1979 is 4.23%. No, we cannot independently reconstruct the percentage from a preceding peak record in this workbook.
+No. The percentage published for maximum kVA in 1978/1979 is 4.23%. No, we cannot independently reconstruct it from a preceding peak record in this workbook because there is no field for maximum kVA in the provided data dictionary.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1), rows | lookup in T1 where row_label = '1978/1979': ('rows': (('row_label': '1978/1979', 'Maximum kVA': 804613.0,
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 1978/1979 | 1978/1979 804613 0.0423 4335416770
 
 ## c63a9596-b88e-4245-a1f6-2d3b2584091d
 
@@ -3229,10 +3229,10 @@ No. The publication date of the tree-parts-count.xml is November 4, 2026, which 
 
 ## c667a09c-d10d-4801-a2e3-090bb9ede5ae
 
-The loss percentage for the period from 2014/2015 through 2018/2019 combined is 7.93%. This is the same as the simple average of the five reported loss percentages, which is 7.92%.
+The loss percentage for 2014/2015 through 2018/2019 combined is 7.93%. This is slightly higher than the simple average of the five reported loss percentages, which is 7.92%.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, Energy (kWh) purchased and Energy (kWh) sold | 7.93%
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2014/2015-2018/2019 | 7.93% vs 7.92%
 
 ## c68a97aa-1c55-4087-96de-99371ab0f789
 
@@ -3481,10 +3481,10 @@ No, you cannot display the 2019 and 2024 gas figures with the same long decimal 
 
 ## d808f079-7d42-4e95-ba5e-810bbf1ee935
 
-For 2018/2019, the gap in purchased energy that was not sold was 714.83 GWh, which is 6.48% of the energy purchased.
+For 2018/2019, the purchased energy that was not sold was 714.83 GWh, which is 6.48% of the energy purchased.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019 | 6.48%
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019, loss | 6.48% vs 6.48%
 
 ## d8839dcf-cf61-4820-9ad6-b87c0b1d816e
 
@@ -3579,7 +3579,7 @@ The supplied data does not give the single whole-number count consistent with bo
 
 ## deb66739-7394-48be-8abe-3f1b1c262f55
 
-No. The maximum kVA for 1997/1998 was 1,585,060 kVA, and for 1998/1999 it was 1,601,635 kVA. The change in maximum kVA between these two years was +16,575 kVA, or +1.05%.
+No. The maximum kVA was not exactly unchanged. The consecutive peak values were 1,585,060 kVA in 1997/1998 and 1,601,635 kVA in 1998/1999. The change in kVA was +16,575 kVA.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Maximum kVA: 1997/1998 to 1998/1999: 1585060.0 to 1601635.0, difference 16575.0, percent 1.0457017399972242, ratio
@@ -3614,10 +3614,10 @@ The Historical case has 408,670 rows, and the 2030 case has 403,966 rows. The 20
 
 ## e107d082-c482-4299-b54b-fccd7273f6ba
 
-The electricity-use-ethekwini.xlsx sheet contains 41 populated period records, with the first record labeled 1978/1979 and the last labeled 2018/2019. The annual-free-basic-electricity-claims.xlsx sheet contains 10 populated period records, with the first record labeled 08/09 and the last labeled 17/18.
+There are 41 populated period records in the electricity-use-ethekwini.xlsx sheet. The first period label is '1978/1979' and the last is '2018/2019'.
 
 ### Evidence
-- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, Sheet1 | consulted: annual-free-basic-electricity-claims.xlsx, Sheet1
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, Sheet1 | 41 records
 
 ## e14504f8-a74a-416f-92a4-11452a9b7ae4
 
@@ -3698,10 +3698,10 @@ No. 4,162 register locations are marked Unbekannte Qualitat. This label indicate
 
 ## e626d735-baf0-448a-bad5-392285853893
 
-No. For the 2018/2019 period, the number of customers is 777,143, and the energy sold per customer account is 13,275.22 kWh. This number can be presented as the average household electricity use for that period.
+No. For 2018/2019, energy sold per reported customer account was 13,275.22 kWh. We cannot present that number as average household electricity use because a customer account includes businesses and industry, not just households.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019 | 13275.22
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019 | 13275.22 kWh
 
 ## e634b339-4a59-4f8f-ba04-4cad27abf78b
 
@@ -4027,10 +4027,10 @@ The raw maximum difference is 415.2468 metres. The admissibility rule fails for 
 
 ## f6c07c4f-204b-498f-864b-52a584c1dd63
 
-The largest recorded maximum kVA was in the 2017/2018 year, with a value of 1,681,752 kVA. It was 209.01% of the maximum kVA in the 1978/1979 year, which was 804,613 kVA. The maximum kVA in the 2017/2018 year was 877,139 kVA larger than in the 1978/1979 year.
+The largest recorded maximum kVA was 1,897,005 in 2008/2009. It was 1,897,005 kVA.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Maximum kVA: 1978/1979 to 2017/2018: 804613.0 to 1681752.0, difference 877139.0, percent 109.01377432380535, ratio
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, Maximum kVA | 2008/2009 1897005
 
 ## f6c2f79b-cab0-4b48-b1f4-885331caf0c6
 
@@ -4041,7 +4041,7 @@ The coverage percentage of the listed plots is 99.83%. The projected footprint o
 
 ## f7150f4c-4be0-4fdd-9a80-3ed1371bf09e
 
-No. The supplied files alone do not let us calculate the actual electricity-billing revenue for 2018/2019. A concrete missing input is the electricity billing rate for the period, which is not provided in the given facts.
+No. A concrete missing input to calculate the actual electricity-billing revenue for 2018/2019 is the price per unit of electricity (kWh) charged, which is not provided in the given files.
 
 ### Evidence
 - SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = EThekwini electricity revenue per sector of use, and per kWA sold.
