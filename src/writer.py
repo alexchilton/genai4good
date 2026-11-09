@@ -57,10 +57,21 @@ def _numbers_ok(text, facts_text, question):
     'fell by 262.93' for -262.93, '87.60%' for a ratio of 0.876), or None."""
     have = [float(x) for x in _nums(facts_text + " " + question)]
     have += [float(y) for y in re.findall(r"(?<=_)(?:19|20)\d\d(?!\d)", facts_text)]   # cape_town_2021.tif grounds "the 2021 map" (1f1d2109)
+    extra = [float(y) for y in re.findall(r"(?<=[A-Za-z])(?:1[6-9]|20)\d\d(?!\d)", facts_text)]   # OCR "July1886" grounds "July 1886" (91da2fe8)
+    for y, mo, dd in re.findall(r"(?<!\d)((?:19|20)\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)", facts_text):
+        extra += [float(y), float(mo), float(dd)]  # begdate 20210401 grounds "April 1, 2021" (b5196d31)
     for m in re.finditer(r"(?<![\w.])([+-]?)(\d[\d,]*(?:\.\d+)?)", text):
         sign, x = m.group(1), m.group(2).replace(",", "")
+        tok = re.search(r"[\w\-:/]*$", text[:m.start()]).group(0) + m.group(0) + re.match(r"[\w\-:/]*", text[m.end():]).group(0)
+        if re.search(r"[_A-Za-z]", tok) and re.search(r"(?<![\w])" + re.escape(tok) + r"(?![\w])", facts_text):
+            if tok != m.group(0):                 # an identifier copied whole from the facts: gisid 00008100_00150580 (4b3ce667,
+                print(f"  guard-exempt: identifier {tok}", flush=True)   # c13d0d1b, 585a7a0d were refused or lost it)
+            continue
         v, d = float(x), len(x.split(".")[1]) if "." in x else 0
         ok = [h for h in have if abs(abs(round(h, d)) - v) < 1e-9 or abs(abs(round(100 * h, d)) - v) < 1e-9]
+        if not ok and d == 0 and v in extra:
+            print(f"  guard-exempt: {x} from a glued year or a yyyymmdd date", flush=True)
+            continue
         if not ok or (sign == "+" and all(h < 0 for h in ok)) or (sign == "-" and all(h > 0 for h in ok)):
             return sign + x                       # a written sign must match the fact's ("+12.40%" for -12.40)
     return None
