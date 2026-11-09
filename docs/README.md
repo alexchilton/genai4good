@@ -7,11 +7,16 @@
 - `docs/ideas/fable-3b-review-2026-11-07.md` — Fable on why the 3B model's answers were unusable and what to ask it instead.
 - `docs/ideas/fable-judge-2026-11-07.md` — Fable's notes on the answer judge.
 - `docs/ideas/fable-levers-2026-11-06.md` — eight levers after the context cut, ranked with disproof: Python owns the yes/no verdict and lead word, the evidence line cites the cells behind the answer's numbers, Python finishes comparisons and rounding; then the file types the operation layer cannot open (about 140 of 600 questions).
+- `docs/fable-zindi-levers-2026-11-08.md` — Fable's review of the next levers after v23: refusal sources in the verdict reason and the retry, evidence order, drafts + selector (done: f23660d), then a writer LoRA.
+- `tools/vocab_trim/README.md` — how `qwen2.5-3b-trim` is built from Ollama's qwen2.5:3b blob, with both sha256 values.
+- `dist/data-cache.tar.gz` — our parsed-file and OCR caches for the team (made from Test sources: private repo only).
 - `docs/ideas/fable_ideas_2026-11-05.md` — Fable's ranked plan of 2026-11-05 (Train and Test have different shapes; guides settle the trap questions). `src/guides.py` follows its section 0 (568 of 600 Test questions cite a guide).
 
 ## Board history
 - 2026-11-06 ~14:40 CET: v1 (`submissions/v1.md`, qwen3:1.7b, deterministic row retrieval + model code, 260 of 600 answers insufficient or failed) **0.0997**. Top: 0.3598.
   The same answers with 1-12 evidence lines per question failed twice ("An unexpected error has occurred during scoring"); the one-evidence file scored.
+  HYPOTHESIS (unverified; those files' sizes were not recorded): the failures were the 256 KiB file limit, Zindi's only stated requirement (Alex, 2026-11-09), not the evidence lines. `make_submission.py --write` now refuses a larger file.
 - 2026-11-07: v7 (qwen3:1.7b, Python-written answers, answers capped at 600 characters) **0.1127**. The 9,467-character version failed in scoring first.
 - 2026-11-08 ~01:10 CET: v11 (qwen2.5:3b writes from Python's facts; commit ba38e3f; v10 with 223 flagged rows re-answered) **0.3691**, rank 1 of 24 (#2 0.3598).
   v10 itself (the same pipeline before the writer families, 151 "does not give" answers) was not submitted.
+- 2026-11-09 ~01:30 CET: v28 (commit f73fcdc, all 600 rows on the writer fixes L1-L4 and clause trimming; 63 refusal-style answers) **0.4719**, rank 1 of 40; by 14:00 rank 3 (Nessrine 0.6776, AryanMashalkar 0.5107).

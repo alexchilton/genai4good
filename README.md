@@ -5,13 +5,16 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 
 ## Now
 
-- Board: v28 **0.4719**, rank 1 of 40 (2026-11-09 ~01:30 CET; commit f73fcdc, all 600 rows answered on the current code: Fable's writer fixes L1-L4, clause trimming, OCR, superlatives, the quote-aware split; refusal-style answers 95 -> 63); #2 is 0.3598.
-- Before it: v11 **0.3691**, rank 1 of 24 (2026-11-08 ~01:10 CET; commit ba38e3f, qwen2.5:3b writes from Python's facts; v10 answers with 223 flagged rows re-answered); #2 was 0.3598. Before it: v7 0.1127 (2026-11-07, Python-written answers, qwen3:1.7b).
-- Submissions: 3 of 20 used (v1, v7, v11), 17 left for 35 days, so about one every two days; each one bundles several batches.
-- Next submission candidate: `submissions/v23.md` (v18 plus the 25 rows citing an image or a scanned PDF re-answered with OCR, commit feed886); v24 (v23 plus the 42 rows whose text facts gain the sentence before a 'This/These ...' sentence, 62c7498): about 6 better, 6 worse, so not the candidate.
-  Read against their base on the rows they re-answer: v19 (metadata JSON, 344 rows) more refusals; v20 (superlative ranking, 20 rows) 2 worse; v22 (quote-aware split, 45 rows) about 3 better and 4 worse; v21/v23 (OCR) 2-3 better, none worse. Small fact changes make the 3B rewrite answers both ways: the writer, not fact coverage, is the limit now.
-  Release only when it is good (Alex, 2026-11-08), not daily. Alex uploads; the agent never submits.
-- Pipeline (branch `fix`): Python computes the facts, qwen2.5:3b writes the answer few-shot from them.
+- Board (2026-11-09 ~14:00 CET): v28 **0.4719**, rank 3. Nessrine 0.6776 (4 submissions), AryanMashalkar 0.5107 (1), Egy 0.3973, OrDant 0.3622 (our teammate, still listed alone).
+  v28: commit f73fcdc, all 600 rows on Fable's writer fixes L1-L4, clause trimming, OCR, superlatives, the quote-aware split; refusal-style answers 95 -> 63.
+- Before it: v11 **0.3691** (2026-11-08, commit ba38e3f); v7 0.1127 (Python-written answers, qwen3:1.7b); v1 0.0997.
+- Submissions: 4 of 20 used (v1, v7, v11, v28); deadline 2026-12-13. Next upload about Thursday 2026-11-12 (Alex). Alex uploads; the agent never submits.
+- Candidates not yet uploaded:
+  - `submissions/v30.md`: all 600 rows on two sampled drafts + a Python selector (f23660d): 140 answers changed, 42 refusals (v28 63), 233 KiB.
+  - `submissions/v31.md`: v30 plus the 68 raster/LAZ rows re-answered on the lidar conventions (b4cd41a): 4 answers changed, all with correct figures; 2 of them still name the wrong side of a comparison. 238,672 bytes (91.0% of 256 KiB).
+  - v32 (in progress): comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict; all 600 rows re-answered.
+- Model: `qwen2.5-3b-trim` (see Limits); identical answers to qwen2.5:3b on every gate row.
+- Pipeline (branch `fix`): Python computes the facts, qwen2.5-3b-trim writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
 
   | run | Dev named (12) | Dev no-file (12) | synthetic (29) | labelled Test sample (35) | change |
@@ -32,9 +35,17 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   | 59 | 1.000 | 1.000 | 0.983 | 0.900 | OCR for image sources and scanned PDFs (2fe5b61) |
   | 60 | 1.000 | 1.000 | 0.983 | 0.900 | answer sentences split outside quotations (feed886) |
   | 61 | 1.000 | 1.000 | 0.983 | 0.900 | a 'This/These ...' sentence quoted with the one before it (62c7498); Train 1 of 8 reworded, same numbers |
+  | 62 | 1.000 | 1.000 | **0.971** | 0.900 | writer fixes L1-L4, first try: a file name alone was rejected as a raw quote (syn26 lost); not committed |
+  | 63 | 1.000 | 1.000 | 0.983 | 0.900 | writer fixes L1-L4 from Fable's review (fa586a8) |
+  | 64-66 | 1.000 | 1.000 | 0.983 | 0.900 | an invented number drops its clause; no cut inside brackets; trimming only on the last draft (7995f65, 38ed370, f73fcdc; v28) |
+  | 67 | 1.000 | 1.000 | 0.983 | **0.871** | Python verdict leads every answer: null, reverted |
+  | 68 | 1.000 | **0.917** | 0.983 | 0.914 | sampled drafts, first try: a sample swapped 20.48% for 20.22% (dev06n); not committed |
+  | 69 | 1.000 | 1.000 | 0.983 | 0.914 | sampled drafts keep every figure of the temperature-0 draft (f23660d, v30); MiniCPM5-2B in the same pipeline: 0.833 / 0.750 / 0.862 / 0.895 |
+  | 69t | 1.000 | 1.000 | 0.983 | 0.914 | the same with qwen2.5-3b-trim: every row and Train identical (9bd4fb3) |
+  | 70 | 1.000 | 1.000 | 0.983 | 0.914 | lidar conventions: admissible range, linear percentiles, float64 DSM-DTM, boundary points (b4cd41a, v31) |
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
-- Synthetic set 2 (`dev/synth2/` in the job scratch: 6 towns, 3 column-name schemes, 8 question families x 4 wordings; wordings 0-1 dev, 2-3 held out, so a fix tuned to the wordings read shows as a gap):
+- Synthetic set 2 (`dev/synth2/`: 6 towns, 3 column-name schemes, 8 question families x 4 wordings; wordings 0-1 dev, 2-3 held out, so a fix tuned to the wordings read shows as a gap):
   dev 0.766 -> 0.899, held 0.758 -> 0.827 over 6584923-4a832e6. Still low: count with two filters 0.583, premise No on held-out wordings 0.667.
 - Python facts reach 579 of 600 Test rows (table operations or text facts; fact-module lines not counted). Least: the two map images 6 of 15, LAZ 27 of 38, rasters 55 of 66.
   103 answers (17%) are refusal-style ("does not give/provide ..."), 71 of them on questions with a yes/no part; most of those rows had facts.
