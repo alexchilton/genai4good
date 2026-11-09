@@ -108,3 +108,17 @@ A writer LoRA could at most address the 5 (and the 5 partly right); the facts si
 | 29606bcf | 45,000 of 870,000 = 5.17%; 1.5 reports per crash (30,000 unique) | "does not provide" | facts missing (pypdf column merge) |
 | 121f2e2d | 2,265 distinct stop_id of 2,389 rows; No, records are not physical stops | "2,389 represents different stop IDs" | facts missing (no cross-archive distinct count) |
 | d28c224c | 0.1343 x 67 = 9.00; No, no unit is documented | "value before division is 0.1343" | facts missing (the multiplication was not computed) |
+
+## Patterns checked on all 600 v34/v35 answers (2026-11-09 evening)
+
+Each was counted over all 600 rows before building anything, so a fix needs several rows (no one-row triggers).
+
+| pattern | rows | action |
+|---|---|---|
+| bare 'Yes. '/'No. ' lead on a question with no yes/no part | 28 (20 dropped) | built: `verdict.drop_stray_lead`, v35 |
+| refusal redraft still refuses with the answer in the facts | 2 of the 18 still-refusing (d05d2011 F4; 4a234914: 33 of 194 = 17.01% never divided); the other 16 are correct refusals or the facts lack it | not built |
+| share/percentage asked, no % in the answer | 18 of 85; an 'N of M' pair to divide in only 2 (48fc0042 in the answer, c68a97aa in the question) | not built: each of the other 16 lacks a different computation |
+| a later sentence opens with the opposite verdict word | 2 (1f776d8e, 76114296 'No. Yes, you can quote ...') | not built |
+| 'what period / when was it conducted' | 2 of 600 questions | not built |
+
+What is left on the fresh sample is row-specific (cross-file checks, metadata notes, a leap-year count, a budget search, a handwritten legend).
