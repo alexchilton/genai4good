@@ -5,7 +5,7 @@ import os
 import urllib.request
 
 OLLAMA = "http://127.0.0.1:11434/api/chat"
-MODEL = os.getenv("MUNICIPAL_QA_MODEL", "qwen2.5:3b")      # the one generative model
+MODEL = os.getenv("MUNICIPAL_QA_MODEL", "qwen2.5-3b-trim")   # the one generative model: qwen2.5:3b with 45,763 non-Latin tokens cut to 2.99B parameters (tools/vocab_trim)
 MAX_CALLS, MAX_TOKENS, CODE_TRIES = 15, 12000, 6
 THINK = True                                    # code calls think (Train 2026-11-06: off scored 0/8, on 2/8); guide and answer calls do not
 

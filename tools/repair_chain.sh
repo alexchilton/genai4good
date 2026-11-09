@@ -6,7 +6,7 @@
 N=$1; PREV=$2; FILES=$3; MSG=$4; BASE=$5; NEW=$6; IDS=$7
 W=$(cd "$(dirname "$0")/.." && pwd); J=${J:-$W/scratch/chain}; mkdir -p $J; PY=$W/.venv/bin/python   # J: logs and snapshots (gitignored scratch/)
 exec >> $J/chain$N.log 2>&1
-export MUNICIPAL_QA_MODEL=qwen2.5:3b
+export MUNICIPAL_QA_MODEL=qwen2.5-3b-trim
 cd $W
 echo "$(date) regression $N starts"
 ($PY -W ignore -u src/run_answers.py --files dev/dev_record.jsonl,dev/dev_record_nofile.jsonl,dev/dev_synth.jsonl,dev/test_expected.jsonl; $PY -W ignore -u src/run_train.py --tag fix${N}_qwen2_5_3b) > logs/fix_ab/all${N}_qwen2_5_3b.out 2>&1

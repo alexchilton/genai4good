@@ -50,7 +50,9 @@ Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 1
 Score per required answer element: 0.8 x correctness + 0.2 x correctness x evidence; averaged per case, per domain, domains equal.
 
 ## Limits
-One generative model: we use qwen2.5:3b, and only it processes Test material. <= 15 calls and 12,000 generated tokens per question (thinking and retries count).
+One generative model: we use `qwen2.5-3b-trim`, and only it processes Test material.
+It is qwen2.5:3b with 45,763 non-Latin tokens cut from its tied embedding: 2,992,216,064 parameters, under the starter notebook's `parameter_count <= 3_000_000_000` assert (qwen2.5:3b itself has 3,085,938,688).
+Build it with `tools/vocab_trim/README.md`; run 69's gate gave identical answers on every row with both models. <= 15 calls and 12,000 generated tokens per question (thinking and retries count).
 Other tools (OCR, embeddings, reranking, GIS, calculation) allowed if they are not generative.
 Test sources are inference-only: no training, fine-tuning or pseudo-labelling on them.
 We may not answer or hand-code individual Test questions; only the one small model processes Test material.
@@ -139,7 +141,7 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 
 Tests: `.venv/bin/python -W ignore tools/runtests.py .` (pytest-style, no pytest needed).
 
-Regression gate, commit and a submission in one chain (Ollama with `qwen2.5:3b`, or set `MUNICIPAL_QA_MODEL`):
+Regression gate, commit and a submission in one chain (Ollama with `qwen2.5-3b-trim`, or set `MUNICIPAL_QA_MODEL`):
 
     TRAIN_ANY=1 SYNTH=1 tools/repair_chain.sh N PREV "files to commit" MSGFILE BASE_TAG NEW_TAG IDS_JSON
 
