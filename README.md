@@ -14,7 +14,8 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   - `submissions/v31.md`: v30 plus the 68 raster/LAZ rows re-answered on the lidar conventions (b4cd41a): 4 answers changed, all with correct figures; 2 of them still name the wrong side of a comparison. 238,672 bytes (91.0% of 256 KiB).
   - `submissions/v32.md`: v31 with comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict (b123410, 54949cc); all 600 rows re-answered, 5 answers changed: 076e61fe and 289a8f13 now name the right side, 26d00e48 reworded, 539eea94 and f1a37565 still name the wrong side. 238,694 bytes (91.1% of 256 KiB).
   - v33 (in progress): v32 re-answered on run 73's code (all 600 rows).
-  - `subs/m7s_final.md`: the teammate's candidate from `tanmay/main-facts` (v31 + their re-answered rows, hand-checked; see `subs/README.md`); its code is in main since run 73, so v33 covers it.
+  - The teammate's best candidate always lives on branch `tanmay/main-facts` in `subs/` (one file, replaced, described in `subs/README.md`): https://github.com/alexchilton/genai4good/tree/tanmay/main-facts/subs.
+    On 2026-11-09 it is `m8s_final.md` (m7s + 15 hand-checked rows). Their code up to m7s is in main since run 73 (v33 covers it); 73b95e0 (computed Yes/No, either/or questions, `\b` regex fix) and 545bf42 (pairfacts) are not merged yet.
 - Model: `qwen2.5-3b-trim` (see Limits); identical answers to qwen2.5:3b on every gate row.
 - Pipeline (branch `main`): Python computes the facts, qwen2.5-3b-trim writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
