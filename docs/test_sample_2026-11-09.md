@@ -18,6 +18,17 @@ Scored with `run_answers.found` (every expected element must appear in the answe
 `found` is loose (a "No" anywhere in the answer counts), so the fresh number is an upper bound.
 The 0.20 gap between the two samples is the size of the over-fit to the old 35.
 
+## Every candidate on the fresh 39
+
+| file | public board | fresh 39 (element score) | rows fully right |
+|---|---|---|---|
+| v11 | 0.3691 | 0.427 | 11 |
+| v28 | 0.4719 | 0.615 | 18 |
+| v30, v31, v32 | not uploaded | 0.628 | 19 |
+| v33 | not uploaded | 0.746 | 23 |
+
+The two uploaded files keep their board order here, so the fresh sample ranks the way the board does (two points only).
+
 By hand, the 40 rows split as follows:
 
 | class | rows | what it means |
