@@ -91,8 +91,13 @@ Ollama: server 0.33.3, client 0.32.14 (`ollama --version`, 2026-11-09).
 ## 7. Fresh cases
 
 The organisers may run the solution on unseen cases.
-The pipeline needs only a CSV with the Test columns and the cited source files in `data/raw/sources/`; `src/make_submission.py` reads Test.csv by default.
-**TO FILL (Alex)**: confirm the input path the organisers will use and, if needed, add a `--questions` argument.
+The pipeline needs a CSV with the Test columns, the cited source files in `data/raw/sources/` and their rows in `data/raw/SourceManifest.csv`.
+`src/make_submission.py` reads `data/raw/Test.csv` by default; `--questions <csv>` reads any other file (smoke-tested on 2 rows, 2026-11-09):
+
+    MUNICIPAL_QA_MODEL=qwen2.5-3b-trim .venv/bin/python -u src/make_submission.py --tag fresh --questions new.csv
+    .venv/bin/python -u src/make_submission.py --tag fresh --questions new.csv --write   # -> submissions/fresh.md
+
+**TO FILL (Alex)**: confirm how the organisers will hand over fresh cases (CSV path, where new source files go).
 
 ## 8. Known limits
 

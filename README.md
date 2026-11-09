@@ -76,7 +76,7 @@ Owner in brackets. Ticked when done; this list is replaced, not appended, after 
 - [ ] (teammate) Push your current best to `subs/` on `tanmay/main-facts` by Thursday so it is compared in the same table.
 - [ ] (Alex) Friday: upload the best candidate by the fresh 39-row sample (agent recommends one Thursday night).
 - [x] (agent) `docs/SOLUTION.md`: licence (MIT, `LICENSE`), Ollama version (server 0.33.3), the teammate's modules drafted from their commits, the trigger limit.
-- [ ] (agent) After v34: a `--questions <csv>` argument in `src/make_submission.py` so organisers can run fresh cases (not while a build runs from this checkout).
+- [x] (agent) `--questions <csv>` in `src/make_submission.py` for fresh cases (smoke-tested on 2 Test rows); documented in `docs/SOLUTION.md` section 7.
 - [ ] (Alex) `docs/SOLUTION.md` TO FILL: team name, your Zindi ID, both countries; the two selected submissions at selection time.
 - [ ] (teammate) Check the paragraph drafted about your modules in `docs/SOLUTION.md` section 2, and add limits in section 8.
 - [ ] (Alex) Application: narrative proposal and GENIE.AI (`docs/competition/application_checklist.md`), due 2026-12-13; Q&A 19 Nov.

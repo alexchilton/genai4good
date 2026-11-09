@@ -2,6 +2,7 @@
 
     .venv/bin/python -u src/make_submission.py --tag v1            # answers to logs/test_v1.jsonl, resumes if present
     .venv/bin/python -u src/make_submission.py --tag v1 --write    # submissions/v1.md from the jsonl (all 600 required)
+    .venv/bin/python -u src/make_submission.py --tag fresh --questions new.csv [--write]   # fresh cases, same columns as Test.csv
 
 Each answer is appended to the jsonl as it finishes, so a crash costs one question; --resume is the default.
 """
@@ -20,13 +21,14 @@ import catalog
 ap = argparse.ArgumentParser()
 ap.add_argument("--tag", required=True)
 ap.add_argument("--write", action="store_true")
+ap.add_argument("--questions", default=None, help="CSV with the Test columns (default data/raw/Test.csv); for fresh cases")
 ap.add_argument("--limit", type=int, default=0, help="answer only the first N missing questions (smoke runs)")
 a = ap.parse_args()
 ANSWER_CHARS = 600                                 # the longest answer paragraph v1 had (608) when it scored
 EVIDENCE_CHARS = 240                               # the longest evidence line v1 had (240)
 MAX_BYTES = 256 * 1024                             # Zindi: the submission file must be at most 256 KiB
 
-test = pd.read_csv(catalog.RAW / "Test.csv", keep_default_na=False)
+test = pd.read_csv(a.questions or catalog.RAW / "Test.csv", keep_default_na=False)
 out = catalog.ROOT / f"logs/test_{a.tag}.jsonl"
 done = {}
 if out.exists():
