@@ -5,8 +5,8 @@ __pycache__/
 .ipynb_checkpoints/
 *.zip
 logs/
-# the worktree links these four to the main checkout; a pattern with a trailing slash does not match a symlink
 /data
 /scratch
 /.venv
 /logs
+/.claude/
