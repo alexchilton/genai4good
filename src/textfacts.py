@@ -478,6 +478,8 @@ def cell_table_facts(question, sids, limit=4):
     # the question's names ('Garissa', 'Wajir', 'SARAH-3'): capitalised words that do not open a sentence
     names = {w.lower() for w in re.findall(r"(?<![.?!]\s)(?<!^)\b([A-Z][\w\-]{2,})", question)} - {"table", "the", "for", "can", "does", "did"}
     outside = bool(re.search(r"\boutside\b|\bnot within\b|\bbeyond\b|\bremaining\b", question, re.I))
+    t = re.search(r"\b(below|under|less than)\s+(\d+(?:\.\d+)?)\s*%", question, re.I)
+    thr = (t.group(1), float(t.group(2))) if t and re.search(r"upper end|whole range|even at|entire range", question, re.I) else None
     for s in sids:
         if not tools.name(s).lower().endswith(".pdf"):
             continue
@@ -518,8 +520,9 @@ def cell_table_facts(question, sids, limit=4):
             keep = ranked if is_named and len(body) <= limit else \
                 [r for r in ranked[:limit] if named_row(r) or row_score(r) >= max(2, best // 2)]
             # a column the question names ('scenario 7'): keep it and the identifying columns (headers without a number)
-            ql = question.lower()
+            ql = re.sub(r"(?<=[a-z])-(?=\d)", " ", question.lower())   # 'scenario-7' names the 'Scenario 7' column
             named_cols = [j for j, h in enumerate(head) if j and h and re.search(r"\d", h) and re.search(r"(?<![\w])" + re.escape(h.lower()) + r"(?![\w])", ql)]
+            ranked_vals = []
             cols_kept = {j for j, h in enumerate(head) if j and (j in named_cols or not re.search(r"\d", h or ""))} if named_cols else set(range(1, len(head)))
             for r in keep:
                 cells = []
@@ -530,12 +533,30 @@ def cell_table_facts(question, sids, limit=4):
                     v = YEARS.sub(lambda m: f"{m.group(0)} ({int(m.group(2)) - int(m.group(1)) + 1} calendar years counting both ends)"
                                   if int(m.group(2)) >= int(m.group(1)) else m.group(0), v)
                     if outside and re.search(r"\bwithin\b", cap + " " + " ".join(head), re.I):   # share outside = 100 - share within
+                        # 748e2730: with the within value first the answer still gave it as the outside share; outside now leads
                         v = re.sub(r"(?<![\d.])(\d{1,2}(?:\.\d+)?)\s*\[\s*(\d{1,2}(?:\.\d+)?)\s*[–-]\s*(\d{1,2}(?:\.\d+)?)\s*\]",
-                                   lambda m: f"{m.group(0)} (outside = {100 - float(m.group(1)):.2f} [{100 - float(m.group(3)):.2f}–{100 - float(m.group(2)):.2f}])", v)
+                                   lambda m: f"outside share {100 - float(m.group(1)):.2f} [{100 - float(m.group(3)):.2f}–{100 - float(m.group(2)):.2f}] "
+                                             f"(the table's within share is {m.group(0)})", v)
+                    if j in named_cols:
+                        num = re.search(r"(?:outside share )?(\d{1,3}(?:\.\d+)?)", v)
+                        if num:   # the row's label: the cell carrying a name the question asks about (counties sit past 'Coast')
+                            lab = next((c for c in r if any(has(n, str(c).lower()) for n in tnames)), r[0])
+                            ranked_vals.append((str(lab).strip(), float(num.group(1)), head[j]))
+                    if thr and j in named_cols:   # 470ed480: 'below 30% even at the upper end' got Mandera's 40.72 [35.72-45.67] as below
+                        v = re.sub(r"(?<![\d.])(?<!share )(?<!share is )(\d{1,2}(?:\.\d+)?)\s*\[\s*(\d{1,2}(?:\.\d+)?)\s*[–-]\s*(\d{1,2}(?:\.\d+)?)\s*\](?! \(the table)",
+                                   lambda m: f"{m.group(0)} (vs {thr[1]:g}%: whole range {'below' if float(m.group(3)) < thr[1] else 'above' if float(m.group(2)) > thr[1] else 'straddles'} "
+                                             f"{thr[1]:g}, upper end {m.group(3)} {'is' if float(m.group(3)) < thr[1] else 'is not'} below)", v)
                     cells.append(v[:260])
                 cols = "; ".join(f"{h or 'column ' + str(i + 2)}: {v}" for i, (h, v) in enumerate(zip(head[1:], cells)) if v)
                 line = f"{cap or 'Printed table'} ({tools.name(s)}, page {page}), row '{r[0]}': {cols}"
                 out.append(((100 if is_named else 0) + 2 * cap_score + row_score(r), (line[:800] + ".", s, f"{tools.name(s)}, page {page}", f"{r[0]} {' '.join(r[1:])}"[:120])))
+            named_rows = [x for x in ranked_vals if any(has(n, x[0].lower()) for n in tnames)]
+            if len(named_rows) >= 2 and re.search(r"prioriti[sz]e|\border\b|\brank|largest|highest|lowest|smallest|which has", ql):
+                # 63004a12: the right three shares came back in the wrong order; Python sorts them
+                srt = sorted(named_rows, key=lambda x: -x[1])
+                what = "outside share" if outside else srt[0][2]
+                out.append((999, (f"Order by {what} under {srt[0][2]}, largest first: " + " > ".join(f"{a} {b:.2f}" for a, b, _ in srt)
+                                  + f" ({cap or 'printed table'}, page {page}).", s, f"{tools.name(s)}, page {page}", " > ".join(a for a, _, _ in srt))))
     out.sort(key=lambda x: -x[0])
     return [x for _, x in out[:limit]]
 

@@ -19,6 +19,7 @@ import recordfacts
 import simtable
 import stats19facts
 import xmltables
+import zurichtrees
 
 
 def computed_facts(row, sids, dec, log=print):
@@ -48,7 +49,8 @@ def computed_facts(row, sids, dec, log=print):
                      ("inventory", lambda: inventoryfacts.inventory_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # rule-noted inventories
                      ("cityjson", lambda: cityjsonfacts.cityjson_facts(row["Question"], row["Context"], sids)),   # 3DBAG pages
                      ("need", lambda: needfacts.need_facts(row["Question"], row["Context"], sids)),   # statistics workbooks
-                     ("stats19", lambda: stats19facts.stats19_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # coded collision tables
+                     ("stats19", lambda: stats19facts.stats19_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # coded collision tables
+                     ("zurich", lambda: zurichtrees.zurich_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # Zürich tree files
         try:
             lfacts += fn()
         except Exception as e:

@@ -47,7 +47,20 @@ def test_outside_share_is_the_complement_with_its_range():
     f = textfacts.cell_table_facts("For Wajir in scenario 7, what share is outside the one-hour zone? Please carry through the "
                                    "table's uncertainty range as well.", [s])
     text = " ".join(x[0] for x in f)
-    assert "Wajir" in text and "outside = 75.79 [72.77–78.53]" in text
+    assert "Wajir" in text and "outside share 75.79 [72.77–78.53]" in text
+
+
+def test_ranking_and_upper_end_threshold():
+    # 63004a12: right shares in the wrong order; 470ed480: Mandera's 40.72 [35.72-45.67] called 'below 30%'
+    import textfacts
+    s = _need(_sid("kenya.pdf"))
+    f = textfacts.cell_table_facts("Prioritise Garissa, Wajir and Mandera by the largest share outside one hour under scenario 7.", [s])
+    text = " ".join(x[0] for x in f)
+    assert "Wajir 75.79 > Garissa 64.65 > Mandera 59.28" in text
+    f = textfacts.cell_table_facts("A fund accepts a North Eastern county only when its scenario-7 one-hour access share is below 30% even at "
+                                   "the upper end of the published range. Among Garissa, Wajir and Mandera, who qualifies?", [s])
+    text = " ".join(x[0] for x in f)
+    assert "upper end 27.23 is below" in text and "upper end 45.67 is not below" in text
 
 
 def test_county_rows_found_beyond_the_first_cell():
