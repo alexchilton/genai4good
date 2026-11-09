@@ -12,7 +12,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 - Candidates not yet uploaded:
   - `submissions/v30.md`: all 600 rows on two sampled drafts + a Python selector (f23660d): 140 answers changed, 42 refusals (v28 63), 233 KiB.
   - `submissions/v31.md`: v30 plus the 68 raster/LAZ rows re-answered on the lidar conventions (b4cd41a): 4 answers changed, all with correct figures; 2 of them still name the wrong side of a comparison. 238,672 bytes (91.0% of 256 KiB).
-  - v32 (in progress): comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict; all 600 rows re-answered.
+  - `submissions/v32.md`: v31 with comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict (b123410, 54949cc); all 600 rows re-answered, 5 answers changed: 076e61fe and 289a8f13 now name the right side, 26d00e48 reworded, 539eea94 and f1a37565 still name the wrong side. 238,694 bytes (91.1% of 256 KiB).
 - Model: `qwen2.5-3b-trim` (see Limits); identical answers to qwen2.5:3b on every gate row.
 - Pipeline (branch `main`): Python computes the facts, qwen2.5-3b-trim writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
@@ -193,5 +193,5 @@ to get `data/cache/` (GTFS graphs, XML, IFC, LAZ and OCR results), so a first ru
   `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
 - `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
   35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 37 tests, each naming the wrong answer it prevents (`test_ops.py` record operations, `test_facts.py` fact-module bugs, `test_writer.py` answer checks, `test_textfacts.py` text facts); run with `tools/runtests.py` (above) or pytest. `dev/synth2/`: synthetic set 2 (generator, runner, rescorer and its files).
-- `submissions/`: every Markdown file we built, v1-v31 (tracked; `make_submission.py --write` refuses one over 256 KiB). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).
+- `submissions/`: every Markdown file we built, v1-v32 (tracked; `make_submission.py --write` refuses one over 256 KiB). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).
 - `tools/`: `repair_chain.sh` (gate + commit + repair pass), `runtests.py`, `vocab_trim/` (the 3B-limit model). `dist/data-cache.tar.gz`: parsed-file and OCR caches.
