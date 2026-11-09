@@ -16,6 +16,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   - `submissions/v32.md`: v31 with comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict (b123410, 54949cc); all 600 rows re-answered, 5 answers changed: 076e61fe and 289a8f13 now name the right side, 26d00e48 reworded, 539eea94 and f1a37565 still name the wrong side. 238,694 bytes (91.1% of 256 KiB).
   - `submissions/v33.md`: v32 re-answered on run 73's code (all 600 rows): 123 answers changed, every one traced to the merged code (117 with changed evidence; 6 from the verdict, either/or and code-9 changes); 539eea94 now right. Known regression: 076e61fe (a redraft that fixed one comparison and reversed the other was not re-checked; fix in progress). 235,318 bytes (89.8% of 256 KiB).
     - `submissions/v34.md`: v33 re-answered on run 74's code (teammate merge 73b95e0/545bf42 + fix_order, 99ea768), all 600 rows: 19 answers changed. Fresh 39: 0.759 (24 fully right) vs v33 0.746 (23); old 35: 0.943 both. 076e61fe fixed ('Garissa has the higher ... share'); 7357a6a2 now 'Yes' with the 10,143 blank Site_name count (fresh sample 1 -> 2 of 2). 234,839 bytes (89.6% of 256 KiB). **Best candidate for Friday so far.**
+  - `submissions/v35.md`: v34's answers through the write step with `verdict.drop_stray_lead`: a bare 'Yes. ' / 'No. ' lead is dropped where the question has no yes/no part (`has_yes_no` false and no yes/no clause after ':' or a dash). 20 answers changed, all the lead only (e.g. 470ed480 'No. Mandera qualifies ...', 9215659b 'No. There are 6,373,072 point records'); 1f2196ba ('Can you check the 71% finding') is the one debatable. Fresh 39 and old 35 unchanged (0.759 / 0.943: `found` ignores the lead), so the gain is unmeasured locally. 234,756 bytes.
   - The teammate's best candidate always lives on branch `tanmay/main-facts` in `subs/` (one file, replaced, described in `subs/README.md`): https://github.com/alexchilton/genai4good/tree/tanmay/main-facts/subs.
     `dev/trigger_generalisation.py` (results in `dev/trigger_generalisation_2026-11-09.txt`): 7 of the 10 computed-verdict triggers in 73b95e0 / 545bf42 catch 1 of 6 paraphrases of their own question and fire on 1 Test row each.
     On 2026-11-09 it is `m8s_final.md` (m7s + 15 hand-checked rows). Their code up to m7s is in main since run 73 (v33 covers it); 73b95e0 and 545bf42 are merged since run 74.
@@ -71,7 +72,11 @@ Owner in brackets. Ticked when done; this list is replaced, not appended, after 
 
 - [x] (agent) v34: fresh 39 0.759 vs v33 0.746, old 35 0.943 both, 19 answers changed, 076e61fe and 7357a6a2 both fixed.
 - [ ] (agent) Facts missing (10 of the 16 fresh-sample misses): add the missing computations, one pattern across several rows each, checked on unread rows (no one-row triggers).
+- [x] (agent) Facts missing, retrieval (2026-11-09 evening): pypdf column-merge cause disproved; plural stemming tried and reverted (0 labelled gains, d05d2011 lost); a date-range fact not built (2 of 600 questions). See `docs/test_sample_2026-11-09.md`.
+- [x] (agent) Stray Yes/No lead on questions without a yes/no part: v35 (20 answers).
+- [ ] (agent) Refusals with the answer in the facts: 18 of 30 refusal redrafts in v34 still refuse (d05d2011 has the counties in F4); some are correct (29bf25fc).
 - [ ] (agent) Written wrong (5 misses), then Fable's writer levers L5-L6.
+- [ ] (teammate) 3 tests in `tests/test_computed_verdicts.py` fail on main with `TypeError: startswith first arg must be str ... not NoneType` (70 of 73 pass before today's change, 71 of 74 after).
 - [ ] (agent) Thursday night: full 600-row build of the best code; score it on both samples.
 - [ ] (teammate) Push your current best to `subs/` on `tanmay/main-facts` by Thursday so it is compared in the same table.
 - [ ] (Alex) Friday: upload the best candidate by the fresh 39-row sample (agent recommends one Thursday night).

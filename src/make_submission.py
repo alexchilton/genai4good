@@ -43,11 +43,13 @@ if a.write:
     chunks = ["# Submission\n"]
     import tools
     src_ids = dict(zip(test.ID, test.Source_IDs))
+    questions = dict(zip(test.ID, test.Question))
+    import verdict
     for qid in test.ID:
         r = done[qid]
         # The answer is one paragraph: a model's own "- " bullets or "#" lines would read as evidence lines or headers.
         ans = " ".join(re.sub(r"^\s*(#+|[-*]|\d+\.)\s+", "", l).strip() for l in r["answer"].splitlines() if l.strip())
-        ans = ans or "The supplied sources do not support an answer."
+        ans = verdict.drop_stray_lead(questions[qid], ans) or "The supplied sources do not support an answer."
         if len(ans) > ANSWER_CHARS:                # v7 (answers up to 9,467 chars, 455 kB) got Zindi's "unexpected error";
             cut = ans[:ANSWER_CHARS]               # v1 (max 608, 240 kB) scored. Cut at the last sentence end; the verdict
             end = cut.rfind(". ")                  # and result sentences come first, so the cut drops statistics only
