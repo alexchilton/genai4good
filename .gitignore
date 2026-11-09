@@ -5,8 +5,4 @@ __pycache__/
 .ipynb_checkpoints/
 *.zip
 logs/
-/data
-/scratch
-/.venv
-/logs
 /.claude/
