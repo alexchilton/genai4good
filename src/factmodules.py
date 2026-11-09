@@ -1,5 +1,6 @@
 """The fact modules: each reads one family of source files and returns fact lines with their evidence, no model call.
 raster_facts first (its lines are listed separately), then every other module in this order."""
+import berlintrees
 import budgetfacts
 import cityjsonfacts
 import featuretable
@@ -50,7 +51,8 @@ def computed_facts(row, sids, dec, log=print):
                      ("cityjson", lambda: cityjsonfacts.cityjson_facts(row["Question"], row["Context"], sids)),   # 3DBAG pages
                      ("need", lambda: needfacts.need_facts(row["Question"], row["Context"], sids)),   # statistics workbooks
                      ("stats19", lambda: stats19facts.stats19_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # coded collision tables
-                     ("zurich", lambda: zurichtrees.zurich_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # Zürich tree files
+                     ("zurich", lambda: zurichtrees.zurich_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Zürich tree files
+                     ("berlin", lambda: berlintrees.berlin_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # Berlin tree layers
         try:
             lfacts += fn()
         except Exception as e:
