@@ -60,3 +60,33 @@ def test_clause_cut_never_leaves_a_year_lead_in_as_the_answer():
     facts = "F1. GRDF January 2024: raw network consumption 8,011.00 GWh."
     kept, _ = writer._prune("For January 2024, GRDF gave a corrected 6424.0 GWh.", facts, "What did GRDF give for January 2024?", trim=True)
     assert kept == ""
+
+
+def test_a_sampled_draft_with_an_invented_number_is_never_kept():
+    # Lever 3: a temperature-0.6 draft carries more numbers, so pick_draft would prefer it; an invented one must not win
+    import llm
+    facts = "F1. Total trees: 1,571."
+    row = {"Question": "How many trees are there?", "Context": ""}
+    replies = iter(["There are 1,571 trees, 312 of them oaks.", "There are 1,571 trees."])
+    writer.chat = lambda *a, **k: next(replies)
+    try:
+        got = writer.sampled_drafts([], row, facts, "", llm.Budget(), print)
+    finally:
+        writer.chat = llm.chat
+    assert got == ["There are 1,571 trees."]
+
+
+def test_a_sampled_draft_never_swaps_the_asked_figure_for_another_files():
+    # Regression 68 dev06n: a sample quoting tpo-groups.csv's 20.48%, 146 and 713 beat the right 20.22% on number count
+    facts = "F1. Zones of type Area: 20.22% (zones.geojson).\nF2. Records of type Area: 146 of 713, 20.48% (tpo-groups.csv)."
+    row = {"Question": "What share of the zones are of type Area?", "Context": "", "Source_IDs": "[]"}
+    replies = iter(["20.22% of the zones are of type Area.", "146 of 713 records, 20.48%, are of type Area.",
+                    "146 of 713 records, 20.48%, are of type Area."])
+    writer.chat = lambda *a, **k: next(replies)
+    import llm
+    name, writer.tools.name = writer.tools.name, lambda s: "zones.geojson"
+    try:
+        got = writer.write_answer(row, facts.split("\n"), "", llm.Budget(), "", print)
+    finally:
+        writer.chat, writer.tools.name = llm.chat, name
+    assert "20.22" in got and "20.48" not in got

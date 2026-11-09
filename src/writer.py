@@ -347,6 +347,24 @@ def writer_family(row):
     return "document" if ex & {"pdf", "html", "htm", "md", "txt", "docx"} else "table"
 
 
+def sampled_drafts(msgs, row, facts, verdict, budget, log=print, n=2):
+    """Two more drafts at temperature 0.6 from the first prompt (Fable lever 3), kept only when they pass every check the
+    temperature-0 draft passed: no number outside the facts, no contradiction, no number under the wrong label. They go
+    first, so pick_draft breaks a tie for the temperature-0 draft."""
+    out = []
+    for seed in range(1, n + 1):
+        if not budget.ok():
+            break
+        raw = re.sub(r"\s+-\s+", " ", " ".join(chat(msgs, budget, max_new=250, think=False, temperature=0.6, seed=seed).split()))
+        t, dropped = _prune(raw, facts, row["Question"], row["Context"])
+        t = " ".join(dict.fromkeys(sentences(t)[:3]))
+        ok = t and not dropped and not contradiction(t, facts) and bound_numbers(t, facts, verdict) == t
+        log(f"  sampled draft {seed}: {raw[:200]}" + ("" if ok else "  [failed a check]"))
+        if ok:
+            out.append(t)
+    return out
+
+
 def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     """The model writes the final text from Python's numbered facts, shown the answer style by invented examples.
     A sentence with a number outside the facts is dropped; if nothing is left, one retry, then Python's text."""
@@ -357,6 +375,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     for u, a in shots:
         msgs += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
     msgs.append({"role": "user", "content": f"QUESTION: {row['Question']}\nCONTEXT: {row['Context']}\nFACTS:\n{facts}"})
+    first = list(msgs)                           # the prompt before any feedback: the sampled drafts start from it
     cands = []                                   # each draft's checked text; Python picks at the end (pick_draft)
     for attempt in range(2):
         if not budget.ok():
@@ -404,7 +423,10 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
                       "Rewrite the answer from the FACTS, copying their numbers; say what is missing only for a part no fact covers."}]
             continue
         if text:
-            text = pick_draft(cands + [text], facts, log)
+            have = set(_nums(facts)) & set(_nums(text))  # a sampled draft adds figures, never swaps them: dev06n's sample
+            more = [t for t in sampled_drafts(first, row, facts, verdict, budget, log)   # gave another file's 20.48% for
+                    if have <= set(_nums(t))]    # the asked 20.22%; 371cf691's kept 829 and added the 70.92 it lacked
+            text = pick_draft(more + cands + [text], facts, log)
             if verdict and not text.lower().startswith(verdict.lower()):   # the verdict Python and the guide settled leads
                 text = f"{verdict}. {text}"
             return text

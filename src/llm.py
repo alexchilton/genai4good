@@ -29,10 +29,10 @@ def _can_think():
 CAN_THINK = _can_think()
 
 
-def chat(messages, budget, max_new=3000, think=None, fmt=None):
+def chat(messages, budget, max_new=3000, think=None, fmt=None, temperature=0, seed=0):
     max_new = max(1, min(max_new, MAX_TOKENS - budget.tokens))
     body = {"model": MODEL, "messages": messages, "think": CAN_THINK and (THINK if think is None else think), "stream": False,
-            "options": {"temperature": 0, "seed": 0, "num_ctx": 16384, "num_predict": max_new}}
+            "options": {"temperature": temperature, "seed": seed, "num_ctx": 16384, "num_predict": max_new}}
     if fmt is not None:
         body["format"] = fmt
     req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
