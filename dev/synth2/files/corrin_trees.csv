@@ -1,0 +1,332 @@
+asset,botanical_name,area_code,height_metres,year_planted,state
+COR00001,Tilia cordata,C2,19.3,1971,Good
+COR00002,Platanus x acerifolia,C2,9.9,2012,Fair
+COR00003,Fraxinus excelsior,C1,14.4,2011,Good
+COR00004,Quercus robur,C1,4.0,1954,Good
+COR00005,Fraxinus excelsior,C1,12.2,1969,Good
+COR00006,Betula pendula,C2,7.1,1956,Good
+COR00007,Fraxinus excelsior,C2,10.6,1985,Fair
+COR00008,Fraxinus excelsior,C3,13.0,1989,Dead
+COR00009,Betula pendula,C2,5.6,2014,Poor
+COR00010,Quercus robur,C2,6.8,2018,Good
+COR00011,Betula pendula,C2,13.0,1962,Good
+COR00012,Platanus x acerifolia,C3,17.3,2016,Fair
+COR00013,Platanus x acerifolia,C1,7.7,1983,Fair
+COR00014,Platanus x acerifolia,C3,5.1,1977,Fair
+COR00015,Tilia cordata,C2,9.5,1980,Good
+COR00016,Platanus x acerifolia,C1,7.7,2021,Fair
+COR00017,Tilia cordata,C3,7.7,2019,Dead
+COR00018,Fraxinus excelsior,C2,13.9,1989,Good
+COR00019,Quercus robur,C1,8.1,1997,Poor
+COR00020,Tilia cordata,C1,17.3,1988,Good
+COR00021,Platanus x acerifolia,C2,2.7,2005,Fair
+COR00022,Fraxinus excelsior,C1,8.6,1989,Poor
+COR00023,Fraxinus excelsior,C2,13.4,2017,Poor
+COR00024,Platanus x acerifolia,C1,11.0,1959,Good
+COR00025,Platanus x acerifolia,C3,3.7,1970,Poor
+COR00026,Tilia cordata,C3,27.6,2014,Good
+COR00027,Fraxinus excelsior,C3,9.5,1956,Good
+COR00028,Tilia cordata,C3,13.7,2006,Good
+COR00029,Tilia cordata,C3,7.0,2014,Fair
+COR00030,Tilia cordata,C3,10.8,2017,Good
+COR00031,Betula pendula,C1,8.9,1995,Good
+COR00032,Quercus robur,C1,7.6,2007,Poor
+COR00033,Fraxinus excelsior,C1,6.6,1998,Good
+COR00034,Fraxinus excelsior,C1,7.4,2009,Poor
+COR00035,Fraxinus excelsior,C1,13.0,1976,Fair
+COR00036,Quercus robur,C1,5.5,1959,Good
+COR00037,Betula pendula,C3,2.6,2011,Poor
+COR00038,Fraxinus excelsior,C2,17.4,1969,Good
+COR00039,Fraxinus excelsior,C3,16.8,2013,Good
+COR00040,Quercus robur,C3,12.8,2000,Dead
+COR00041,Tilia cordata,C3,25.0,2000,Good
+COR00042,Platanus x acerifolia,C2,26.7,2014,Fair
+COR00043,Quercus robur,C1,20.0,1980,Fair
+COR00044,Tilia cordata,C2,11.7,1989,Fair
+COR00045,Quercus robur,C2,6.9,,Good
+COR00046,Platanus x acerifolia,C3,26.2,1985,Good
+COR00047,Betula pendula,C3,15.2,2012,Good
+COR00048,Quercus robur,C2,8.6,1961,Fair
+COR00049,Quercus robur,C3,8.5,1956,Fair
+COR00050,Quercus robur,C3,9.0,1971,Fair
+COR00051,Fraxinus excelsior,C3,3.9,1988,Fair
+COR00052,Quercus robur,C3,14.5,1996,Dead
+COR00053,Quercus robur,C1,7.0,1983,Good
+COR00054,Fraxinus excelsior,C2,4.0,1966,Good
+COR00055,Betula pendula,C2,4.2,1952,Dead
+COR00056,Quercus robur,C2,17.3,2020,Fair
+COR00057,Platanus x acerifolia,C3,,1962,Fair
+COR00058,Fraxinus excelsior,C3,22.9,1983,Good
+COR00059,Quercus robur,C1,4.9,1997,Fair
+COR00060,Fraxinus excelsior,C1,10.9,2007,Fair
+COR00061,Platanus x acerifolia,C1,13.0,2006,Fair
+COR00062,Fraxinus excelsior,C2,21.8,1992,Fair
+COR00063,Platanus x acerifolia,C1,,1993,Good
+COR00064,Platanus x acerifolia,C1,13.4,1993,Good
+COR00065,Quercus robur,C2,19.4,2008,Fair
+COR00066,Betula pendula,C3,3.5,1975,Good
+COR00067,Fraxinus excelsior,C3,7.4,1963,Poor
+COR00068,Platanus x acerifolia,C2,14.2,1987,Fair
+COR00069,Platanus x acerifolia,C1,4.1,1950,Good
+COR00070,Fraxinus excelsior,C2,13.2,,Good
+COR00071,Betula pendula,C3,6.0,1964,Poor
+COR00072,Fraxinus excelsior,C1,13.1,2021,Good
+COR00073,Quercus robur,C1,12.8,1958,Poor
+COR00074,Fraxinus excelsior,C3,10.7,2011,Fair
+COR00075,Fraxinus excelsior,C3,11.0,1979,Poor
+COR00076,Betula pendula,C2,5.9,1960,Good
+COR00077,Tilia cordata,C3,18.7,1971,Good
+COR00078,Platanus x acerifolia,C1,6.2,1998,Good
+COR00079,Platanus x acerifolia,C1,9.7,2022,Fair
+COR00080,Fraxinus excelsior,C2,15.3,1988,Good
+COR00081,Platanus x acerifolia,C3,6.9,1956,Good
+COR00082,Platanus x acerifolia,C2,5.8,2012,Good
+COR00083,Platanus x acerifolia,C1,6.7,1951,Poor
+COR00084,Quercus robur,C2,15.1,2018,Good
+COR00085,Fraxinus excelsior,C1,16.4,2013,Good
+COR00086,Betula pendula,C2,3.2,1965,Poor
+COR00087,Betula pendula,C3,9.8,1962,Dead
+COR00088,Betula pendula,C1,3.5,2014,Fair
+COR00089,Quercus robur,C1,6.2,1958,Good
+COR00090,Betula pendula,C1,8.2,2004,Fair
+COR00091,Quercus robur,C3,12.7,1951,Poor
+COR00092,Quercus robur,C1,6.9,2000,Fair
+COR00093,Platanus x acerifolia,C1,12.0,2011,Poor
+COR00094,Platanus x acerifolia,C2,5.4,2018,Good
+COR00095,Platanus x acerifolia,C3,5.2,1974,Dead
+COR00096,Fraxinus excelsior,C3,3.5,1991,Good
+COR00097,Platanus x acerifolia,C3,9.3,1957,Fair
+COR00098,Fraxinus excelsior,C1,10.8,1953,Poor
+COR00099,Platanus x acerifolia,C3,1.9,2002,Poor
+COR00100,Fraxinus excelsior,C2,15.5,2020,Good
+COR00101,Betula pendula,C2,12.2,1998,Fair
+COR00102,Platanus x acerifolia,C3,,1960,Fair
+COR00103,Platanus x acerifolia,C1,7.9,1979,Fair
+COR00104,Platanus x acerifolia,C1,11.8,1958,Good
+COR00105,Platanus x acerifolia,C1,14.7,1956,Fair
+COR00106,Fraxinus excelsior,C3,13.4,2010,Fair
+COR00107,Quercus robur,C3,4.5,1973,Fair
+COR00108,Platanus x acerifolia,C1,10.6,2022,Good
+COR00109,Fraxinus excelsior,C1,7.6,2001,Good
+COR00110,Platanus x acerifolia,C3,16.4,2013,Good
+COR00111,Betula pendula,C3,10.2,2001,Fair
+COR00112,Fraxinus excelsior,C2,12.0,1966,Good
+COR00113,Platanus x acerifolia,C3,5.5,1997,Poor
+COR00114,Fraxinus excelsior,C2,22.1,1962,Fair
+COR00115,Tilia cordata,C2,15.2,1967,Fair
+COR00116,Betula pendula,C1,20.9,2009,Good
+COR00117,Betula pendula,C2,8.6,1975,Poor
+COR00118,Platanus x acerifolia,C3,20.3,1961,Good
+COR00119,Tilia cordata,C3,4.8,2002,Good
+COR00120,Quercus robur,C2,8.1,1954,Good
+COR00121,Betula pendula,C3,7.7,2010,Fair
+COR00122,Tilia cordata,C2,7.1,1988,Fair
+COR00123,Platanus x acerifolia,C1,4.8,2011,Poor
+COR00124,Platanus x acerifolia,C3,2.4,1960,Good
+COR00125,Fraxinus excelsior,C3,10.5,1983,Poor
+COR00126,Fraxinus excelsior,C1,13.6,1954,Good
+COR00127,Betula pendula,C2,19.4,2014,Poor
+COR00128,Fraxinus excelsior,C3,12.4,,Good
+COR00129,Betula pendula,C1,16.0,2012,Fair
+COR00130,Platanus x acerifolia,C1,7.8,2012,Fair
+COR00131,Platanus x acerifolia,C1,5.4,2021,Good
+COR00132,Fraxinus excelsior,C3,3.4,1962,Poor
+COR00133,Quercus robur,C1,8.8,1955,Good
+COR00134,Quercus robur,C1,7.3,2001,Dead
+COR00135,Betula pendula,C3,,1973,Good
+COR00136,Fraxinus excelsior,C3,5.4,1961,Good
+COR00137,Tilia cordata,C2,8.1,1997,Fair
+COR00138,Fraxinus excelsior,C1,7.5,1977,Good
+COR00139,Fraxinus excelsior,C3,8.0,1999,Fair
+COR00140,Quercus robur,C2,13.3,,Good
+COR00141,Fraxinus excelsior,C1,9.3,1984,Fair
+COR00142,Quercus robur,C3,8.7,2012,Good
+COR00143,Fraxinus excelsior,C2,6.7,1957,Fair
+COR00144,Platanus x acerifolia,C1,20.0,1956,Poor
+COR00145,Quercus robur,C1,5.3,2013,Dead
+COR00146,Platanus x acerifolia,C1,20.5,2012,Good
+COR00147,Betula pendula,C3,18.4,1979,Good
+COR00148,Betula pendula,C2,8.5,2001,Poor
+COR00149,Platanus x acerifolia,C2,10.8,1962,Fair
+COR00150,Fraxinus excelsior,C2,20.7,1990,Fair
+COR00151,Platanus x acerifolia,C2,10.0,1957,Fair
+COR00152,Platanus x acerifolia,C1,5.8,1990,Good
+COR00153,Betula pendula,C3,17.1,1995,Fair
+COR00154,Betula pendula,C1,16.8,2004,Fair
+COR00155,Fraxinus excelsior,C2,10.4,1970,Fair
+COR00156,Tilia cordata,C2,12.1,1969,Good
+COR00157,Fraxinus excelsior,C1,2.7,2003,Good
+COR00158,Quercus robur,C2,14.4,1965,Fair
+COR00159,Quercus robur,C1,8.8,1962,Fair
+COR00160,Betula pendula,C3,5.0,1993,Poor
+COR00161,Quercus robur,C3,7.5,1968,Good
+COR00162,Betula pendula,C1,13.9,2000,Fair
+COR00163,Platanus x acerifolia,C3,10.8,1979,Good
+COR00164,Fraxinus excelsior,C2,8.8,1957,Good
+COR00165,Fraxinus excelsior,C1,12.7,1978,Good
+COR00166,Platanus x acerifolia,C3,11.3,2001,Poor
+COR00167,Betula pendula,C1,5.9,1979,Good
+COR00168,Tilia cordata,C2,10.8,1984,Good
+COR00169,Platanus x acerifolia,C1,10.3,1987,Good
+COR00170,Fraxinus excelsior,C3,20.8,1962,Good
+COR00171,Platanus x acerifolia,C1,3.8,1999,Fair
+COR00172,Platanus x acerifolia,C1,4.1,1983,Poor
+COR00173,Quercus robur,C3,20.0,1966,Fair
+COR00174,Platanus x acerifolia,C2,4.4,2019,Poor
+COR00175,Fraxinus excelsior,C3,4.3,1969,Good
+COR00176,Betula pendula,C1,23.1,1978,Good
+COR00177,Quercus robur,C2,8.1,2023,Good
+COR00178,Platanus x acerifolia,C2,5.7,1997,Fair
+COR00179,Platanus x acerifolia,C1,12.0,1997,Good
+COR00180,Platanus x acerifolia,C2,7.5,1952,Good
+COR00181,Fraxinus excelsior,C2,9.7,1961,Good
+COR00182,Fraxinus excelsior,C1,,1960,Poor
+COR00183,Quercus robur,C3,11.6,1988,Good
+COR00184,Betula pendula,C1,8.2,,Good
+COR00185,Quercus robur,C2,8.8,1974,Good
+COR00186,Platanus x acerifolia,C1,2.9,1989,Good
+COR00187,Betula pendula,C3,12.6,2008,Good
+COR00188,Platanus x acerifolia,C1,6.5,1963,Good
+COR00189,Platanus x acerifolia,C3,14.7,1951,Poor
+COR00190,Platanus x acerifolia,C3,11.6,1970,Poor
+COR00191,Quercus robur,C1,2.4,2011,Fair
+COR00192,Quercus robur,C1,3.9,1951,Poor
+COR00193,Platanus x acerifolia,C3,3.7,1968,Fair
+COR00194,Betula pendula,C2,25.9,1967,Good
+COR00195,Fraxinus excelsior,C2,5.3,1970,Poor
+COR00196,Tilia cordata,C3,5.0,1982,Poor
+COR00197,Fraxinus excelsior,C2,9.4,1983,Fair
+COR00198,Quercus robur,C1,8.0,2000,Good
+COR00199,Fraxinus excelsior,C2,12.4,2004,Fair
+COR00200,Platanus x acerifolia,C1,11.2,1991,Good
+COR00201,Fraxinus excelsior,C3,3.2,1988,Dead
+COR00202,Quercus robur,C2,17.0,1952,Good
+COR00203,Tilia cordata,C3,10.1,1979,Fair
+COR00204,Platanus x acerifolia,C1,3.3,1975,Good
+COR00205,Fraxinus excelsior,C1,11.4,2008,Good
+COR00206,Fraxinus excelsior,C2,15.2,2007,Poor
+COR00207,Fraxinus excelsior,C2,12.4,2002,Poor
+COR00208,Betula pendula,C1,17.9,2014,Fair
+COR00209,Fraxinus excelsior,C1,11.0,1986,Dead
+COR00210,Tilia cordata,C3,16.8,2016,Good
+COR00211,Platanus x acerifolia,C2,13.3,2005,Fair
+COR00212,Acer platanoides,C3,16.4,1961,Fair
+COR00213,Fraxinus excelsior,C3,19.2,2007,Fair
+COR00214,Platanus x acerifolia,C2,14.6,1984,Good
+COR00215,Platanus x acerifolia,C2,16.3,1998,Good
+COR00216,Platanus x acerifolia,C2,10.4,1971,Good
+COR00217,Fraxinus excelsior,C3,1.5,1971,Good
+COR00218,Platanus x acerifolia,C2,5.9,1956,Good
+COR00219,Tilia cordata,C3,8.6,2019,Fair
+COR00220,Quercus robur,C2,10.3,1981,Poor
+COR00221,Betula pendula,C3,14.2,2002,Good
+COR00222,Betula pendula,C3,12.3,1994,Fair
+COR00223,Fraxinus excelsior,C2,7.5,1951,Poor
+COR00224,Quercus robur,C3,19.5,1995,Fair
+COR00225,Acer platanoides,C2,6.2,2000,Poor
+COR00226,Platanus x acerifolia,C3,6.1,2019,Poor
+COR00227,Tilia cordata,C3,5.6,2000,Good
+COR00228,Betula pendula,C2,4.0,1978,Fair
+COR00229,Fraxinus excelsior,C3,16.5,2008,Poor
+COR00230,Platanus x acerifolia,C2,11.8,1960,Fair
+COR00231,Tilia cordata,C3,2.0,,Good
+COR00232,Fraxinus excelsior,C1,6.2,1963,Fair
+COR00233,Fraxinus excelsior,C3,2.7,1963,Good
+COR00234,Platanus x acerifolia,C3,12.3,2023,Good
+COR00235,Fraxinus excelsior,C2,10.6,2001,Fair
+COR00236,Quercus robur,C2,9.6,1960,Good
+COR00237,Fraxinus excelsior,C3,2.9,1982,Fair
+COR00238,Tilia cordata,C3,12.5,2010,Good
+COR00239,Betula pendula,C3,16.7,1989,Good
+COR00240,Quercus robur,C1,12.6,1983,Good
+COR00241,Platanus x acerifolia,C1,6.5,2022,Good
+COR00242,Betula pendula,C3,4.0,1953,Dead
+COR00243,Fraxinus excelsior,C1,3.8,1982,Fair
+COR00244,Platanus x acerifolia,C2,10.3,,Poor
+COR00245,Platanus x acerifolia,C3,9.7,1960,Poor
+COR00246,Quercus robur,C2,5.2,2022,Fair
+COR00247,Platanus x acerifolia,C2,10.8,1965,Good
+COR00248,Platanus x acerifolia,C2,5.2,1993,Fair
+COR00249,Platanus x acerifolia,C1,10.7,2022,Good
+COR00250,Platanus x acerifolia,C1,16.8,1959,Fair
+COR00251,Fraxinus excelsior,C2,8.3,1952,Fair
+COR00252,Acer platanoides,C2,15.5,1950,Good
+COR00253,Platanus x acerifolia,C3,13.8,2014,Good
+COR00254,Tilia cordata,C2,12.4,2003,Good
+COR00255,Quercus robur,C2,12.1,,Fair
+COR00256,Quercus robur,C2,11.2,1969,Good
+COR00257,Fraxinus excelsior,C3,11.4,2007,Poor
+COR00258,Fraxinus excelsior,C3,5.8,1957,Good
+COR00259,Tilia cordata,C2,5.7,1985,Good
+COR00260,Fraxinus excelsior,C2,10.8,2011,Good
+COR00261,Acer platanoides,C2,12.8,1989,Good
+COR00262,Platanus x acerifolia,C1,4.1,1995,Good
+COR00263,Platanus x acerifolia,C3,2.7,1953,Good
+COR00264,Fraxinus excelsior,C2,9.3,1962,Good
+COR00265,Platanus x acerifolia,C1,8.8,,Fair
+COR00266,Fraxinus excelsior,C2,2.5,1978,Good
+COR00267,Fraxinus excelsior,C2,20.6,2002,Good
+COR00268,Fraxinus excelsior,C1,7.3,,Good
+COR00269,Betula pendula,C3,10.9,1973,Good
+COR00270,Betula pendula,C3,22.5,1959,Fair
+COR00271,Platanus x acerifolia,C1,6.5,1965,Good
+COR00272,Platanus x acerifolia,C3,15.7,2013,Poor
+COR00273,Quercus robur,C1,7.0,2001,Good
+COR00274,Fraxinus excelsior,C3,14.9,1973,Fair
+COR00275,Tilia cordata,C3,10.1,1966,Fair
+COR00276,Quercus robur,C3,7.0,1967,Fair
+COR00277,Platanus x acerifolia,C3,9.0,2000,Fair
+COR00278,Platanus x acerifolia,C2,12.3,2009,Good
+COR00279,Fraxinus excelsior,C2,17.2,1983,Good
+COR00280,Betula pendula,C3,8.6,1954,Good
+COR00281,Platanus x acerifolia,C3,18.9,1987,Fair
+COR00282,Fraxinus excelsior,C3,4.1,1998,Poor
+COR00283,Fraxinus excelsior,C2,14.2,1952,Good
+COR00284,Platanus x acerifolia,C2,12.0,1986,Poor
+COR00285,Platanus x acerifolia,C3,6.7,1980,Good
+COR00286,Platanus x acerifolia,C3,8.0,1999,Dead
+COR00287,Fraxinus excelsior,C2,3.4,1966,Poor
+COR00288,Betula pendula,C1,6.8,1991,Good
+COR00289,Platanus x acerifolia,C3,19.8,1951,Fair
+COR00290,Platanus x acerifolia,C2,5.7,1987,Poor
+COR00291,Betula pendula,C1,6.9,1987,Good
+COR00292,Platanus x acerifolia,C3,12.1,1977,Fair
+COR00293,Betula pendula,C3,14.4,1951,Poor
+COR00294,Fraxinus excelsior,C3,9.1,2023,Fair
+COR00295,Quercus robur,C3,13.8,1972,Fair
+COR00296,Betula pendula,C3,8.3,1984,Good
+COR00297,Fraxinus excelsior,C1,5.9,1957,Poor
+COR00298,Platanus x acerifolia,C3,13.7,1980,Good
+COR00299,Platanus x acerifolia,C3,6.1,1999,Good
+COR00300,Platanus x acerifolia,C1,7.4,2020,Fair
+COR00301,Platanus x acerifolia,C2,11.8,1956,Good
+COR00302,Fraxinus excelsior,C2,8.7,2013,Poor
+COR00303,Fraxinus excelsior,C2,14.9,2010,Good
+COR00304,Betula pendula,C2,14.8,2008,Good
+COR00305,Betula pendula,C1,8.4,1983,Poor
+COR00306,Fraxinus excelsior,C1,6.2,1988,Fair
+COR00307,Tilia cordata,C2,12.1,1984,Good
+COR00308,Platanus x acerifolia,C3,15.4,2022,Good
+COR00309,Fraxinus excelsior,C2,1.7,2008,Good
+COR00310,Platanus x acerifolia,C3,10.4,1996,Good
+COR00311,Fraxinus excelsior,C2,21.7,,Poor
+COR00312,Platanus x acerifolia,C1,10.6,1965,Poor
+COR00313,Platanus x acerifolia,C1,5.0,1978,Fair
+COR00314,Platanus x acerifolia,C1,9.1,1983,Dead
+COR00315,Fraxinus excelsior,C3,8.0,1968,Good
+COR00316,Betula pendula,C3,5.3,2002,Fair
+COR00317,Fraxinus excelsior,C2,7.9,1985,Good
+COR00318,Platanus x acerifolia,C2,5.4,1992,Good
+COR00319,Platanus x acerifolia,C2,2.0,2011,Good
+COR00320,Quercus robur,C1,12.9,2004,Good
+COR00321,Fraxinus excelsior,C3,15.7,2009,Good
+COR00322,Platanus x acerifolia,C1,10.7,1980,Dead
+COR00323,Fraxinus excelsior,C1,8.1,1968,Good
+COR00324,Platanus x acerifolia,C3,9.6,1992,Poor
+COR00325,Platanus x acerifolia,C1,19.7,,Poor
+COR00326,Fraxinus excelsior,C1,4.6,1970,Fair
+COR00327,Quercus robur,C1,6.6,2007,Fair
+COR00328,Platanus x acerifolia,C2,6.1,1995,Fair
+COR00329,Quercus robur,C2,12.0,1989,Good
+COR00330,Fraxinus excelsior,C1,10.6,2011,Good
+COR00331,Fraxinus excelsior,C3,5.0,2001,Good

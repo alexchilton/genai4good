@@ -1,0 +1,303 @@
+tree_id,species,ward,height_m,planted,status
+DUN00001,Platanus x acerifolia,D3,11.4,2021,Good
+DUN00002,Quercus robur,D3,8.1,1981,Good
+DUN00003,Platanus x acerifolia,D4,8.8,1952,Fair
+DUN00004,Quercus robur,D3,7.4,1972,Fair
+DUN00005,Quercus robur,D5,6.6,1967,Fair
+DUN00006,Quercus robur,D3,16.3,,Fair
+DUN00007,Betula pendula,D1,5.6,,Fair
+DUN00008,Quercus robur,D2,18.5,1973,Fair
+DUN00009,Betula pendula,D1,12.3,1955,Good
+DUN00010,Betula pendula,D2,12.1,1990,Good
+DUN00011,Platanus x acerifolia,D2,7.9,2000,Fair
+DUN00012,Platanus x acerifolia,D3,17.0,1958,Good
+DUN00013,Betula pendula,D5,14.9,1987,Good
+DUN00014,Platanus x acerifolia,D2,8.8,1990,Good
+DUN00015,Quercus robur,D1,21.0,1990,Fair
+DUN00016,Tilia cordata,D1,14.3,1962,Good
+DUN00017,Quercus robur,D4,18.2,1985,Good
+DUN00018,Quercus robur,D3,4.4,1959,Fair
+DUN00019,Fraxinus excelsior,D4,7.0,1991,Good
+DUN00020,Quercus robur,D3,8.5,1958,Good
+DUN00021,Platanus x acerifolia,D4,12.8,1995,Fair
+DUN00022,Quercus robur,D3,1.4,1986,Good
+DUN00023,Fraxinus excelsior,D1,6.7,1953,Good
+DUN00024,Fraxinus excelsior,D4,3.4,1958,Good
+DUN00025,Platanus x acerifolia,D4,10.0,1998,Good
+DUN00026,Fraxinus excelsior,D5,8.5,1994,Fair
+DUN00027,Quercus robur,D3,6.7,2014,Good
+DUN00028,Tilia cordata,D3,6.3,2006,Fair
+DUN00029,Fraxinus excelsior,D4,10.2,1964,Good
+DUN00030,Quercus robur,D4,14.8,1974,Poor
+DUN00031,Platanus x acerifolia,D2,3.1,1965,Good
+DUN00032,Fraxinus excelsior,D1,7.0,2022,Fair
+DUN00033,Acer platanoides,D4,21.7,1955,Fair
+DUN00034,Quercus robur,D5,9.5,2013,Poor
+DUN00035,Platanus x acerifolia,D1,10.9,1959,Good
+DUN00036,Platanus x acerifolia,D1,6.5,2019,Good
+DUN00037,Platanus x acerifolia,D3,11.7,1966,Poor
+DUN00038,Quercus robur,D4,21.9,2011,Good
+DUN00039,Quercus robur,D2,6.6,1975,Good
+DUN00040,Platanus x acerifolia,D5,9.7,1974,Fair
+DUN00041,Fraxinus excelsior,D5,11.9,1976,Good
+DUN00042,Fraxinus excelsior,D1,6.1,1970,Good
+DUN00043,Quercus robur,D4,15.1,1956,Fair
+DUN00044,Quercus robur,D4,9.2,1968,Good
+DUN00045,Quercus robur,D5,4.8,2008,Fair
+DUN00046,Betula pendula,D2,7.4,2020,Poor
+DUN00047,Platanus x acerifolia,D3,,,Poor
+DUN00048,Acer platanoides,D3,7.9,2011,Good
+DUN00049,Fraxinus excelsior,D2,6.4,1994,Fair
+DUN00050,Quercus robur,D5,9.9,1977,Good
+DUN00051,Quercus robur,D4,9.8,1980,Fair
+DUN00052,Platanus x acerifolia,D4,18.8,1979,Good
+DUN00053,Quercus robur,D4,16.4,1980,Poor
+DUN00054,Platanus x acerifolia,D4,11.1,1994,Good
+DUN00055,Platanus x acerifolia,D2,7.0,1960,Good
+DUN00056,Betula pendula,D4,10.2,1969,Poor
+DUN00057,Betula pendula,D3,13.0,1983,Fair
+DUN00058,Fraxinus excelsior,D5,8.4,2000,Fair
+DUN00059,Acer platanoides,D1,8.4,1983,Poor
+DUN00060,Platanus x acerifolia,D5,8.9,1972,Good
+DUN00061,Quercus robur,D5,13.5,1972,Fair
+DUN00062,Betula pendula,D3,,1968,Poor
+DUN00063,Platanus x acerifolia,D1,8.8,1991,Good
+DUN00064,Quercus robur,D2,7.7,2022,Fair
+DUN00065,Platanus x acerifolia,D5,4.9,1954,Good
+DUN00066,Quercus robur,D3,6.4,1951,Good
+DUN00067,Fraxinus excelsior,D3,14.2,2003,Good
+DUN00068,Quercus robur,D1,5.8,1956,Good
+DUN00069,Quercus robur,D4,19.0,1959,Good
+DUN00070,Quercus robur,D3,10.0,1964,Fair
+DUN00071,Quercus robur,D3,4.4,,Good
+DUN00072,Quercus robur,D4,,1992,Good
+DUN00073,Platanus x acerifolia,D1,8.3,1971,Good
+DUN00074,Quercus robur,D4,14.3,2009,Good
+DUN00075,Quercus robur,D4,23.5,1984,Fair
+DUN00076,Tilia cordata,D1,18.2,1979,Poor
+DUN00077,Platanus x acerifolia,D4,8.1,1958,Fair
+DUN00078,Fraxinus excelsior,D5,9.7,1964,Poor
+DUN00079,Platanus x acerifolia,D2,10.5,2003,Good
+DUN00080,Betula pendula,D2,9.8,1962,Fair
+DUN00081,Quercus robur,D4,10.9,1958,Dead
+DUN00082,Fraxinus excelsior,D3,7.3,1951,Dead
+DUN00083,Tilia cordata,D5,23.3,,Good
+DUN00084,Fraxinus excelsior,D5,10.7,1974,Good
+DUN00085,Betula pendula,D3,20.2,1978,Good
+DUN00086,Fraxinus excelsior,D1,5.2,1976,Good
+DUN00087,Quercus robur,D5,14.4,1961,Dead
+DUN00088,Tilia cordata,D5,7.9,1979,Good
+DUN00089,Platanus x acerifolia,D1,6.0,1950,Good
+DUN00090,Acer platanoides,D2,,1983,Dead
+DUN00091,Platanus x acerifolia,D2,10.4,1977,Dead
+DUN00092,Quercus robur,D5,11.6,2023,Fair
+DUN00093,Acer platanoides,D5,12.6,2003,Good
+DUN00094,Quercus robur,D4,13.4,1989,Fair
+DUN00095,Tilia cordata,D2,3.2,1984,Good
+DUN00096,Quercus robur,D5,4.0,2023,Good
+DUN00097,Quercus robur,D3,16.3,1973,Fair
+DUN00098,Quercus robur,D3,16.7,1980,Good
+DUN00099,Tilia cordata,D1,5.7,2006,Good
+DUN00100,Platanus x acerifolia,D2,2.2,1958,Poor
+DUN00101,Platanus x acerifolia,D5,11.7,1962,Good
+DUN00102,Platanus x acerifolia,D2,9.0,1976,Fair
+DUN00103,Platanus x acerifolia,D3,10.8,2016,Good
+DUN00104,Platanus x acerifolia,D4,4.0,2006,Fair
+DUN00105,Fraxinus excelsior,D1,12.0,1956,Good
+DUN00106,Betula pendula,D2,17.0,1950,Good
+DUN00107,Platanus x acerifolia,D4,16.3,2002,Fair
+DUN00108,Fraxinus excelsior,D3,16.0,1982,Poor
+DUN00109,Platanus x acerifolia,D5,7.2,1995,Good
+DUN00110,Quercus robur,D5,17.4,2001,Fair
+DUN00111,Platanus x acerifolia,D2,4.9,1972,Fair
+DUN00112,Platanus x acerifolia,D3,7.0,1996,Fair
+DUN00113,Fraxinus excelsior,D2,4.5,2003,Poor
+DUN00114,Quercus robur,D2,5.4,1993,Fair
+DUN00115,Quercus robur,D1,2.9,1990,Fair
+DUN00116,Tilia cordata,D2,7.8,1953,Good
+DUN00117,Platanus x acerifolia,D2,7.0,2010,Good
+DUN00118,Quercus robur,D2,8.4,1996,Dead
+DUN00119,Platanus x acerifolia,D4,7.4,1983,Poor
+DUN00120,Betula pendula,D2,10.1,1999,Good
+DUN00121,Betula pendula,D4,27.5,1990,Fair
+DUN00122,Tilia cordata,D2,5.4,1950,Poor
+DUN00123,Platanus x acerifolia,D2,14.0,1996,Poor
+DUN00124,Platanus x acerifolia,D5,6.5,,Good
+DUN00125,Quercus robur,D5,4.1,1955,Good
+DUN00126,Quercus robur,D4,5.7,1974,Fair
+DUN00127,Platanus x acerifolia,D3,4.1,1958,Poor
+DUN00128,Quercus robur,D4,6.2,2014,Good
+DUN00129,Quercus robur,D5,3.7,,Fair
+DUN00130,Betula pendula,D1,11.6,1953,Poor
+DUN00131,Acer platanoides,D5,11.0,1999,Good
+DUN00132,Fraxinus excelsior,D2,11.5,1965,Good
+DUN00133,Platanus x acerifolia,D2,5.5,2012,Good
+DUN00134,Fraxinus excelsior,D3,21.9,2004,Good
+DUN00135,Platanus x acerifolia,D3,3.1,1971,Poor
+DUN00136,Platanus x acerifolia,D2,17.5,2017,Good
+DUN00137,Betula pendula,D1,6.2,2003,Fair
+DUN00138,Quercus robur,D5,14.9,1979,Good
+DUN00139,Fraxinus excelsior,D5,17.7,1968,Fair
+DUN00140,Tilia cordata,D4,11.7,1951,Good
+DUN00141,Platanus x acerifolia,D5,9.3,1991,Fair
+DUN00142,Quercus robur,D1,2.9,2016,Good
+DUN00143,Fraxinus excelsior,D2,11.6,2007,Poor
+DUN00144,Quercus robur,D5,6.2,1962,Fair
+DUN00145,Platanus x acerifolia,D5,10.0,1997,Good
+DUN00146,Quercus robur,D5,4.4,1990,Fair
+DUN00147,Quercus robur,D2,5.1,2010,Good
+DUN00148,Platanus x acerifolia,D2,9.2,1997,Good
+DUN00149,Acer platanoides,D4,7.8,1954,Fair
+DUN00150,Quercus robur,D2,8.5,1955,Good
+DUN00151,Quercus robur,D4,8.0,1981,Good
+DUN00152,Platanus x acerifolia,D2,18.9,2019,Good
+DUN00153,Platanus x acerifolia,D2,1.7,2014,Poor
+DUN00154,Acer platanoides,D4,9.0,,Good
+DUN00155,Betula pendula,D3,8.0,1972,Good
+DUN00156,Quercus robur,D2,9.9,2020,Good
+DUN00157,Acer platanoides,D5,5.8,2013,Good
+DUN00158,Platanus x acerifolia,D3,7.7,1988,Fair
+DUN00159,Platanus x acerifolia,D5,3.2,,Good
+DUN00160,Tilia cordata,D2,10.3,1971,Good
+DUN00161,Platanus x acerifolia,D5,5.0,1989,Good
+DUN00162,Quercus robur,D5,11.7,1981,Poor
+DUN00163,Quercus robur,D5,14.8,1992,Poor
+DUN00164,Platanus x acerifolia,D3,13.1,1996,Good
+DUN00165,Quercus robur,D2,10.2,1981,Poor
+DUN00166,Platanus x acerifolia,D4,10.5,1958,Poor
+DUN00167,Fraxinus excelsior,D2,8.7,1997,Good
+DUN00168,Acer platanoides,D3,4.1,1953,Poor
+DUN00169,Quercus robur,D4,7.8,1952,Fair
+DUN00170,Platanus x acerifolia,D5,6.9,1956,Good
+DUN00171,Platanus x acerifolia,D5,9.5,1964,Good
+DUN00172,Tilia cordata,D4,7.2,1964,Fair
+DUN00173,Quercus robur,D3,6.2,2003,Good
+DUN00174,Platanus x acerifolia,D1,3.7,1992,Good
+DUN00175,Betula pendula,D3,,1963,Fair
+DUN00176,Platanus x acerifolia,D2,4.4,1986,Good
+DUN00177,Fraxinus excelsior,D1,11.9,1984,Poor
+DUN00178,Quercus robur,D1,5.3,1991,Good
+DUN00179,Betula pendula,D4,15.3,1995,Good
+DUN00180,Betula pendula,D5,10.6,2003,Poor
+DUN00181,Quercus robur,D1,18.0,2016,Good
+DUN00182,Fraxinus excelsior,D1,11.2,2014,Fair
+DUN00183,Quercus robur,D4,15.3,1997,Fair
+DUN00184,Quercus robur,D5,11.0,2020,Good
+DUN00185,Quercus robur,D4,4.6,1982,Good
+DUN00186,Tilia cordata,D1,9.7,,Poor
+DUN00187,Platanus x acerifolia,D3,5.8,,Poor
+DUN00188,Betula pendula,D4,10.1,1951,Fair
+DUN00189,Betula pendula,D3,22.7,1974,Poor
+DUN00190,Betula pendula,D4,6.0,1960,Poor
+DUN00191,Tilia cordata,D2,5.2,2018,Poor
+DUN00192,Betula pendula,D1,10.9,1974,Fair
+DUN00193,Platanus x acerifolia,D5,7.0,1969,Good
+DUN00194,Betula pendula,D4,15.9,2007,Good
+DUN00195,Tilia cordata,D4,14.5,1983,Good
+DUN00196,Quercus robur,D3,16.8,1976,Good
+DUN00197,Quercus robur,D3,2.8,1991,Fair
+DUN00198,Tilia cordata,D2,18.8,2003,Good
+DUN00199,Platanus x acerifolia,D3,16.1,2007,Good
+DUN00200,Platanus x acerifolia,D2,4.7,1996,Good
+DUN00201,Betula pendula,D4,,2001,Good
+DUN00202,Fraxinus excelsior,D4,7.9,1971,Good
+DUN00203,Quercus robur,D2,12.3,1959,Fair
+DUN00204,Tilia cordata,D4,7.7,1983,Good
+DUN00205,Quercus robur,D1,8.7,,Dead
+DUN00206,Fraxinus excelsior,D4,4.5,2014,Good
+DUN00207,Fraxinus excelsior,D1,4.8,1998,Good
+DUN00208,Quercus robur,D3,2.9,2018,Good
+DUN00209,Quercus robur,D5,8.6,1951,Good
+DUN00210,Quercus robur,D5,7.2,1954,Fair
+DUN00211,Betula pendula,D5,7.2,1959,Good
+DUN00212,Platanus x acerifolia,D5,11.5,1987,Poor
+DUN00213,Quercus robur,D3,5.3,1974,Good
+DUN00214,Quercus robur,D3,,1984,Fair
+DUN00215,Quercus robur,D1,12.7,,Good
+DUN00216,Fraxinus excelsior,D2,26.2,1951,Good
+DUN00217,Tilia cordata,D5,4.0,1970,Poor
+DUN00218,Quercus robur,D5,2.5,1997,Good
+DUN00219,Fraxinus excelsior,D4,21.9,1978,Poor
+DUN00220,Platanus x acerifolia,D3,7.8,1992,Good
+DUN00221,Acer platanoides,D4,13.5,1996,Fair
+DUN00222,Tilia cordata,D4,6.6,1996,Good
+DUN00223,Fraxinus excelsior,D4,15.8,2014,Fair
+DUN00224,Platanus x acerifolia,D4,18.1,2007,Fair
+DUN00225,Fraxinus excelsior,D4,6.3,2012,Good
+DUN00226,Betula pendula,D4,22.9,2017,Dead
+DUN00227,Acer platanoides,D1,10.6,1997,Fair
+DUN00228,Quercus robur,D5,15.5,1988,Poor
+DUN00229,Platanus x acerifolia,D2,1.6,2011,Good
+DUN00230,Quercus robur,D5,4.2,1984,Fair
+DUN00231,Quercus robur,D2,10.6,1963,Fair
+DUN00232,Fraxinus excelsior,D2,6.3,2018,Good
+DUN00233,Platanus x acerifolia,D5,8.4,1971,Good
+DUN00234,Fraxinus excelsior,D3,7.3,2013,Good
+DUN00235,Quercus robur,D2,12.5,1990,Poor
+DUN00236,Betula pendula,D1,13.6,2018,Good
+DUN00237,Quercus robur,D4,14.5,1960,Good
+DUN00238,Platanus x acerifolia,D4,3.6,1968,Good
+DUN00239,Platanus x acerifolia,D1,1.7,1986,Good
+DUN00240,Acer platanoides,D1,4.7,1968,Good
+DUN00241,Platanus x acerifolia,D2,11.9,2021,Good
+DUN00242,Fraxinus excelsior,D1,13.1,1956,Good
+DUN00243,Platanus x acerifolia,D3,10.0,1985,Fair
+DUN00244,Quercus robur,D3,7.8,1966,Poor
+DUN00245,Acer platanoides,D3,3.6,1955,Dead
+DUN00246,Tilia cordata,D4,12.0,1973,Good
+DUN00247,Betula pendula,D5,17.4,2003,Fair
+DUN00248,Tilia cordata,D3,6.4,1966,Fair
+DUN00249,Tilia cordata,D1,10.2,1985,Good
+DUN00250,Quercus robur,D5,10.6,1970,Poor
+DUN00251,Tilia cordata,D4,19.5,1990,Poor
+DUN00252,Quercus robur,D3,2.9,2023,Good
+DUN00253,Tilia cordata,D5,8.2,2003,Dead
+DUN00254,Quercus robur,D5,4.0,,Fair
+DUN00255,Platanus x acerifolia,D4,6.0,1962,Good
+DUN00256,Platanus x acerifolia,D1,4.9,1974,Good
+DUN00257,Platanus x acerifolia,D2,11.7,1962,Fair
+DUN00258,Acer platanoides,D1,9.9,1962,Good
+DUN00259,Fraxinus excelsior,D4,5.7,2000,Good
+DUN00260,Platanus x acerifolia,D4,13.6,2001,Fair
+DUN00261,Tilia cordata,D4,25.0,1975,Fair
+DUN00262,Platanus x acerifolia,D1,6.5,1955,Poor
+DUN00263,Fraxinus excelsior,D2,7.4,1993,Good
+DUN00264,Fraxinus excelsior,D1,5.1,2013,Good
+DUN00265,Quercus robur,D2,13.1,2017,Good
+DUN00266,Acer platanoides,D2,8.5,1986,Poor
+DUN00267,Fraxinus excelsior,D4,17.2,1959,Fair
+DUN00268,Quercus robur,D2,17.5,2017,Good
+DUN00269,Betula pendula,D4,3.1,2007,Good
+DUN00270,Platanus x acerifolia,D1,37.2,2002,Good
+DUN00271,Platanus x acerifolia,D2,15.3,2001,Good
+DUN00272,Fraxinus excelsior,D1,7.2,1954,Good
+DUN00273,Betula pendula,D5,17.0,2008,Fair
+DUN00274,Fraxinus excelsior,D5,4.9,2002,Good
+DUN00275,Quercus robur,D3,3.6,1964,Good
+DUN00276,Betula pendula,D4,7.2,1969,Fair
+DUN00277,Tilia cordata,D3,2.7,1966,Fair
+DUN00278,Betula pendula,D3,,1966,Fair
+DUN00279,Platanus x acerifolia,D4,7.2,1979,Fair
+DUN00280,Platanus x acerifolia,D3,4.8,1978,Dead
+DUN00281,Tilia cordata,D3,9.5,2020,Fair
+DUN00282,Quercus robur,D1,5.5,2022,Good
+DUN00283,Acer platanoides,D2,,1954,Dead
+DUN00284,Fraxinus excelsior,D4,5.4,1994,Fair
+DUN00285,Platanus x acerifolia,D5,8.2,1962,Fair
+DUN00286,Tilia cordata,D2,11.4,1984,Poor
+DUN00287,Quercus robur,D1,4.9,1950,Poor
+DUN00288,Tilia cordata,D3,10.3,1956,Good
+DUN00289,Platanus x acerifolia,D4,11.1,1973,Good
+DUN00290,Platanus x acerifolia,D2,11.8,2005,Fair
+DUN00291,Tilia cordata,D5,10.1,1966,Fair
+DUN00292,Quercus robur,D3,7.3,2003,Good
+DUN00293,Tilia cordata,D1,5.9,1997,Good
+DUN00294,Platanus x acerifolia,D3,2.7,2012,Good
+DUN00295,Quercus robur,D2,15.0,1986,Good
+DUN00296,Acer platanoides,D3,18.8,1972,Dead
+DUN00297,Acer platanoides,D5,12.5,1979,Good
+DUN00298,Platanus x acerifolia,D5,,1959,Poor
+DUN00299,Fraxinus excelsior,D1,7.3,1965,Fair
+DUN00300,Acer platanoides,D5,16.8,2011,Good
+DUN00301,Betula pendula,D3,13.9,1965,Poor
+DUN00302,Quercus robur,D3,,1971,Dead

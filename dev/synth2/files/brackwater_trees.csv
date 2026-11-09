@@ -1,0 +1,252 @@
+TreeRef,Species_Latin,District,Height,PlantYear,Condition
+BRA00001,Tilia cordata,B4,6.6,2013,Poor
+BRA00002,Quercus robur,B2,4.6,1974,Poor
+BRA00003,Quercus robur,B2,12.8,1971,Fair
+BRA00004,Platanus x acerifolia,B4,15.6,1964,Fair
+BRA00005,Quercus robur,B2,3.0,1968,Good
+BRA00006,Fraxinus excelsior,B3,20.3,2023,Good
+BRA00007,Fraxinus excelsior,B5,6.7,1972,Fair
+BRA00008,Tilia cordata,B2,17.4,2013,Good
+BRA00009,Quercus robur,B4,7.5,1966,Good
+BRA00010,Platanus x acerifolia,B2,10.2,1976,Poor
+BRA00011,Quercus robur,B5,7.7,1980,Good
+BRA00012,Acer platanoides,B2,3.7,,Good
+BRA00013,Tilia cordata,B1,4.2,1983,Good
+BRA00014,Betula pendula,B3,,2000,Good
+BRA00015,Tilia cordata,B1,7.4,1992,Good
+BRA00016,Quercus robur,B3,3.5,1994,Dead
+BRA00017,Fraxinus excelsior,B5,7.0,2002,Good
+BRA00018,Platanus x acerifolia,B2,11.0,2011,Good
+BRA00019,Tilia cordata,B3,19.3,2021,Good
+BRA00020,Fraxinus excelsior,B2,10.0,1995,Good
+BRA00021,Platanus x acerifolia,B5,6.1,1952,Good
+BRA00022,Fraxinus excelsior,B3,7.0,1980,Good
+BRA00023,Acer platanoides,B2,4.3,1974,Fair
+BRA00024,Fraxinus excelsior,B2,8.2,1981,Poor
+BRA00025,Platanus x acerifolia,B2,7.7,1970,Good
+BRA00026,Tilia cordata,B3,9.9,1972,Fair
+BRA00027,Acer platanoides,B4,,1999,Good
+BRA00028,Tilia cordata,B5,13.1,,Fair
+BRA00029,Tilia cordata,B2,5.2,1992,Poor
+BRA00030,Tilia cordata,B2,3.2,1975,Good
+BRA00031,Tilia cordata,B2,3.7,2003,Fair
+BRA00032,Fraxinus excelsior,B3,6.0,2000,Poor
+BRA00033,Quercus robur,B3,11.9,2022,Fair
+BRA00034,Quercus robur,B1,5.9,2023,Good
+BRA00035,Quercus robur,B4,11.7,2015,Good
+BRA00036,Fraxinus excelsior,B3,7.6,2014,Fair
+BRA00037,Acer platanoides,B3,20.6,1974,Fair
+BRA00038,Quercus robur,B1,13.7,1965,Good
+BRA00039,Tilia cordata,B3,3.7,1954,Good
+BRA00040,Tilia cordata,B3,12.0,2008,Good
+BRA00041,Tilia cordata,B3,5.5,2023,Good
+BRA00042,Quercus robur,B2,2.2,1959,Fair
+BRA00043,Quercus robur,B5,13.6,1951,Dead
+BRA00044,Quercus robur,B4,7.2,2015,Poor
+BRA00045,Platanus x acerifolia,B5,19.1,2023,Good
+BRA00046,Tilia cordata,B4,15.8,1969,Poor
+BRA00047,Quercus robur,B3,7.2,1954,Good
+BRA00048,Fraxinus excelsior,B2,3.3,1985,Good
+BRA00049,Quercus robur,B3,4.2,1984,Good
+BRA00050,Fraxinus excelsior,B3,11.8,1960,Good
+BRA00051,Quercus robur,B1,10.3,1995,Good
+BRA00052,Tilia cordata,B3,5.0,1987,Poor
+BRA00053,Fraxinus excelsior,B4,6.0,1971,Fair
+BRA00054,Acer platanoides,B1,23.2,2020,Dead
+BRA00055,Tilia cordata,B4,9.1,2008,Fair
+BRA00056,Quercus robur,B5,7.7,,Dead
+BRA00057,Tilia cordata,B1,2.8,1985,Fair
+BRA00058,Acer platanoides,B5,3.6,1978,Fair
+BRA00059,Quercus robur,B1,14.4,1973,Dead
+BRA00060,Tilia cordata,B2,18.8,1957,Poor
+BRA00061,Fraxinus excelsior,B1,8.8,2015,Good
+BRA00062,Tilia cordata,B5,6.0,1995,Good
+BRA00063,Quercus robur,B3,6.8,1984,Fair
+BRA00064,Platanus x acerifolia,B3,6.3,2003,Fair
+BRA00065,Quercus robur,B3,8.7,,Good
+BRA00066,Fraxinus excelsior,B3,9.7,2017,Dead
+BRA00067,Fraxinus excelsior,B1,21.3,2016,Fair
+BRA00068,Platanus x acerifolia,B1,8.3,2005,Good
+BRA00069,Quercus robur,B5,5.2,1960,Fair
+BRA00070,Fraxinus excelsior,B3,,2015,Poor
+BRA00071,Tilia cordata,B1,14.3,1972,Good
+BRA00072,Fraxinus excelsior,B1,6.7,2004,Fair
+BRA00073,Acer platanoides,B1,2.8,1976,Good
+BRA00074,Tilia cordata,B2,2.6,,Fair
+BRA00075,Acer platanoides,B4,7.2,1989,Good
+BRA00076,Acer platanoides,B1,5.8,,Good
+BRA00077,Fraxinus excelsior,B4,11.1,1986,Good
+BRA00078,Acer platanoides,B4,11.3,1970,Good
+BRA00079,Acer platanoides,B5,20.4,2022,Good
+BRA00080,Fraxinus excelsior,B4,6.5,,Good
+BRA00081,Fraxinus excelsior,B5,8.7,1995,Fair
+BRA00082,Quercus robur,B1,15.0,1996,Fair
+BRA00083,Fraxinus excelsior,B5,6.2,2011,Good
+BRA00084,Tilia cordata,B3,5.9,1994,Fair
+BRA00085,Platanus x acerifolia,B4,4.1,1958,Good
+BRA00086,Tilia cordata,B2,14.6,,Fair
+BRA00087,Tilia cordata,B3,11.2,1977,Fair
+BRA00088,Fraxinus excelsior,B3,6.6,1992,Good
+BRA00089,Fraxinus excelsior,B1,4.3,1964,Fair
+BRA00090,Platanus x acerifolia,B1,14.5,,Good
+BRA00091,Quercus robur,B3,16.7,1980,Poor
+BRA00092,Fraxinus excelsior,B5,5.8,2010,Poor
+BRA00093,Quercus robur,B2,6.0,2016,Good
+BRA00094,Quercus robur,B1,16.2,2001,Fair
+BRA00095,Tilia cordata,B1,5.2,1966,Good
+BRA00096,Quercus robur,B5,6.5,1960,Fair
+BRA00097,Tilia cordata,B4,4.0,1966,Dead
+BRA00098,Acer platanoides,B4,,1998,Fair
+BRA00099,Tilia cordata,B1,16.0,,Fair
+BRA00100,Platanus x acerifolia,B3,18.5,1966,Good
+BRA00101,Platanus x acerifolia,B4,16.2,1959,Dead
+BRA00102,Fraxinus excelsior,B5,12.3,,Good
+BRA00103,Fraxinus excelsior,B5,16.8,1994,Good
+BRA00104,Tilia cordata,B5,6.4,,Good
+BRA00105,Fraxinus excelsior,B3,16.9,2012,Fair
+BRA00106,Fraxinus excelsior,B3,4.6,1963,Good
+BRA00107,Acer platanoides,B4,8.8,2007,Good
+BRA00108,Quercus robur,B5,11.7,1980,Fair
+BRA00109,Tilia cordata,B1,12.1,1975,Good
+BRA00110,Tilia cordata,B3,6.4,1972,Fair
+BRA00111,Acer platanoides,B2,10.3,1981,Fair
+BRA00112,Quercus robur,B5,17.5,2004,Good
+BRA00113,Tilia cordata,B1,12.3,2017,Good
+BRA00114,Fraxinus excelsior,B2,16.8,1953,Fair
+BRA00115,Fraxinus excelsior,B2,3.9,1999,Good
+BRA00116,Acer platanoides,B1,3.1,1973,Good
+BRA00117,Fraxinus excelsior,B1,4.4,1988,Poor
+BRA00118,Quercus robur,B3,5.7,1952,Fair
+BRA00119,Tilia cordata,B3,12.5,1957,Good
+BRA00120,Quercus robur,B1,11.4,1997,Good
+BRA00121,Tilia cordata,B4,1.7,,Fair
+BRA00122,Platanus x acerifolia,B2,11.3,2017,Fair
+BRA00123,Fraxinus excelsior,B4,12.4,1999,Good
+BRA00124,Tilia cordata,B5,9.5,1989,Good
+BRA00125,Tilia cordata,B5,8.5,2015,Good
+BRA00126,Tilia cordata,B4,4.2,2018,Poor
+BRA00127,Tilia cordata,B5,10.7,2001,Fair
+BRA00128,Tilia cordata,B3,5.8,1994,Poor
+BRA00129,Betula pendula,B4,16.1,1973,Fair
+BRA00130,Tilia cordata,B5,7.4,2011,Poor
+BRA00131,Betula pendula,B4,10.1,,Dead
+BRA00132,Acer platanoides,B3,8.8,1987,Fair
+BRA00133,Quercus robur,B3,7.7,1995,Good
+BRA00134,Platanus x acerifolia,B4,11.7,2013,Good
+BRA00135,Fraxinus excelsior,B1,15.4,1981,Fair
+BRA00136,Quercus robur,B5,4.2,1957,Poor
+BRA00137,Acer platanoides,B4,11.2,1960,Good
+BRA00138,Platanus x acerifolia,B5,18.1,1985,Fair
+BRA00139,Tilia cordata,B4,4.1,1987,Good
+BRA00140,Tilia cordata,B4,6.9,1971,Fair
+BRA00141,Tilia cordata,B5,7.3,1955,Good
+BRA00142,Acer platanoides,B3,9.0,1969,Good
+BRA00143,Quercus robur,B1,6.3,2002,Poor
+BRA00144,Platanus x acerifolia,B3,7.2,1992,Fair
+BRA00145,Fraxinus excelsior,B5,6.4,1964,Fair
+BRA00146,Acer platanoides,B2,17.0,1958,Good
+BRA00147,Platanus x acerifolia,B1,14.0,2019,Poor
+BRA00148,Platanus x acerifolia,B3,9.1,2017,Good
+BRA00149,Fraxinus excelsior,B1,9.8,1990,Good
+BRA00150,Fraxinus excelsior,B4,6.5,1974,Good
+BRA00151,Quercus robur,B4,14.5,2000,Good
+BRA00152,Quercus robur,B2,5.8,1955,Fair
+BRA00153,Fraxinus excelsior,B2,11.8,1972,Dead
+BRA00154,Tilia cordata,B1,12.1,1967,Fair
+BRA00155,Platanus x acerifolia,B3,12.4,1976,Good
+BRA00156,Fraxinus excelsior,B1,5.5,1976,Good
+BRA00157,Fraxinus excelsior,B2,10.3,2023,Fair
+BRA00158,Tilia cordata,B1,3.9,1979,Good
+BRA00159,Quercus robur,B1,11.3,1992,Fair
+BRA00160,Quercus robur,B2,8.9,1950,Good
+BRA00161,Tilia cordata,B5,3.8,1953,Fair
+BRA00162,Fraxinus excelsior,B3,12.4,1963,Fair
+BRA00163,Quercus robur,B5,8.0,1980,Good
+BRA00164,Quercus robur,B5,10.8,1989,Good
+BRA00165,Acer platanoides,B2,8.2,2016,Fair
+BRA00166,Acer platanoides,B1,5.9,1969,Fair
+BRA00167,Fraxinus excelsior,B2,10.9,1995,Good
+BRA00168,Fraxinus excelsior,B4,3.9,1976,Good
+BRA00169,Tilia cordata,B4,10.8,1987,Fair
+BRA00170,Quercus robur,B5,4.9,1999,Good
+BRA00171,Tilia cordata,B3,10.9,2014,Fair
+BRA00172,Tilia cordata,B3,5.7,2005,Good
+BRA00173,Tilia cordata,B4,11.0,1967,Fair
+BRA00174,Fraxinus excelsior,B4,13.7,1989,Poor
+BRA00175,Fraxinus excelsior,B5,4.1,1976,Good
+BRA00176,Quercus robur,B4,3.5,1981,Poor
+BRA00177,Tilia cordata,B5,11.6,2007,Poor
+BRA00178,Tilia cordata,B3,8.5,1981,Fair
+BRA00179,Tilia cordata,B3,5.9,1983,Good
+BRA00180,Fraxinus excelsior,B2,10.3,1971,Poor
+BRA00181,Acer platanoides,B4,6.2,1980,Fair
+BRA00182,Tilia cordata,B4,4.6,2023,Good
+BRA00183,Fraxinus excelsior,B1,2.5,1975,Good
+BRA00184,Fraxinus excelsior,B3,15.0,1959,Good
+BRA00185,Quercus robur,B5,16.1,1950,Good
+BRA00186,Acer platanoides,B4,15.1,2009,Good
+BRA00187,Tilia cordata,B2,13.9,1959,Good
+BRA00188,Quercus robur,B5,8.0,1972,Fair
+BRA00189,Tilia cordata,B3,20.8,1955,Fair
+BRA00190,Tilia cordata,B4,6.6,2013,Good
+BRA00191,Fraxinus excelsior,B4,14.1,1956,Fair
+BRA00192,Tilia cordata,B1,12.5,2019,Good
+BRA00193,Tilia cordata,B2,8.1,1996,Good
+BRA00194,Tilia cordata,B5,19.4,1996,Good
+BRA00195,Tilia cordata,B5,16.4,,Good
+BRA00196,Tilia cordata,B1,12.6,2011,Good
+BRA00197,Fraxinus excelsior,B3,9.6,,Fair
+BRA00198,Fraxinus excelsior,B4,6.4,2013,Good
+BRA00199,Fraxinus excelsior,B5,7.1,2023,Fair
+BRA00200,Acer platanoides,B3,,,Poor
+BRA00201,Fraxinus excelsior,B2,2.7,1996,Dead
+BRA00202,Fraxinus excelsior,B5,5.5,1956,Good
+BRA00203,Acer platanoides,B4,14.2,1963,Fair
+BRA00204,Quercus robur,B5,6.0,2021,Good
+BRA00205,Platanus x acerifolia,B1,12.0,1988,Fair
+BRA00206,Tilia cordata,B3,4.5,2004,Good
+BRA00207,Betula pendula,B1,9.4,1989,Good
+BRA00208,Quercus robur,B1,19.2,2014,Poor
+BRA00209,Acer platanoides,B3,6.2,1972,Good
+BRA00210,Platanus x acerifolia,B4,4.2,1950,Fair
+BRA00211,Quercus robur,B5,,2002,Fair
+BRA00212,Tilia cordata,B3,12.4,2007,Fair
+BRA00213,Quercus robur,B3,19.1,2011,Poor
+BRA00214,Tilia cordata,B3,12.1,2007,Good
+BRA00215,Quercus robur,B3,8.7,1954,Good
+BRA00216,Tilia cordata,B2,6.4,2004,Good
+BRA00217,Tilia cordata,B5,15.4,,Fair
+BRA00218,Tilia cordata,B5,1.1,2023,Fair
+BRA00219,Tilia cordata,B2,2.3,,Good
+BRA00220,Platanus x acerifolia,B5,10.2,2018,Good
+BRA00221,Fraxinus excelsior,B5,14.8,1987,Fair
+BRA00222,Tilia cordata,B4,8.0,2015,Poor
+BRA00223,Quercus robur,B4,9.8,1984,Good
+BRA00224,Fraxinus excelsior,B4,10.3,1976,Good
+BRA00225,Acer platanoides,B4,16.5,2003,Poor
+BRA00226,Platanus x acerifolia,B3,13.5,1962,Poor
+BRA00227,Platanus x acerifolia,B2,11.6,1991,Fair
+BRA00228,Quercus robur,B1,5.5,1983,Fair
+BRA00229,Fraxinus excelsior,B5,13.9,2005,Good
+BRA00230,Tilia cordata,B3,13.4,1951,Fair
+BRA00231,Tilia cordata,B5,9.2,2012,Good
+BRA00232,Fraxinus excelsior,B5,13.7,1995,Good
+BRA00233,Quercus robur,B2,4.5,2003,Fair
+BRA00234,Acer platanoides,B5,10.5,,Poor
+BRA00235,Fraxinus excelsior,B3,13.9,1966,Poor
+BRA00236,Fraxinus excelsior,B3,10.6,1950,Good
+BRA00237,Fraxinus excelsior,B4,17.8,2018,Fair
+BRA00238,Tilia cordata,B5,5.4,2019,Dead
+BRA00239,Quercus robur,B3,8.0,1957,Poor
+BRA00240,Fraxinus excelsior,B5,,1981,Good
+BRA00241,Quercus robur,B2,11.9,2017,Good
+BRA00242,Platanus x acerifolia,B2,5.3,2013,Good
+BRA00243,Fraxinus excelsior,B5,6.6,1991,Good
+BRA00244,Platanus x acerifolia,B5,1.5,1990,Good
+BRA00245,Acer platanoides,B4,7.9,1956,Good
+BRA00246,Platanus x acerifolia,B2,18.1,1978,Fair
+BRA00247,Fraxinus excelsior,B3,14.0,,Good
+BRA00248,Quercus robur,B3,2.5,1966,Good
+BRA00249,Acer platanoides,B3,7.5,1966,Good
+BRA00250,Platanus x acerifolia,B3,4.3,2003,Good
+BRA00251,Tilia cordata,B4,16.1,,Dead

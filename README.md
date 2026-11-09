@@ -135,6 +135,20 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - **A tokeniser fix offered junk filters.** Stripping a sentence's full stop from every token (for 'ward A1.') offered '07:25.' as stop_sequence 25 and 'division by 67.' as cnt 67 on 9 Test rows; only letter-digit codes get it now. The superlative trigger matched 'at least'.
 - **OCR is noisy on hand lettering.** The Tombstone notes read 'Streets rot paved', '7 Indeperidcnt Hose Carts'; a whole 6,510 px sheet merged the index's three columns, 2 x 2 tiles keep them apart. Colour fills, storey numbers and roof marks need vision, which the rules exclude.
 
+## Running the gate
+
+Tests: `.venv/bin/python -W ignore tools/runtests.py .` (pytest-style, no pytest needed).
+
+Regression gate, commit and a submission in one chain (Ollama with `qwen2.5:3b`, or set `MUNICIPAL_QA_MODEL`):
+
+    TRAIN_ANY=1 SYNTH=1 tools/repair_chain.sh N PREV "files to commit" MSGFILE BASE_TAG NEW_TAG IDS_JSON
+
+It runs Dev, Dev without files, Synthetic and the 35 labelled Test rows plus Train, and stops unless the scores are at least
+1.000 / 1.000 / 0.983 / 0.900 (Train unchanged against run PREV unless `TRAIN_ANY=1`). It then commits FILES, snapshots
+`src`, answers the rows in IDS_JSON on top of `logs/test_BASE_TAG.jsonl`, and writes `submissions/NEW_TAG.md` (refused over 256 KiB).
+`SYNTH=1` also runs synthetic set 2 (`dev/synth2/`: invented towns and files, no Test material) on the snapshot.
+Logs and snapshots go to `scratch/chain/` (gitignored; override with `J=`).
+
 ## Layout
 - `data/raw/` (gitignored): Zindi files. `SourceMaterials.zip` was served by Zindi under the name
   `SRC_535ab8cab643__3dbag_page_a.json`; renamed. Extracted to `data/raw/sources/`, all 188 SHA256 match SourceManifest.csv.

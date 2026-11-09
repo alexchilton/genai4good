@@ -1,0 +1,296 @@
+TreeRef,Species_Latin,District,Height,PlantYear,Condition
+ELV00001,Acer platanoides,E1,16.8,2006,Good
+ELV00002,Betula pendula,E5,13.3,1975,Fair
+ELV00003,Acer platanoides,E3,12.0,1952,Dead
+ELV00004,Platanus x acerifolia,E1,14.4,1965,Poor
+ELV00005,Platanus x acerifolia,E2,8.5,1980,Good
+ELV00006,Quercus robur,E1,3.0,2019,Fair
+ELV00007,Quercus robur,E3,22.7,1992,Poor
+ELV00008,Platanus x acerifolia,E5,4.4,2022,Fair
+ELV00009,Platanus x acerifolia,E4,5.6,1955,Good
+ELV00010,Quercus robur,E1,7.5,1986,Dead
+ELV00011,Betula pendula,E1,2.2,1971,Good
+ELV00012,Platanus x acerifolia,E4,14.2,2018,Dead
+ELV00013,Tilia cordata,E4,5.0,1958,Good
+ELV00014,Platanus x acerifolia,E3,6.4,1960,Good
+ELV00015,Betula pendula,E3,6.6,1974,Fair
+ELV00016,Platanus x acerifolia,E4,6.3,1982,Fair
+ELV00017,Acer platanoides,E3,13.4,1971,Poor
+ELV00018,Betula pendula,E1,5.2,1988,Poor
+ELV00019,Platanus x acerifolia,E5,8.7,1963,Good
+ELV00020,Acer platanoides,E5,,2002,Good
+ELV00021,Platanus x acerifolia,E4,14.3,1953,Poor
+ELV00022,Platanus x acerifolia,E5,8.5,2007,Good
+ELV00023,Betula pendula,E5,7.2,1974,Good
+ELV00024,Platanus x acerifolia,E3,5.5,1956,Poor
+ELV00025,Betula pendula,E1,5.5,1952,Poor
+ELV00026,Platanus x acerifolia,E1,22.4,1994,Good
+ELV00027,Platanus x acerifolia,E5,6.5,2023,Poor
+ELV00028,Betula pendula,E1,11.8,1978,Fair
+ELV00029,Betula pendula,E4,,2020,Poor
+ELV00030,Betula pendula,E1,7.9,1984,Good
+ELV00031,Betula pendula,E5,5.4,1998,Good
+ELV00032,Acer platanoides,E1,9.1,2005,Poor
+ELV00033,Quercus robur,E1,3.8,1968,Good
+ELV00034,Platanus x acerifolia,E5,10.4,2004,Good
+ELV00035,Betula pendula,E3,14.8,1998,Fair
+ELV00036,Platanus x acerifolia,E4,2.2,1988,Poor
+ELV00037,Betula pendula,E1,10.4,2003,Fair
+ELV00038,Acer platanoides,E3,7.4,2013,Good
+ELV00039,Platanus x acerifolia,E4,17.0,1995,Fair
+ELV00040,Acer platanoides,E2,8.9,1986,Fair
+ELV00041,Platanus x acerifolia,E3,11.5,2005,Good
+ELV00042,Fraxinus excelsior,E1,16.5,1998,Dead
+ELV00043,Quercus robur,E2,5.7,1979,Good
+ELV00044,Platanus x acerifolia,E4,8.9,,Fair
+ELV00045,Fraxinus excelsior,E4,14.3,1999,Good
+ELV00046,Platanus x acerifolia,E3,8.7,2014,Dead
+ELV00047,Tilia cordata,E3,13.9,1984,Fair
+ELV00048,Platanus x acerifolia,E3,6.2,1987,Poor
+ELV00049,Betula pendula,E5,15.7,1979,Good
+ELV00050,Tilia cordata,E2,13.0,1993,Fair
+ELV00051,Acer platanoides,E3,12.6,1999,Good
+ELV00052,Betula pendula,E4,6.1,2006,Fair
+ELV00053,Betula pendula,E1,14.3,1964,Good
+ELV00054,Quercus robur,E2,5.9,1964,Good
+ELV00055,Tilia cordata,E3,2.3,2013,Good
+ELV00056,Tilia cordata,E2,8.9,1964,Good
+ELV00057,Platanus x acerifolia,E5,12.8,2001,Fair
+ELV00058,Platanus x acerifolia,E2,5.5,2013,Fair
+ELV00059,Acer platanoides,E5,9.4,1985,Good
+ELV00060,Quercus robur,E1,17.6,2020,Poor
+ELV00061,Quercus robur,E3,10.6,1976,Poor
+ELV00062,Betula pendula,E5,13.3,1960,Fair
+ELV00063,Betula pendula,E3,8.3,1965,Dead
+ELV00064,Platanus x acerifolia,E4,7.5,1986,Good
+ELV00065,Platanus x acerifolia,E5,6.4,2021,Dead
+ELV00066,Betula pendula,E5,12.9,2021,Good
+ELV00067,Platanus x acerifolia,E1,3.2,1982,Good
+ELV00068,Platanus x acerifolia,E1,12.1,2010,Good
+ELV00069,Quercus robur,E3,6.3,1970,Fair
+ELV00070,Acer platanoides,E3,3.1,2023,Fair
+ELV00071,Acer platanoides,E2,15.5,1992,Dead
+ELV00072,Platanus x acerifolia,E1,3.5,1982,Fair
+ELV00073,Betula pendula,E2,16.5,1984,Fair
+ELV00074,Platanus x acerifolia,E1,8.0,2021,Poor
+ELV00075,Platanus x acerifolia,E5,11.1,1953,Fair
+ELV00076,Betula pendula,E1,7.2,1964,Good
+ELV00077,Platanus x acerifolia,E3,15.7,1976,Fair
+ELV00078,Betula pendula,E3,9.0,1954,Poor
+ELV00079,Platanus x acerifolia,E3,13.2,2014,Good
+ELV00080,Platanus x acerifolia,E5,9.5,2000,Good
+ELV00081,Acer platanoides,E5,6.8,2000,Good
+ELV00082,Platanus x acerifolia,E4,6.3,1987,Good
+ELV00083,Fraxinus excelsior,E1,3.8,,Good
+ELV00084,Quercus robur,E2,10.3,1994,Good
+ELV00085,Quercus robur,E2,1.6,1989,Fair
+ELV00086,Platanus x acerifolia,E3,9.7,1997,Fair
+ELV00087,Betula pendula,E5,7.2,1994,Good
+ELV00088,Betula pendula,E5,7.0,2006,Fair
+ELV00089,Betula pendula,E4,15.0,1980,Fair
+ELV00090,Acer platanoides,E1,14.8,2003,Good
+ELV00091,Platanus x acerifolia,E3,8.2,2008,Fair
+ELV00092,Quercus robur,E2,21.3,1990,Good
+ELV00093,Betula pendula,E4,10.0,1983,Good
+ELV00094,Platanus x acerifolia,E5,3.4,1961,Fair
+ELV00095,Acer platanoides,E5,6.6,2019,Good
+ELV00096,Betula pendula,E2,,2009,Good
+ELV00097,Platanus x acerifolia,E5,9.6,2003,Good
+ELV00098,Betula pendula,E2,,1975,Poor
+ELV00099,Betula pendula,E5,4.3,1972,Fair
+ELV00100,Tilia cordata,E2,11.4,1958,Fair
+ELV00101,Platanus x acerifolia,E2,11.6,1956,Fair
+ELV00102,Quercus robur,E3,12.2,2003,Fair
+ELV00103,Acer platanoides,E3,16.5,1974,Fair
+ELV00104,Quercus robur,E4,4.0,1958,Fair
+ELV00105,Betula pendula,E5,,1989,Good
+ELV00106,Betula pendula,E1,10.9,1983,Poor
+ELV00107,Betula pendula,E1,17.7,1996,Good
+ELV00108,Betula pendula,E1,10.7,1993,Fair
+ELV00109,Platanus x acerifolia,E5,5.1,1966,Good
+ELV00110,Tilia cordata,E5,14.6,2017,Good
+ELV00111,Platanus x acerifolia,E3,12.1,2013,Good
+ELV00112,Platanus x acerifolia,E4,12.5,1968,Fair
+ELV00113,Platanus x acerifolia,E5,16.9,1975,Fair
+ELV00114,Platanus x acerifolia,E1,18.6,1978,Poor
+ELV00115,Acer platanoides,E2,12.6,,Good
+ELV00116,Platanus x acerifolia,E5,7.3,,Fair
+ELV00117,Acer platanoides,E5,8.2,1960,Good
+ELV00118,Acer platanoides,E2,12.4,1982,Good
+ELV00119,Quercus robur,E5,9.7,1961,Fair
+ELV00120,Betula pendula,E2,5.1,1955,Dead
+ELV00121,Tilia cordata,E2,20.7,1975,Good
+ELV00122,Fraxinus excelsior,E4,7.1,2010,Good
+ELV00123,Betula pendula,E1,6.4,1962,Good
+ELV00124,Betula pendula,E5,19.0,2016,Good
+ELV00125,Platanus x acerifolia,E3,4.1,2016,Good
+ELV00126,Platanus x acerifolia,E3,7.4,1961,Good
+ELV00127,Betula pendula,E1,18.4,1994,Dead
+ELV00128,Fraxinus excelsior,E4,3.0,2008,Good
+ELV00129,Betula pendula,E3,9.0,2023,Good
+ELV00130,Tilia cordata,E3,11.9,1952,Good
+ELV00131,Platanus x acerifolia,E2,6.3,2002,Poor
+ELV00132,Betula pendula,E3,13.3,1957,Good
+ELV00133,Quercus robur,E5,9.4,1976,Poor
+ELV00134,Acer platanoides,E5,5.6,2011,Fair
+ELV00135,Platanus x acerifolia,E4,13.2,,Good
+ELV00136,Tilia cordata,E2,3.2,2001,Poor
+ELV00137,Platanus x acerifolia,E4,,1989,Good
+ELV00138,Quercus robur,E5,7.2,2014,Good
+ELV00139,Platanus x acerifolia,E1,7.2,2023,Good
+ELV00140,Quercus robur,E2,8.3,1970,Good
+ELV00141,Platanus x acerifolia,E1,11.1,1994,Good
+ELV00142,Betula pendula,E5,5.1,1997,Good
+ELV00143,Acer platanoides,E4,2.2,2008,Good
+ELV00144,Quercus robur,E5,4.8,1982,Good
+ELV00145,Acer platanoides,E4,13.4,1977,Fair
+ELV00146,Fraxinus excelsior,E4,17.8,2023,Fair
+ELV00147,Acer platanoides,E1,5.3,1996,Poor
+ELV00148,Betula pendula,E1,6.5,1980,Good
+ELV00149,Tilia cordata,E2,6.2,1967,Good
+ELV00150,Platanus x acerifolia,E5,12.9,1956,Good
+ELV00151,Platanus x acerifolia,E3,8.1,1980,Poor
+ELV00152,Acer platanoides,E3,9.3,1992,Good
+ELV00153,Acer platanoides,E1,13.4,1966,Good
+ELV00154,Platanus x acerifolia,E1,12.6,2018,Good
+ELV00155,Quercus robur,E2,2.7,1978,Dead
+ELV00156,Acer platanoides,E1,13.1,1963,Fair
+ELV00157,Platanus x acerifolia,E2,14.5,1978,Fair
+ELV00158,Tilia cordata,E5,8.0,2019,Good
+ELV00159,Platanus x acerifolia,E1,2.4,1977,Poor
+ELV00160,Acer platanoides,E5,4.2,2003,Dead
+ELV00161,Platanus x acerifolia,E4,11.1,1952,Fair
+ELV00162,Betula pendula,E1,5.8,2013,Fair
+ELV00163,Quercus robur,E4,15.2,1990,Poor
+ELV00164,Platanus x acerifolia,E5,8.3,2006,Dead
+ELV00165,Quercus robur,E4,13.5,1993,Good
+ELV00166,Platanus x acerifolia,E2,,2016,Poor
+ELV00167,Platanus x acerifolia,E2,11.5,2007,Fair
+ELV00168,Fraxinus excelsior,E5,14.1,2000,Fair
+ELV00169,Betula pendula,E4,9.3,1992,Fair
+ELV00170,Betula pendula,E2,14.4,1985,Dead
+ELV00171,Platanus x acerifolia,E3,2.2,2004,Fair
+ELV00172,Quercus robur,E5,12.1,1950,Fair
+ELV00173,Betula pendula,E3,3.9,2012,Poor
+ELV00174,Quercus robur,E1,8.0,1952,Good
+ELV00175,Betula pendula,E2,8.2,1962,Good
+ELV00176,Quercus robur,E5,13.6,,Fair
+ELV00177,Betula pendula,E4,17.7,2002,Good
+ELV00178,Quercus robur,E4,13.5,1966,Good
+ELV00179,Betula pendula,E1,28.1,1986,Good
+ELV00180,Betula pendula,E2,15.7,1969,Fair
+ELV00181,Platanus x acerifolia,E3,,2000,Fair
+ELV00182,Platanus x acerifolia,E3,4.7,1951,Fair
+ELV00183,Tilia cordata,E1,19.5,1981,Dead
+ELV00184,Platanus x acerifolia,E5,6.0,1956,Fair
+ELV00185,Platanus x acerifolia,E1,12.0,1955,Fair
+ELV00186,Fraxinus excelsior,E2,9.6,1962,Good
+ELV00187,Platanus x acerifolia,E5,6.1,1978,Poor
+ELV00188,Acer platanoides,E5,10.2,1980,Good
+ELV00189,Platanus x acerifolia,E1,14.6,1974,Fair
+ELV00190,Acer platanoides,E4,16.4,1951,Good
+ELV00191,Betula pendula,E3,13.1,1968,Fair
+ELV00192,Platanus x acerifolia,E1,12.0,1981,Poor
+ELV00193,Betula pendula,E3,4.4,1952,Dead
+ELV00194,Platanus x acerifolia,E3,12.1,2004,Good
+ELV00195,Platanus x acerifolia,E2,16.1,1964,Fair
+ELV00196,Betula pendula,E4,9.9,1996,Good
+ELV00197,Quercus robur,E2,16.8,,Poor
+ELV00198,Acer platanoides,E3,3.7,,Poor
+ELV00199,Quercus robur,E2,7.3,1962,Poor
+ELV00200,Betula pendula,E5,,2008,Fair
+ELV00201,Quercus robur,E2,4.1,1979,Fair
+ELV00202,Acer platanoides,E2,12.5,1963,Good
+ELV00203,Acer platanoides,E5,10.9,1974,Good
+ELV00204,Betula pendula,E4,,2001,Good
+ELV00205,Platanus x acerifolia,E1,16.2,1987,Good
+ELV00206,Acer platanoides,E5,6.6,1978,Good
+ELV00207,Acer platanoides,E1,4.3,1985,Fair
+ELV00208,Betula pendula,E2,1.7,1958,Fair
+ELV00209,Platanus x acerifolia,E3,4.6,1984,Poor
+ELV00210,Platanus x acerifolia,E1,9.6,1978,Fair
+ELV00211,Quercus robur,E1,4.7,1969,Fair
+ELV00212,Acer platanoides,E3,17.1,2019,Fair
+ELV00213,Quercus robur,E1,,,Good
+ELV00214,Fraxinus excelsior,E5,4.2,1962,Fair
+ELV00215,Acer platanoides,E4,13.5,,Dead
+ELV00216,Quercus robur,E2,10.5,1953,Poor
+ELV00217,Platanus x acerifolia,E4,6.1,1968,Good
+ELV00218,Platanus x acerifolia,E5,8.5,,Fair
+ELV00219,Quercus robur,E3,10.6,1996,Good
+ELV00220,Platanus x acerifolia,E4,11.9,1956,Good
+ELV00221,Betula pendula,E1,4.3,,Fair
+ELV00222,Betula pendula,E4,11.9,1951,Dead
+ELV00223,Platanus x acerifolia,E4,4.7,1984,Poor
+ELV00224,Betula pendula,E5,11.2,1990,Good
+ELV00225,Tilia cordata,E4,6.5,1970,Poor
+ELV00226,Acer platanoides,E5,20.9,1966,Dead
+ELV00227,Acer platanoides,E4,4.9,2020,Poor
+ELV00228,Quercus robur,E1,12.6,1994,Good
+ELV00229,Betula pendula,E3,8.1,2009,Fair
+ELV00230,Fraxinus excelsior,E5,8.3,1962,Fair
+ELV00231,Platanus x acerifolia,E3,13.8,1962,Fair
+ELV00232,Betula pendula,E4,4.7,1961,Good
+ELV00233,Betula pendula,E2,22.0,1998,Good
+ELV00234,Tilia cordata,E5,21.5,,Poor
+ELV00235,Acer platanoides,E3,14.9,1960,Good
+ELV00236,Acer platanoides,E1,6.2,1978,Good
+ELV00237,Betula pendula,E5,16.5,1984,Good
+ELV00238,Quercus robur,E5,9.3,2003,Fair
+ELV00239,Platanus x acerifolia,E3,4.1,,Dead
+ELV00240,Quercus robur,E2,15.2,1972,Good
+ELV00241,Platanus x acerifolia,E1,22.6,1982,Good
+ELV00242,Quercus robur,E1,9.6,1966,Good
+ELV00243,Acer platanoides,E2,,1954,Good
+ELV00244,Platanus x acerifolia,E5,6.7,1980,Good
+ELV00245,Platanus x acerifolia,E4,15.0,1957,Poor
+ELV00246,Fraxinus excelsior,E1,9.2,1994,Good
+ELV00247,Acer platanoides,E2,12.4,1993,Fair
+ELV00248,Quercus robur,E3,3.9,2008,Poor
+ELV00249,Quercus robur,E2,7.1,1981,Good
+ELV00250,Betula pendula,E4,9.2,2011,Good
+ELV00251,Quercus robur,E4,4.7,1990,Dead
+ELV00252,Quercus robur,E2,3.6,2008,Poor
+ELV00253,Platanus x acerifolia,E4,5.8,2018,Good
+ELV00254,Acer platanoides,E2,8.6,2014,Good
+ELV00255,Fraxinus excelsior,E4,,,Poor
+ELV00256,Platanus x acerifolia,E2,6.5,1985,Good
+ELV00257,Platanus x acerifolia,E3,7.7,1955,Good
+ELV00258,Quercus robur,E3,10.5,1979,Fair
+ELV00259,Acer platanoides,E1,7.2,1978,Good
+ELV00260,Platanus x acerifolia,E4,5.6,1979,Poor
+ELV00261,Platanus x acerifolia,E4,5.9,1974,Fair
+ELV00262,Betula pendula,E1,20.2,1969,Poor
+ELV00263,Platanus x acerifolia,E3,10.9,1981,Fair
+ELV00264,Platanus x acerifolia,E2,19.7,1974,Good
+ELV00265,Betula pendula,E2,9.5,1954,Good
+ELV00266,Platanus x acerifolia,E3,5.0,1963,Fair
+ELV00267,Betula pendula,E4,7.9,2005,Good
+ELV00268,Acer platanoides,E5,6.3,1969,Good
+ELV00269,Platanus x acerifolia,E3,10.3,1961,Good
+ELV00270,Acer platanoides,E5,6.4,2005,Fair
+ELV00271,Platanus x acerifolia,E3,9.8,1973,Poor
+ELV00272,Acer platanoides,E5,9.9,1993,Dead
+ELV00273,Platanus x acerifolia,E5,25.3,1957,Fair
+ELV00274,Platanus x acerifolia,E3,,,Good
+ELV00275,Platanus x acerifolia,E5,16.7,1995,Poor
+ELV00276,Acer platanoides,E5,6.5,1996,Good
+ELV00277,Platanus x acerifolia,E5,12.9,2008,Good
+ELV00278,Betula pendula,E2,4.9,2022,Good
+ELV00279,Acer platanoides,E4,9.0,1997,Fair
+ELV00280,Platanus x acerifolia,E5,,,Good
+ELV00281,Platanus x acerifolia,E3,9.7,1964,Good
+ELV00282,Acer platanoides,E3,20.6,2017,Fair
+ELV00283,Platanus x acerifolia,E2,18.6,1955,Fair
+ELV00284,Acer platanoides,E3,8.8,1981,Good
+ELV00285,Betula pendula,E4,3.7,1960,Good
+ELV00286,Quercus robur,E1,10.8,2020,Good
+ELV00287,Platanus x acerifolia,E4,6.9,1956,Dead
+ELV00288,Quercus robur,E2,3.3,1992,Good
+ELV00289,Platanus x acerifolia,E3,2.7,1962,Poor
+ELV00290,Acer platanoides,E4,9.1,1963,Fair
+ELV00291,Betula pendula,E2,2.8,2009,Fair
+ELV00292,Acer platanoides,E3,13.0,1953,Good
+ELV00293,Platanus x acerifolia,E1,7.7,1983,Good
+ELV00294,Quercus robur,E3,6.8,1974,Fair
+ELV00295,Platanus x acerifolia,E5,14.2,1955,Good

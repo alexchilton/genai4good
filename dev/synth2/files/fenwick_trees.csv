@@ -1,0 +1,218 @@
+asset,botanical_name,area_code,height_metres,year_planted,state
+FEN00001,Fraxinus excelsior,F3,8.2,,Good
+FEN00002,Acer platanoides,F1,4.4,2003,Fair
+FEN00003,Acer platanoides,F1,9.2,1966,Fair
+FEN00004,Quercus robur,F1,18.6,1972,Good
+FEN00005,Betula pendula,F2,6.5,1986,Good
+FEN00006,Fraxinus excelsior,F1,11.4,2004,Good
+FEN00007,Betula pendula,F2,3.9,1986,Good
+FEN00008,Quercus robur,F1,14.3,1951,Good
+FEN00009,Acer platanoides,F3,6.5,1958,Good
+FEN00010,Acer platanoides,F2,13.8,1959,Good
+FEN00011,Quercus robur,F2,5.3,2020,Fair
+FEN00012,Fraxinus excelsior,F2,4.9,1965,Good
+FEN00013,Fraxinus excelsior,F2,7.8,2014,Fair
+FEN00014,Betula pendula,F2,9.4,1983,Good
+FEN00015,Fraxinus excelsior,F3,4.7,1977,Dead
+FEN00016,Fraxinus excelsior,F2,6.3,1999,Good
+FEN00017,Fraxinus excelsior,F1,15.6,1981,Fair
+FEN00018,Quercus robur,F1,4.1,1957,Fair
+FEN00019,Fraxinus excelsior,F1,5.6,1999,Good
+FEN00020,Quercus robur,F1,5.1,1985,Good
+FEN00021,Tilia cordata,F3,12.9,2021,Fair
+FEN00022,Quercus robur,F2,7.4,1997,Poor
+FEN00023,Fraxinus excelsior,F3,8.4,1997,Good
+FEN00024,Platanus x acerifolia,F3,10.3,1984,Good
+FEN00025,Betula pendula,F1,26.0,1973,Fair
+FEN00026,Fraxinus excelsior,F2,11.9,1996,Good
+FEN00027,Acer platanoides,F3,14.7,1980,Fair
+FEN00028,Acer platanoides,F2,9.6,2009,Good
+FEN00029,Quercus robur,F1,10.3,1978,Good
+FEN00030,Quercus robur,F1,7.4,1960,Good
+FEN00031,Quercus robur,F1,11.8,1974,Good
+FEN00032,Acer platanoides,F2,25.4,2014,Fair
+FEN00033,Fraxinus excelsior,F2,3.9,2018,Good
+FEN00034,Fraxinus excelsior,F1,5.7,2011,Poor
+FEN00035,Quercus robur,F1,5.9,1983,Fair
+FEN00036,Quercus robur,F2,10.1,1965,Good
+FEN00037,Quercus robur,F3,9.5,2004,Good
+FEN00038,Acer platanoides,F3,18.3,1985,Good
+FEN00039,Platanus x acerifolia,F1,11.9,1981,Good
+FEN00040,Quercus robur,F1,15.3,1992,Poor
+FEN00041,Fraxinus excelsior,F2,7.4,1987,Good
+FEN00042,Acer platanoides,F1,13.0,1997,Fair
+FEN00043,Betula pendula,F1,8.7,1971,Fair
+FEN00044,Acer platanoides,F2,12.5,1982,Good
+FEN00045,Platanus x acerifolia,F1,14.4,1960,Fair
+FEN00046,Betula pendula,F2,8.7,1970,Poor
+FEN00047,Acer platanoides,F1,9.9,1972,Fair
+FEN00048,Acer platanoides,F2,13.1,2020,Fair
+FEN00049,Acer platanoides,F1,10.8,1974,Dead
+FEN00050,Quercus robur,F2,13.8,1972,Fair
+FEN00051,Fraxinus excelsior,F3,13.7,2018,Good
+FEN00052,Acer platanoides,F2,9.0,,Good
+FEN00053,Quercus robur,F1,9.0,2006,Good
+FEN00054,Fraxinus excelsior,F1,5.8,1987,Fair
+FEN00055,Betula pendula,F3,12.3,1985,Poor
+FEN00056,Fraxinus excelsior,F3,7.4,1996,Good
+FEN00057,Tilia cordata,F1,17.0,1991,Good
+FEN00058,Quercus robur,F3,3.6,2006,Good
+FEN00059,Tilia cordata,F2,9.9,2023,Good
+FEN00060,Betula pendula,F1,5.8,,Good
+FEN00061,Fraxinus excelsior,F1,21.9,1961,Good
+FEN00062,Acer platanoides,F3,5.9,1978,Fair
+FEN00063,Betula pendula,F3,4.5,1986,Good
+FEN00064,Platanus x acerifolia,F2,,,Fair
+FEN00065,Acer platanoides,F3,10.9,1994,Fair
+FEN00066,Fraxinus excelsior,F3,11.9,1960,Good
+FEN00067,Fraxinus excelsior,F1,17.5,1960,Poor
+FEN00068,Acer platanoides,F2,10.5,1991,Good
+FEN00069,Quercus robur,F3,4.0,,Fair
+FEN00070,Platanus x acerifolia,F1,,1954,Fair
+FEN00071,Fraxinus excelsior,F2,13.0,1974,Good
+FEN00072,Platanus x acerifolia,F2,5.7,2013,Fair
+FEN00073,Acer platanoides,F1,11.9,1967,Good
+FEN00074,Tilia cordata,F1,8.4,2012,Good
+FEN00075,Fraxinus excelsior,F2,7.4,1986,Poor
+FEN00076,Fraxinus excelsior,F3,13.3,,Good
+FEN00077,Fraxinus excelsior,F1,5.1,1960,Fair
+FEN00078,Platanus x acerifolia,F2,9.1,2002,Poor
+FEN00079,Quercus robur,F1,3.9,2020,Good
+FEN00080,Tilia cordata,F3,7.9,1984,Good
+FEN00081,Quercus robur,F1,7.1,1952,Poor
+FEN00082,Betula pendula,F2,12.9,1991,Fair
+FEN00083,Acer platanoides,F1,7.5,1996,Fair
+FEN00084,Quercus robur,F2,8.7,1965,Good
+FEN00085,Tilia cordata,F1,7.3,2012,Fair
+FEN00086,Tilia cordata,F2,4.2,1972,Fair
+FEN00087,Acer platanoides,F3,5.0,,Good
+FEN00088,Betula pendula,F1,5.4,1974,Good
+FEN00089,Quercus robur,F1,8.5,1970,Fair
+FEN00090,Acer platanoides,F2,19.3,1988,Poor
+FEN00091,Fraxinus excelsior,F3,,1952,Fair
+FEN00092,Betula pendula,F3,,2010,Good
+FEN00093,Acer platanoides,F1,11.8,2003,Fair
+FEN00094,Acer platanoides,F3,15.4,2019,Good
+FEN00095,Fraxinus excelsior,F1,8.5,1970,Fair
+FEN00096,Acer platanoides,F3,9.5,2006,Good
+FEN00097,Tilia cordata,F2,5.8,2003,Good
+FEN00098,Acer platanoides,F2,11.7,2006,Good
+FEN00099,Acer platanoides,F3,11.1,1958,Good
+FEN00100,Platanus x acerifolia,F1,8.2,2016,Fair
+FEN00101,Quercus robur,F1,14.6,2009,Poor
+FEN00102,Platanus x acerifolia,F1,15.3,1975,Good
+FEN00103,Betula pendula,F3,7.5,1981,Fair
+FEN00104,Quercus robur,F2,10.8,1989,Good
+FEN00105,Fraxinus excelsior,F3,10.1,1984,Good
+FEN00106,Fraxinus excelsior,F2,7.2,2018,Good
+FEN00107,Platanus x acerifolia,F2,4.7,1995,Fair
+FEN00108,Quercus robur,F3,9.4,,Poor
+FEN00109,Acer platanoides,F2,6.2,,Good
+FEN00110,Betula pendula,F2,11.7,1978,Fair
+FEN00111,Fraxinus excelsior,F1,18.0,,Fair
+FEN00112,Quercus robur,F2,9.8,2010,Fair
+FEN00113,Acer platanoides,F1,6.9,2013,Fair
+FEN00114,Acer platanoides,F3,7.4,1974,Good
+FEN00115,Platanus x acerifolia,F1,13.7,2010,Poor
+FEN00116,Tilia cordata,F1,4.8,1983,Fair
+FEN00117,Acer platanoides,F1,6.8,1975,Dead
+FEN00118,Acer platanoides,F1,11.2,2022,Fair
+FEN00119,Fraxinus excelsior,F2,10.9,1958,Good
+FEN00120,Betula pendula,F1,8.4,2018,Fair
+FEN00121,Fraxinus excelsior,F3,13.6,2002,Good
+FEN00122,Quercus robur,F1,10.7,2023,Good
+FEN00123,Betula pendula,F1,15.6,1983,Good
+FEN00124,Quercus robur,F1,16.4,1995,Good
+FEN00125,Quercus robur,F3,15.2,1951,Poor
+FEN00126,Acer platanoides,F2,15.2,1964,Good
+FEN00127,Platanus x acerifolia,F1,7.2,1971,Fair
+FEN00128,Quercus robur,F2,12.4,1980,Fair
+FEN00129,Quercus robur,F2,8.1,2019,Fair
+FEN00130,Fraxinus excelsior,F1,10.6,2013,Good
+FEN00131,Fraxinus excelsior,F2,15.7,2005,Good
+FEN00132,Quercus robur,F2,5.9,1966,Fair
+FEN00133,Quercus robur,F2,7.7,2015,Fair
+FEN00134,Quercus robur,F3,9.3,1962,Good
+FEN00135,Quercus robur,F2,7.1,1962,Good
+FEN00136,Quercus robur,F1,8.1,2000,Good
+FEN00137,Acer platanoides,F2,7.7,1953,Good
+FEN00138,Tilia cordata,F2,11.2,1968,Good
+FEN00139,Betula pendula,F1,22.0,2003,Poor
+FEN00140,Quercus robur,F2,3.7,1952,Fair
+FEN00141,Quercus robur,F3,,2017,Good
+FEN00142,Platanus x acerifolia,F2,7.9,1958,Fair
+FEN00143,Acer platanoides,F2,9.0,1958,Dead
+FEN00144,Fraxinus excelsior,F2,4.8,2021,Fair
+FEN00145,Acer platanoides,F2,2.8,1966,Good
+FEN00146,Platanus x acerifolia,F2,10.9,1977,Good
+FEN00147,Acer platanoides,F2,8.2,1999,Fair
+FEN00148,Fraxinus excelsior,F3,5.5,1974,Good
+FEN00149,Fraxinus excelsior,F3,4.9,1975,Good
+FEN00150,Quercus robur,F1,7.9,1993,Good
+FEN00151,Acer platanoides,F1,5.4,2001,Good
+FEN00152,Fraxinus excelsior,F3,,1995,Dead
+FEN00153,Fraxinus excelsior,F2,9.2,1990,Fair
+FEN00154,Fraxinus excelsior,F2,7.3,2023,Good
+FEN00155,Quercus robur,F1,10.3,1983,Poor
+FEN00156,Acer platanoides,F1,12.3,,Poor
+FEN00157,Betula pendula,F1,5.0,2016,Dead
+FEN00158,Betula pendula,F2,7.3,1994,Fair
+FEN00159,Acer platanoides,F1,14.3,1951,Good
+FEN00160,Quercus robur,F3,12.8,1972,Fair
+FEN00161,Quercus robur,F1,5.3,1966,Good
+FEN00162,Quercus robur,F2,17.3,2023,Fair
+FEN00163,Quercus robur,F2,18.4,1983,Good
+FEN00164,Quercus robur,F3,20.4,1991,Fair
+FEN00165,Quercus robur,F1,11.4,2017,Poor
+FEN00166,Platanus x acerifolia,F1,,1971,Poor
+FEN00167,Acer platanoides,F2,23.0,1956,Good
+FEN00168,Quercus robur,F2,6.4,2023,Good
+FEN00169,Betula pendula,F3,9.5,1999,Poor
+FEN00170,Platanus x acerifolia,F1,12.4,2001,Fair
+FEN00171,Fraxinus excelsior,F2,16.4,2022,Good
+FEN00172,Quercus robur,F1,14.2,1997,Fair
+FEN00173,Quercus robur,F3,9.9,1950,Fair
+FEN00174,Acer platanoides,F2,8.9,1991,Good
+FEN00175,Quercus robur,F2,15.9,1958,Poor
+FEN00176,Platanus x acerifolia,F3,16.1,2010,Good
+FEN00177,Fraxinus excelsior,F2,10.3,2021,Good
+FEN00178,Quercus robur,F1,8.9,2020,Fair
+FEN00179,Quercus robur,F1,4.9,2018,Poor
+FEN00180,Acer platanoides,F3,6.5,,Fair
+FEN00181,Acer platanoides,F3,10.1,1998,Dead
+FEN00182,Acer platanoides,F2,7.3,2023,Fair
+FEN00183,Acer platanoides,F2,22.0,1999,Good
+FEN00184,Acer platanoides,F2,9.6,2020,Fair
+FEN00185,Quercus robur,F3,14.9,2002,Good
+FEN00186,Acer platanoides,F1,7.8,,Poor
+FEN00187,Acer platanoides,F1,10.5,2005,Good
+FEN00188,Acer platanoides,F2,2.6,2006,Good
+FEN00189,Quercus robur,F1,10.1,2010,Fair
+FEN00190,Quercus robur,F1,6.5,2017,Good
+FEN00191,Fraxinus excelsior,F3,5.9,2021,Fair
+FEN00192,Acer platanoides,F2,17.8,1958,Poor
+FEN00193,Tilia cordata,F3,15.3,1990,Good
+FEN00194,Platanus x acerifolia,F1,21.5,1964,Fair
+FEN00195,Fraxinus excelsior,F2,4.8,1984,Good
+FEN00196,Acer platanoides,F2,14.4,1962,Fair
+FEN00197,Quercus robur,F3,5.3,1967,Poor
+FEN00198,Platanus x acerifolia,F3,8.5,,Good
+FEN00199,Acer platanoides,F2,8.3,2011,Good
+FEN00200,Quercus robur,F3,15.7,1955,Good
+FEN00201,Fraxinus excelsior,F3,15.0,2010,Fair
+FEN00202,Betula pendula,F1,7.0,1963,Good
+FEN00203,Quercus robur,F3,11.3,1951,Fair
+FEN00204,Acer platanoides,F2,16.8,1969,Fair
+FEN00205,Quercus robur,F3,4.2,1968,Good
+FEN00206,Platanus x acerifolia,F2,12.4,2005,Good
+FEN00207,Tilia cordata,F2,6.2,,Fair
+FEN00208,Betula pendula,F1,12.7,1965,Good
+FEN00209,Acer platanoides,F3,15.9,2011,Fair
+FEN00210,Acer platanoides,F1,7.8,2018,Fair
+FEN00211,Fraxinus excelsior,F1,6.4,2003,Fair
+FEN00212,Acer platanoides,F3,5.0,1957,Good
+FEN00213,Quercus robur,F3,10.4,2011,Poor
+FEN00214,Quercus robur,F2,7.5,1997,Dead
+FEN00215,Fraxinus excelsior,F2,12.6,1962,Fair
+FEN00216,Betula pendula,F1,5.4,1985,Good
+FEN00217,Acer platanoides,F3,7.3,1970,Fair

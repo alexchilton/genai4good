@@ -1,0 +1,385 @@
+tree_id,species,ward,height_m,planted,status
+ALD00001,Betula pendula,A2,16.8,1959,Fair
+ALD00002,Quercus robur,A3,16.1,2005,Good
+ALD00003,Fraxinus excelsior,A2,10.6,2019,Fair
+ALD00004,Acer platanoides,A2,7.9,1966,Good
+ALD00005,Acer platanoides,A3,11.4,1988,Good
+ALD00006,Acer platanoides,A2,7.9,1996,Fair
+ALD00007,Acer platanoides,A3,9.7,1975,Good
+ALD00008,Quercus robur,A1,13.6,1975,Fair
+ALD00009,Acer platanoides,A2,7.5,1977,Poor
+ALD00010,Platanus x acerifolia,A1,5.9,2010,Good
+ALD00011,Tilia cordata,A2,9.7,1951,Good
+ALD00012,Acer platanoides,A2,14.3,1997,Fair
+ALD00013,Acer platanoides,A3,5.5,1988,Good
+ALD00014,Acer platanoides,A1,15.9,2003,Fair
+ALD00015,Platanus x acerifolia,A2,7.6,2003,Good
+ALD00016,Acer platanoides,A1,13.6,1971,Good
+ALD00017,Acer platanoides,A2,7.2,1983,Good
+ALD00018,Acer platanoides,A2,14.3,1951,Fair
+ALD00019,Fraxinus excelsior,A1,13.1,1985,Fair
+ALD00020,Betula pendula,A1,8.0,1980,Fair
+ALD00021,Platanus x acerifolia,A3,9.1,2010,Poor
+ALD00022,Acer platanoides,A3,10.7,2003,Poor
+ALD00023,Fraxinus excelsior,A2,4.2,1977,Good
+ALD00024,Platanus x acerifolia,A1,5.9,2017,Fair
+ALD00025,Acer platanoides,A2,7.3,1987,Good
+ALD00026,Fraxinus excelsior,A3,16.3,1972,Good
+ALD00027,Acer platanoides,A3,3.9,1997,Poor
+ALD00028,Platanus x acerifolia,A1,13.0,1983,Fair
+ALD00029,Acer platanoides,A2,11.6,2021,Good
+ALD00030,Acer platanoides,A3,4.0,2015,Good
+ALD00031,Platanus x acerifolia,A1,9.3,1950,Fair
+ALD00032,Acer platanoides,A3,12.0,1968,Poor
+ALD00033,Quercus robur,A2,10.5,1979,Fair
+ALD00034,Platanus x acerifolia,A3,17.4,2000,Fair
+ALD00035,Acer platanoides,A2,11.0,1995,Good
+ALD00036,Betula pendula,A2,8.2,2015,Good
+ALD00037,Quercus robur,A2,13.2,1961,Good
+ALD00038,Platanus x acerifolia,A1,9.2,1996,Fair
+ALD00039,Acer platanoides,A3,5.4,2017,Good
+ALD00040,Acer platanoides,A3,6.9,1958,Good
+ALD00041,Quercus robur,A3,9.9,1999,Dead
+ALD00042,Quercus robur,A2,3.8,1998,Good
+ALD00043,Platanus x acerifolia,A3,7.5,1952,Fair
+ALD00044,Platanus x acerifolia,A1,8.8,1953,Good
+ALD00045,Acer platanoides,A2,10.1,1954,Poor
+ALD00046,Tilia cordata,A2,12.6,1970,Good
+ALD00047,Betula pendula,A2,3.9,2000,Fair
+ALD00048,Quercus robur,A1,4.0,2015,Poor
+ALD00049,Acer platanoides,A1,6.3,2000,Fair
+ALD00050,Quercus robur,A2,10.6,2002,Good
+ALD00051,Tilia cordata,A3,8.4,1979,Dead
+ALD00052,Fraxinus excelsior,A2,3.2,1965,Poor
+ALD00053,Fraxinus excelsior,A1,,1991,Fair
+ALD00054,Tilia cordata,A3,17.0,2001,Good
+ALD00055,Acer platanoides,A3,7.0,2013,Fair
+ALD00056,Betula pendula,A1,,1992,Poor
+ALD00057,Acer platanoides,A3,10.9,2021,Fair
+ALD00058,Platanus x acerifolia,A1,14.9,2009,Good
+ALD00059,Acer platanoides,A2,8.3,2019,Dead
+ALD00060,Betula pendula,A1,10.4,1999,Good
+ALD00061,Fraxinus excelsior,A3,8.5,1967,Good
+ALD00062,Fraxinus excelsior,A1,15.7,2011,Dead
+ALD00063,Platanus x acerifolia,A1,21.6,1996,Fair
+ALD00064,Acer platanoides,A3,10.7,2003,Good
+ALD00065,Fraxinus excelsior,A1,9.1,1970,Fair
+ALD00066,Tilia cordata,A3,12.2,1956,Dead
+ALD00067,Acer platanoides,A3,15.8,2021,Poor
+ALD00068,Acer platanoides,A2,8.8,1985,Good
+ALD00069,Platanus x acerifolia,A3,2.3,1994,Good
+ALD00070,Quercus robur,A1,6.8,1954,Good
+ALD00071,Tilia cordata,A1,,2014,Good
+ALD00072,Tilia cordata,A1,8.3,1971,Good
+ALD00073,Platanus x acerifolia,A1,24.4,1950,Good
+ALD00074,Quercus robur,A3,14.5,1970,Fair
+ALD00075,Platanus x acerifolia,A2,7.5,1961,Fair
+ALD00076,Platanus x acerifolia,A1,5.7,1984,Good
+ALD00077,Fraxinus excelsior,A1,18.2,1998,Poor
+ALD00078,Fraxinus excelsior,A1,11.6,1974,Good
+ALD00079,Acer platanoides,A3,4.5,1963,Good
+ALD00080,Fraxinus excelsior,A3,6.3,1967,Fair
+ALD00081,Betula pendula,A1,22.2,1961,Good
+ALD00082,Platanus x acerifolia,A1,9.0,2013,Good
+ALD00083,Platanus x acerifolia,A2,11.3,1988,Fair
+ALD00084,Quercus robur,A2,9.4,,Good
+ALD00085,Fraxinus excelsior,A1,7.7,1980,Fair
+ALD00086,Acer platanoides,A2,6.4,1984,Good
+ALD00087,Platanus x acerifolia,A2,15.6,2002,Dead
+ALD00088,Betula pendula,A3,17.8,1997,Good
+ALD00089,Tilia cordata,A2,16.8,2003,Dead
+ALD00090,Platanus x acerifolia,A2,12.8,1964,Fair
+ALD00091,Acer platanoides,A2,14.1,1951,Dead
+ALD00092,Betula pendula,A3,21.7,1983,Good
+ALD00093,Tilia cordata,A1,5.3,1974,Good
+ALD00094,Platanus x acerifolia,A2,11.2,1975,Good
+ALD00095,Fraxinus excelsior,A3,6.5,2016,Dead
+ALD00096,Platanus x acerifolia,A1,18.5,2013,Good
+ALD00097,Acer platanoides,A3,8.8,2007,Good
+ALD00098,Platanus x acerifolia,A1,17.6,1953,Fair
+ALD00099,Acer platanoides,A1,2.9,1965,Poor
+ALD00100,Platanus x acerifolia,A3,5.4,1954,Fair
+ALD00101,Tilia cordata,A3,11.5,1970,Good
+ALD00102,Acer platanoides,A1,7.6,1984,Good
+ALD00103,Tilia cordata,A3,8.0,1971,Fair
+ALD00104,Tilia cordata,A2,5.4,2002,Good
+ALD00105,Quercus robur,A1,17.7,1956,Good
+ALD00106,Acer platanoides,A2,17.8,2014,Good
+ALD00107,Quercus robur,A2,11.1,1959,Good
+ALD00108,Platanus x acerifolia,A3,8.2,1987,Good
+ALD00109,Fraxinus excelsior,A1,6.5,1994,Fair
+ALD00110,Acer platanoides,A1,14.8,2021,Poor
+ALD00111,Acer platanoides,A3,5.9,1951,Good
+ALD00112,Acer platanoides,A1,8.6,1999,Fair
+ALD00113,Tilia cordata,A1,14.4,2013,Good
+ALD00114,Platanus x acerifolia,A2,11.9,2020,Good
+ALD00115,Fraxinus excelsior,A1,14.0,2007,Fair
+ALD00116,Quercus robur,A1,15.9,2013,Good
+ALD00117,Quercus robur,A2,10.9,1950,Good
+ALD00118,Fraxinus excelsior,A1,7.7,2016,Poor
+ALD00119,Platanus x acerifolia,A2,9.4,1974,Good
+ALD00120,Betula pendula,A3,12.4,1952,Dead
+ALD00121,Fraxinus excelsior,A3,6.0,1950,Good
+ALD00122,Acer platanoides,A3,,2015,Good
+ALD00123,Platanus x acerifolia,A2,8.2,1978,Fair
+ALD00124,Betula pendula,A1,8.7,1998,Poor
+ALD00125,Fraxinus excelsior,A3,5.9,1989,Fair
+ALD00126,Acer platanoides,A1,15.8,1960,Good
+ALD00127,Platanus x acerifolia,A3,9.7,2018,Good
+ALD00128,Platanus x acerifolia,A3,3.8,1956,Good
+ALD00129,Acer platanoides,A2,3.0,1953,Good
+ALD00130,Tilia cordata,A2,8.7,1958,Good
+ALD00131,Acer platanoides,A3,8.9,1982,Good
+ALD00132,Fraxinus excelsior,A3,5.0,1986,Fair
+ALD00133,Acer platanoides,A1,9.3,2007,Good
+ALD00134,Tilia cordata,A2,8.1,1955,Poor
+ALD00135,Acer platanoides,A2,5.4,2022,Fair
+ALD00136,Tilia cordata,A1,1.7,1980,Good
+ALD00137,Acer platanoides,A3,6.4,2016,Fair
+ALD00138,Fraxinus excelsior,A1,10.2,1962,Good
+ALD00139,Acer platanoides,A2,9.9,1977,Good
+ALD00140,Platanus x acerifolia,A2,17.4,1953,Good
+ALD00141,Acer platanoides,A1,16.5,1984,Good
+ALD00142,Platanus x acerifolia,A3,11.1,1958,Poor
+ALD00143,Tilia cordata,A2,14.9,1982,Good
+ALD00144,Betula pendula,A1,21.3,1956,Fair
+ALD00145,Acer platanoides,A1,6.9,1982,Good
+ALD00146,Acer platanoides,A2,6.2,2016,Fair
+ALD00147,Betula pendula,A3,16.8,1951,Poor
+ALD00148,Quercus robur,A2,14.1,1998,Good
+ALD00149,Acer platanoides,A2,16.3,1990,Good
+ALD00150,Acer platanoides,A3,10.2,1997,Fair
+ALD00151,Betula pendula,A3,14.4,1959,Good
+ALD00152,Acer platanoides,A1,19.9,2022,Fair
+ALD00153,Tilia cordata,A3,5.5,2003,Dead
+ALD00154,Fraxinus excelsior,A3,13.1,1991,Poor
+ALD00155,Tilia cordata,A3,26.4,1961,Fair
+ALD00156,Tilia cordata,A1,,2019,Good
+ALD00157,Quercus robur,A3,10.1,1966,Good
+ALD00158,Acer platanoides,A3,6.2,1998,Poor
+ALD00159,Acer platanoides,A1,18.8,1963,Fair
+ALD00160,Platanus x acerifolia,A3,12.2,1983,Fair
+ALD00161,Fraxinus excelsior,A3,2.7,1951,Good
+ALD00162,Fraxinus excelsior,A3,7.5,2001,Good
+ALD00163,Tilia cordata,A3,15.6,2011,Fair
+ALD00164,Fraxinus excelsior,A1,6.6,1981,Fair
+ALD00165,Acer platanoides,A2,15.4,2010,Good
+ALD00166,Betula pendula,A3,5.4,1964,Good
+ALD00167,Acer platanoides,A1,10.4,1953,Fair
+ALD00168,Betula pendula,A1,12.5,1954,Good
+ALD00169,Betula pendula,A1,2.6,1952,Good
+ALD00170,Fraxinus excelsior,A2,11.8,2018,Good
+ALD00171,Fraxinus excelsior,A1,2.8,1990,Fair
+ALD00172,Acer platanoides,A1,10.9,1977,Good
+ALD00173,Platanus x acerifolia,A3,16.2,1968,Fair
+ALD00174,Betula pendula,A2,6.9,2011,Good
+ALD00175,Tilia cordata,A3,11.1,1983,Good
+ALD00176,Platanus x acerifolia,A1,8.5,1982,Good
+ALD00177,Acer platanoides,A1,14.0,1969,Good
+ALD00178,Acer platanoides,A3,12.8,1954,Dead
+ALD00179,Quercus robur,A3,16.4,1992,Fair
+ALD00180,Quercus robur,A1,11.8,1991,Fair
+ALD00181,Platanus x acerifolia,A1,6.8,2010,Poor
+ALD00182,Platanus x acerifolia,A2,,1956,Good
+ALD00183,Quercus robur,A2,2.3,2015,Fair
+ALD00184,Fraxinus excelsior,A3,7.8,2003,Fair
+ALD00185,Acer platanoides,A1,9.2,2003,Fair
+ALD00186,Acer platanoides,A1,10.1,,Poor
+ALD00187,Acer platanoides,A1,8.6,1984,Good
+ALD00188,Betula pendula,A2,3.2,2009,Good
+ALD00189,Platanus x acerifolia,A2,6.6,1977,Poor
+ALD00190,Acer platanoides,A2,10.5,1957,Good
+ALD00191,Betula pendula,A1,8.9,1974,Poor
+ALD00192,Betula pendula,A3,1.5,1951,Good
+ALD00193,Betula pendula,A3,5.7,1962,Good
+ALD00194,Tilia cordata,A3,6.0,1959,Poor
+ALD00195,Acer platanoides,A3,8.9,2006,Good
+ALD00196,Fraxinus excelsior,A3,13.4,2019,Good
+ALD00197,Fraxinus excelsior,A1,13.6,1975,Good
+ALD00198,Acer platanoides,A3,5.0,1970,Good
+ALD00199,Quercus robur,A2,22.5,2007,Poor
+ALD00200,Acer platanoides,A2,16.7,1993,Poor
+ALD00201,Acer platanoides,A1,,1976,Good
+ALD00202,Tilia cordata,A2,2.3,1978,Good
+ALD00203,Acer platanoides,A2,12.3,2021,Poor
+ALD00204,Acer platanoides,A1,11.6,1965,Good
+ALD00205,Fraxinus excelsior,A2,7.9,1986,Good
+ALD00206,Platanus x acerifolia,A1,17.1,1961,Good
+ALD00207,Acer platanoides,A2,9.0,1998,Poor
+ALD00208,Acer platanoides,A3,11.5,1993,Good
+ALD00209,Quercus robur,A3,8.5,1967,Good
+ALD00210,Platanus x acerifolia,A1,7.6,1984,Good
+ALD00211,Quercus robur,A2,2.9,1956,Good
+ALD00212,Acer platanoides,A3,7.4,2020,Fair
+ALD00213,Acer platanoides,A3,4.0,2012,Good
+ALD00214,Platanus x acerifolia,A1,5.5,2011,Fair
+ALD00215,Fraxinus excelsior,A1,14.7,1973,Dead
+ALD00216,Quercus robur,A1,11.4,2010,Fair
+ALD00217,Fraxinus excelsior,A3,12.2,1970,Good
+ALD00218,Tilia cordata,A1,11.1,1954,Good
+ALD00219,Acer platanoides,A2,11.2,1962,Good
+ALD00220,Fraxinus excelsior,A2,11.3,1983,Good
+ALD00221,Platanus x acerifolia,A1,4.6,1988,Good
+ALD00222,Quercus robur,A1,8.7,1950,Good
+ALD00223,Acer platanoides,A2,16.9,2017,Fair
+ALD00224,Acer platanoides,A2,6.3,2012,Fair
+ALD00225,Platanus x acerifolia,A1,7.8,1980,Fair
+ALD00226,Acer platanoides,A3,3.3,1968,Good
+ALD00227,Acer platanoides,A1,1.6,1995,Good
+ALD00228,Betula pendula,A2,11.4,1981,Fair
+ALD00229,Fraxinus excelsior,A1,4.5,1997,Good
+ALD00230,Fraxinus excelsior,A2,14.8,1967,Good
+ALD00231,Quercus robur,A1,18.5,1969,Poor
+ALD00232,Tilia cordata,A3,11.0,1956,Dead
+ALD00233,Tilia cordata,A1,4.7,1995,Fair
+ALD00234,Quercus robur,A1,16.8,2020,Poor
+ALD00235,Tilia cordata,A3,14.0,2016,Fair
+ALD00236,Tilia cordata,A2,5.8,1991,Good
+ALD00237,Acer platanoides,A3,14.4,1959,Poor
+ALD00238,Fraxinus excelsior,A3,4.8,1984,Fair
+ALD00239,Acer platanoides,A3,8.7,1982,Good
+ALD00240,Tilia cordata,A2,7.6,2007,Dead
+ALD00241,Fraxinus excelsior,A1,14.8,1970,Poor
+ALD00242,Platanus x acerifolia,A2,6.2,1986,Good
+ALD00243,Betula pendula,A3,15.6,1986,Good
+ALD00244,Acer platanoides,A2,7.8,2012,Good
+ALD00245,Fraxinus excelsior,A2,10.0,2020,Fair
+ALD00246,Fraxinus excelsior,A1,3.2,2009,Good
+ALD00247,Quercus robur,A2,,1972,Good
+ALD00248,Fraxinus excelsior,A3,12.2,1951,Poor
+ALD00249,Quercus robur,A3,18.0,1995,Fair
+ALD00250,Acer platanoides,A3,12.1,1986,Dead
+ALD00251,Betula pendula,A2,10.1,2019,Fair
+ALD00252,Platanus x acerifolia,A3,9.1,1952,Good
+ALD00253,Acer platanoides,A1,10.8,1997,Poor
+ALD00254,Quercus robur,A2,8.4,1978,Good
+ALD00255,Tilia cordata,A1,7.0,1988,Dead
+ALD00256,Fraxinus excelsior,A2,9.0,1977,Good
+ALD00257,Quercus robur,A3,13.6,1955,Good
+ALD00258,Tilia cordata,A3,11.3,2009,Fair
+ALD00259,Fraxinus excelsior,A2,7.6,1950,Good
+ALD00260,Fraxinus excelsior,A3,13.3,1966,Good
+ALD00261,Betula pendula,A2,7.3,2002,Good
+ALD00262,Acer platanoides,A3,5.6,1993,Good
+ALD00263,Platanus x acerifolia,A1,14.5,1991,Fair
+ALD00264,Tilia cordata,A1,6.1,1984,Fair
+ALD00265,Tilia cordata,A2,4.1,1979,Good
+ALD00266,Acer platanoides,A3,5.7,2011,Good
+ALD00267,Acer platanoides,A1,6.7,1994,Good
+ALD00268,Betula pendula,A3,10.3,2010,Good
+ALD00269,Acer platanoides,A2,12.8,1984,Fair
+ALD00270,Tilia cordata,A3,6.5,1954,Good
+ALD00271,Platanus x acerifolia,A3,9.6,1993,Good
+ALD00272,Fraxinus excelsior,A1,9.8,2009,Good
+ALD00273,Fraxinus excelsior,A3,20.3,1999,Good
+ALD00274,Betula pendula,A3,8.3,1961,Good
+ALD00275,Fraxinus excelsior,A1,5.9,2000,Good
+ALD00276,Quercus robur,A3,3.8,1998,Fair
+ALD00277,Betula pendula,A1,1.8,1954,Good
+ALD00278,Acer platanoides,A1,4.4,1954,Good
+ALD00279,Acer platanoides,A1,13.0,1998,Good
+ALD00280,Fraxinus excelsior,A2,14.9,,Fair
+ALD00281,Acer platanoides,A3,13.8,2020,Good
+ALD00282,Betula pendula,A1,8.5,2019,Fair
+ALD00283,Quercus robur,A1,12.9,1971,Poor
+ALD00284,Tilia cordata,A3,5.7,2013,Good
+ALD00285,Tilia cordata,A1,4.2,1965,Good
+ALD00286,Quercus robur,A2,8.4,1983,Fair
+ALD00287,Platanus x acerifolia,A2,8.0,,Fair
+ALD00288,Betula pendula,A2,14.4,1965,Fair
+ALD00289,Acer platanoides,A1,11.8,2003,Good
+ALD00290,Tilia cordata,A3,6.1,1966,Fair
+ALD00291,Quercus robur,A1,6.2,1966,Good
+ALD00292,Acer platanoides,A3,10.2,1971,Good
+ALD00293,Acer platanoides,A2,9.4,1966,Fair
+ALD00294,Platanus x acerifolia,A1,11.5,1975,Fair
+ALD00295,Acer platanoides,A3,9.5,1982,Poor
+ALD00296,Acer platanoides,A3,14.5,1955,Good
+ALD00297,Tilia cordata,A1,5.3,2017,Good
+ALD00298,Acer platanoides,A2,6.3,1974,Good
+ALD00299,Fraxinus excelsior,A1,5.1,1982,Good
+ALD00300,Quercus robur,A1,6.9,1953,Good
+ALD00301,Fraxinus excelsior,A1,7.3,1984,Good
+ALD00302,Fraxinus excelsior,A2,4.5,1954,Dead
+ALD00303,Acer platanoides,A3,2.4,1971,Poor
+ALD00304,Acer platanoides,A2,6.5,2014,Poor
+ALD00305,Quercus robur,A2,15.1,1959,Good
+ALD00306,Tilia cordata,A3,14.1,2000,Good
+ALD00307,Tilia cordata,A1,10.6,2005,Fair
+ALD00308,Fraxinus excelsior,A3,11.0,2006,Dead
+ALD00309,Fraxinus excelsior,A1,6.2,1956,Fair
+ALD00310,Acer platanoides,A1,4.1,2000,Good
+ALD00311,Platanus x acerifolia,A1,11.0,2022,Poor
+ALD00312,Quercus robur,A2,11.7,1973,Good
+ALD00313,Betula pendula,A3,9.0,2010,Good
+ALD00314,Acer platanoides,A3,21.2,1999,Good
+ALD00315,Quercus robur,A1,21.9,2014,Poor
+ALD00316,Fraxinus excelsior,A2,7.4,2015,Good
+ALD00317,Betula pendula,A3,,1966,Fair
+ALD00318,Acer platanoides,A3,9.9,2018,Good
+ALD00319,Fraxinus excelsior,A1,27.2,1985,Good
+ALD00320,Acer platanoides,A2,12.5,1980,Fair
+ALD00321,Platanus x acerifolia,A2,19.0,1950,Good
+ALD00322,Platanus x acerifolia,A1,11.4,2015,Good
+ALD00323,Acer platanoides,A3,,1953,Fair
+ALD00324,Fraxinus excelsior,A2,14.8,2005,Fair
+ALD00325,Quercus robur,A2,5.2,2020,Good
+ALD00326,Fraxinus excelsior,A2,,1965,Good
+ALD00327,Fraxinus excelsior,A1,12.7,1951,Poor
+ALD00328,Fraxinus excelsior,A3,16.2,1991,Fair
+ALD00329,Fraxinus excelsior,A2,10.4,2015,Good
+ALD00330,Tilia cordata,A2,6.1,1970,Fair
+ALD00331,Platanus x acerifolia,A2,6.5,2000,Good
+ALD00332,Betula pendula,A1,17.9,1965,Fair
+ALD00333,Quercus robur,A2,11.6,1975,Poor
+ALD00334,Quercus robur,A3,10.7,1986,Good
+ALD00335,Acer platanoides,A3,5.5,1986,Good
+ALD00336,Acer platanoides,A2,10.8,1996,Fair
+ALD00337,Betula pendula,A3,6.1,1957,Dead
+ALD00338,Acer platanoides,A2,12.4,1951,Fair
+ALD00339,Betula pendula,A1,10.2,1970,Fair
+ALD00340,Tilia cordata,A3,8.2,1972,Dead
+ALD00341,Acer platanoides,A3,9.6,2004,Good
+ALD00342,Tilia cordata,A3,16.7,1978,Fair
+ALD00343,Platanus x acerifolia,A1,9.3,2007,Fair
+ALD00344,Acer platanoides,A3,17.5,1966,Good
+ALD00345,Quercus robur,A1,9.7,1950,Fair
+ALD00346,Acer platanoides,A3,,2003,Good
+ALD00347,Quercus robur,A1,11.6,1986,Good
+ALD00348,Platanus x acerifolia,A3,11.2,1966,Good
+ALD00349,Acer platanoides,A2,5.9,1997,Good
+ALD00350,Betula pendula,A3,13.1,1993,Fair
+ALD00351,Betula pendula,A3,11.5,1979,Poor
+ALD00352,Fraxinus excelsior,A2,15.8,2011,Good
+ALD00353,Acer platanoides,A2,9.7,2016,Poor
+ALD00354,Fraxinus excelsior,A2,5.6,2018,Good
+ALD00355,Tilia cordata,A2,19.7,1974,Good
+ALD00356,Fraxinus excelsior,A1,7.8,1963,Good
+ALD00357,Acer platanoides,A2,5.2,1979,Good
+ALD00358,Acer platanoides,A1,9.1,1966,Poor
+ALD00359,Tilia cordata,A1,5.9,1985,Fair
+ALD00360,Fraxinus excelsior,A2,8.1,1970,Good
+ALD00361,Quercus robur,A2,4.4,2019,Good
+ALD00362,Fraxinus excelsior,A1,4.8,1975,Fair
+ALD00363,Tilia cordata,A3,14.2,1987,Good
+ALD00364,Fraxinus excelsior,A1,10.2,1970,Fair
+ALD00365,Acer platanoides,A2,5.1,1967,Good
+ALD00366,Acer platanoides,A3,6.8,2002,Fair
+ALD00367,Platanus x acerifolia,A1,7.0,1976,Good
+ALD00368,Tilia cordata,A3,8.4,1984,Good
+ALD00369,Quercus robur,A2,9.8,2014,Good
+ALD00370,Quercus robur,A1,18.7,1953,Fair
+ALD00371,Tilia cordata,A3,13.4,1962,Fair
+ALD00372,Acer platanoides,A1,10.4,,Good
+ALD00373,Acer platanoides,A1,7.8,1962,Good
+ALD00374,Acer platanoides,A2,3.9,1968,Good
+ALD00375,Fraxinus excelsior,A1,8.6,1952,Good
+ALD00376,Platanus x acerifolia,A2,6.0,2007,Fair
+ALD00377,Acer platanoides,A1,11.8,1998,Fair
+ALD00378,Betula pendula,A2,8.8,1959,Good
+ALD00379,Acer platanoides,A3,10.2,2008,Good
+ALD00380,Platanus x acerifolia,A1,24.6,1956,Good
+ALD00381,Acer platanoides,A2,3.7,1964,Fair
+ALD00382,Platanus x acerifolia,A3,4.6,1996,Good
+ALD00383,Platanus x acerifolia,A1,20.4,2009,Fair
+ALD00384,Acer platanoides,A1,6.0,1956,Good
