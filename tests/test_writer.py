@@ -113,3 +113,14 @@ def test_differences_and_adjectives_are_not_read_as_wrong_comparisons():
                "The electricity sample (23,484,625 dwellings) is 4,542,606 larger than the gas sample (18,942,019 dwellings).",
                "Wajir has lower total transport-asset ownership (10.7 vs 14.5)."):
         assert writer.wrong_order(ok) is None, ok
+
+
+def test_a_contradicted_comparative_left_by_every_draft_is_flipped():
+    # 076e61fe (v33): every candidate kept one reversed comparison and the answer named the wrong county as lower.
+    s = ("Wajir has lower total transport-asset ownership (10.7%) compared to Garissa (14.5%). Garissa has the lower "
+         "pragmatic one-hour access share (27.95%) compared to Wajir (15.12%).")
+    assert writer.fix_order(s) == ("Wajir has lower total transport-asset ownership (10.7%) compared to Garissa (14.5%). Garissa "
+                                   "has the higher pragmatic one-hour access share (27.95%) compared to Wajir (15.12%).")
+    assert writer.wrong_order(writer.fix_order(s)) is None
+    ok = "Foxrock-Carrickmines has 2,483 records, more than Ballinteer-Marley (823)."
+    assert writer.fix_order(ok) == ok
