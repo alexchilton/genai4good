@@ -78,8 +78,9 @@ def _cell_area(ds, rows):
     return np.full(len(rows), a * b * f * f)
 
 
-def _zones(question, sids, crs):
-    """[(label, geometry in the raster CRS, source sid)] for polygons whose name the question contains."""
+def _zones(question, sids, crs, loose=False):
+    """[(label, geometry in the raster CRS, source sid)] for polygons whose name the question contains (loose: the
+    Context's "same Cape Town boundary" names "City of Cape Town" without its "City of")."""
     import geopandas as gpd
     q = question.lower()
     qw = set(re.findall(r"[a-zà-ÿ0-9']+", q))
@@ -100,6 +101,8 @@ def _zones(question, sids, crs):
                         if c == "geometry" or not isinstance(v, str) or len(v) < 3:
                             continue
                         words = set(re.findall(r"[a-zà-ÿ0-9']+", v.lower())) - GENERIC
+                        if loose:
+                            words -= {"city", "municipality", "metropolitan", "metro", "district", "of", "the"}
                         if words and (v.lower() in q or words <= qw):
                             out.append((v, row.geometry, s))
                             break
@@ -110,6 +113,7 @@ def _zones(question, sids, crs):
     return out[:6]
 
 
+BOUNDARY_CTX = re.compile(r"\b(?:within|inside|in) (?:the )?(?:supplied |same |named )?[A-Z][\w'’ -]{2,60}? (?:boundary|municipal(?:ity)? boundary|district)\b")
 ALL_ZONES_Q = re.compile(r"\b(?:which|each|every|all|rank)\b[^?]*\b(?:study areas|studies|zones|districts|polygons|areas)\b", re.I)
 
 
@@ -241,7 +245,10 @@ def raster_facts(question, sids, context=""):
                                   s, f"{tools.name(s)}, transform", f"pixel {xr:g} x {yr:g}"))
         for label, ss, kind in layers:
             ds = dss[ss[0]]
-            zones = _zones(question, sids, ds.crs) or [("the whole raster", None, None)]
+            zones = (_zones(question, sids, ds.crs)
+                     or (_zones(BOUNDARY_CTX.search(context).group(0), sids, ds.crs, loose=True) if BOUNDARY_CTX.search(context) else [])
+                     or [("the whole raster", None, None)])   # "within the supplied City of Cape Town boundary" is the Context's
+            # frame: the whole-raster tree cover 433.05 km2 was given for an in-boundary question (14703786, 170daeee, e356b57c)
             unit = _unit(ds.crs)
             hits = {}                                  # threshold -> [(zone, m2)], for the union of two named zones
             cmp = {}                                   # (statistic, unit, decimals) -> [(zone, value)], for the comparison lines
