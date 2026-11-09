@@ -5,7 +5,8 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 
 ## Now
 
-- Board: v11 **0.3691**, rank 1 of 24 (2026-11-08 ~01:10 CET; commit ba38e3f, qwen2.5:3b writes from Python's facts; v10 answers with 223 flagged rows re-answered); #2 was 0.3598. Before it: v7 0.1127 (2026-11-07, Python-written answers, qwen3:1.7b).
+- Board: v28 **0.4719**, rank 1 of 40 (2026-11-09 ~01:30 CET; commit f73fcdc, all 600 rows answered on the current code: Fable's writer fixes L1-L4, clause trimming, OCR, superlatives, the quote-aware split; refusal-style answers 95 -> 63); #2 is 0.3598.
+- Before it: v11 **0.3691**, rank 1 of 24 (2026-11-08 ~01:10 CET; commit ba38e3f, qwen2.5:3b writes from Python's facts; v10 answers with 223 flagged rows re-answered); #2 was 0.3598. Before it: v7 0.1127 (2026-11-07, Python-written answers, qwen3:1.7b).
 - Submissions: 3 of 20 used (v1, v7, v11), 17 left for 35 days, so about one every two days; each one bundles several batches.
 - Next submission candidate: `submissions/v23.md` (v18 plus the 25 rows citing an image or a scanned PDF re-answered with OCR, commit feed886); v24 (v23 plus the 42 rows whose text facts gain the sentence before a 'This/These ...' sentence, 62c7498): about 6 better, 6 worse, so not the candidate.
   Read against their base on the rows they re-answer: v19 (metadata JSON, 344 rows) more refusals; v20 (superlative ranking, 20 rows) 2 worse; v22 (quote-aware split, 45 rows) about 3 better and 4 worse; v21/v23 (OCR) 2-3 better, none worse. Small fact changes make the 3B rewrite answers both ways: the writer, not fact coverage, is the limit now.
