@@ -1,0 +1,19 @@
+# The packages src/, tests/ and dev/synth2/ import, at the versions the gate runs on (Python 3.12, macOS arm64, 2026-11-09).
+# System tools, not pip: Ollama (the model), tesseract 5.5 and poppler's pdftoppm (OCR of images and scanned PDFs).
+# tools/vocab_trim needs gguf==0.19.0 in its own venv (see tools/vocab_trim/README.md).
+geopandas==1.2.0
+ifcopenshell==0.9.0.post1
+laspy==2.7.0
+lazrs==0.8.2
+lxml==6.1.3
+numpy==2.5.4
+odfpy==1.4.1
+openpyxl==3.1.5
+pandas==3.1.1
+pillow==13.0.0
+pyogrio==0.13.0
+pypdf==6.21.4
+pyproj==3.8.0
+python-docx==1.2.0
+rasterio==1.5.2
+shapely==2.2.0

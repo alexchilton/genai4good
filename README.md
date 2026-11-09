@@ -148,6 +148,19 @@ One question, step by step, with every prompt and reply printed: `notebooks/01_o
 - **A tokeniser fix offered junk filters.** Stripping a sentence's full stop from every token (for 'ward A1.') offered '07:25.' as stop_sequence 25 and 'division by 67.' as cnt 67 on 9 Test rows; only letter-digit codes get it now. The superlative trigger matched 'at least'.
 - **OCR is noisy on hand lettering.** The Tombstone notes read 'Streets rot paved', '7 Indeperidcnt Hose Carts'; a whole 6,510 px sheet merged the index's three columns, 2 x 2 tiles keep them apart. Colour fills, storey numbers and roof marks need vision, which the rules exclude.
 
+## Setup and working together
+
+Branches: `fix` is the working branch; `main` is fast-forwarded to `fix` after each gated batch, so a fresh clone of `main` matches the last gate.
+`tanmay/c4w` is our teammate's MiniCPM5-2B code-agent pipeline (separate history; public 0.3622). Work on your own branch and say in this README what it changes.
+
+    python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+    brew install tesseract poppler ollama                          # OCR and the model server
+    # data: Zindi's files into data/raw/, then: tar -xzf dist/data-cache.tar.gz
+    # model: build qwen2.5-3b-trim as in tools/vocab_trim/README.md (needs `ollama pull qwen2.5:3b` first)
+    .venv/bin/python -W ignore tools/runtests.py .                 # all tests should pass
+
+Keep this README current in the same commit as the change: the "Now" section, the regression table and `docs/README.md`.
+
 ## Running the gate
 
 Tests: `.venv/bin/python -W ignore tools/runtests.py .` (pytest-style, no pytest needed).
@@ -176,5 +189,6 @@ to get `data/cache/` (GTFS graphs, XML, IFC, LAZ and OCR results), so a first ru
   `periodseries.py`, `loadseries.py`, `inventoryfacts.py`, `cityjsonfacts.py`, `needfacts.py`, `stats19facts.py`). `common.py`: the helpers several modules shared as identical copies (months, number format, words). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
   `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
 - `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
-  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 17 tests, each naming the wrong answer it prevents (`test_ops.py` record operations, `test_facts.py` fact-module bugs: CityJSON double count, Over Mature, STATS19 file match, load-panel step, numeric period label; `uv run --with pytest --python .venv/bin/python python -m pytest -q tests`).
-- `submissions/`: generated Markdown (gitignored). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).
+  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 37 tests, each naming the wrong answer it prevents (`test_ops.py` record operations, `test_facts.py` fact-module bugs, `test_writer.py` answer checks, `test_textfacts.py` text facts); run with `tools/runtests.py` (above) or pytest. `dev/synth2/`: synthetic set 2 (generator, runner, rescorer and its files).
+- `submissions/`: every Markdown file we built, v1-v31 (tracked; `make_submission.py --write` refuses one over 256 KiB). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).
+- `tools/`: `repair_chain.sh` (gate + commit + repair pass), `runtests.py`, `vocab_trim/` (the 3B-limit model). `dist/data-cache.tar.gz`: parsed-file and OCR caches.
