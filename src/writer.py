@@ -220,7 +220,7 @@ def contradiction(text, facts):
 UP = r"higher|larger|greater|more|bigger|longer|later|faster|heavier|taller|wider|older"
 DOWN = r"lower|smaller|fewer|less|shorter|earlier|slower|lighter|narrower|younger|cheaper"
 COMP = re.compile(rf"\b({UP}|{DOWN})\b", re.I)
-NUM = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?")
+NUM = re.compile(r"(?<![\w.])(?<![A-Za-z]-)-?\d[\d,]*(?:\.\d+)?")   # "code-9" is a name, not a figure (539eea94)
 SPLIT = re.compile(r"\s(?:compared (?:to|with)|than|whereas|while|versus|vs\.?)\s|,\s*which (?:has|is|had|was)\b", re.I)
 PAIR = re.compile(rf"\b({UP}|{DOWN})\b[^.;()]{{0,80}}\((-?\d[\d,]*(?:\.\d+)?)\s*%?\s*[a-zA-Z²³/]*\s*(?:vs\.?|versus|against|compared (?:to|with))\s*(-?\d[\d,]*(?:\.\d+)?)", re.I)
 

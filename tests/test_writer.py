@@ -98,6 +98,9 @@ def test_comparison_that_contradicts_its_own_numbers_is_caught():
     assert writer.wrong_order("Foxrock-Carrickmines has more records (2,483) and a higher mean Act_height (8.72) compared to "
                               "Ballinteer-Marley, which has 823 records and a mean Act_height of 9.24.")[1:] == ("higher", 8.72, 9.24)
     assert writer.wrong_order("For pragmatic one-hour access, Garissa has the lower share (35.35% vs 24.21%).")[1:] == ("lower", 35.35, 24.21)
+    # 539eea94 (v32): "code-9" counted as a figure, so the sentence had 2 numbers for 1 comparative and was skipped.
+    assert writer.wrong_order("Between Harbour-crossing and Northern pocket, code-9 point records are selected more in Northern "
+                              "pocket with 282,068 records, compared to Harbour-crossing with 712,739 records.")[1:] == ("more", 282068.0, 712739.0)
     assert writer.pick_draft(["Garissa has the higher share (35.35% vs 24.21%).", "Garissa has the lower share (35.35% vs 24.21%)."],
                              "35.35% 24.21%", lambda *_: None).startswith("Garissa has the higher")
 
