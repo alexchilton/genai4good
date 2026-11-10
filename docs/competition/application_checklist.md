@@ -27,7 +27,7 @@ Nobody has done this yet, so the questions are not in this repo. Step 1 is to op
 | Technical Approach | 35% | feasibility, method, appropriate use of data and technology | the Zindi pipeline: Python computes facts from GTFS/NeTEx/tables, a small local model writes, every number checked, evidence cited, refusals when data is missing; the Zindi score |
 | Impact Potential | 25% | value of deployment; responsible, inclusive, open-source design | route-review time; underserved new neighbourhoods; human-in-the-loop (the use case's own MVP); Albanian/Serbian/English |
 | Use Case Alignment | 20% | understanding of Pristina's problem | the MVP list in the use-case brief, one to one: evidence retrieval over routes, schedules, traffic and complaints; summaries with source links; route-review flags; planners decide |
-| Team Capability | 20% | expertise, experience, readiness to work with the city | Alex (industry ML/AI engineering), the teammate and their professor (academic transport work), GENIE.AI/vLLM experience |
+| Team Capability | 20% | expertise, experience, readiness to work with the city | Alex (industry ML/AI engineering), the teammate (fact modules, PDF tables, paraphrase tests), GENIE.AI/vLLM experience |
 
 ## 4. Open questions for us (not answered by any saved document)
 
@@ -36,7 +36,7 @@ Nobody has done this yet, so the questions are not in this repo. Step 1 is to op
    Apache-2.0 options under 3B: Qwen3-1.7B, Qwen2.5-1.5B-Instruct. Larger Apache models (e.g. the Qwen3 family) are possible for the prototype, which has no 3B limit.
    The proposal should name an Apache-licensed model for the prototype.
 2. **Who writes the proposal**, and who is the team leader (awards go to individuals or the team leader).
-3. **The professor's role**: a team member (then listed with name and email, and on no other team) or an outside adviser.
+3. ~~The professor's role~~: settled 2026-11-10 (Alex): the professor does not join; the team is Alex and the teammate.
 4. **Employer rules**: Rules section 4 asks entrants to check their employer's policies on participating.
 5. The live Q&A on **19 November, 11:00 ET** (Zoom registration: https://ieee.zoom.us/webinar/register/WN_OeAlpfPnSLSmPu1P7SjckA) can answer 1 and 3.
 

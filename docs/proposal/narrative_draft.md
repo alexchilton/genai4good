@@ -136,7 +136,6 @@ AI Engineer: Alex Chilton. Designs the plan-execute-check-write loop, the prompt
 Data Engineer: Tanmay Mohan. Builds and maintains the connectors for schedules, GPS, traffic and complaint data, the transit fact store, data validation and freshness, and the PII redaction of complaints.
 QA Engineer: Tanmay Mohan. Owns the evaluation set of planner questions with expected answers, the regression gate that runs on every change, the paraphrase tests, and the Albanian and Serbian checks with the city's planners.
 Both of us review each other's changes; no change ships without a passing gate.
-[CHECK: if a third member or adviser joins, e.g. a transport academic, add them here and to the member list.]
 <!-- end -->
 
 ## D. Solution Design (35%)

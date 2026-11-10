@@ -28,5 +28,5 @@ The 3B limit binds the Zindi assessment and the finalists' rerun of it; a protot
 ## Recommendation and the team's leaning
 
 On pipeline fit alone: Rivne, then Pristina.
-2026-11-09: the teammate prefers **Pristina (transit)**, because they will work on it with their professor (Alex). Pristina is the close second on fit (structured data, source links, GTFS/NeTEx readers already built, Albanian in Latin script), and an academic partner strengthens Team Capability (20% of the panel score).
+2026-11-09: the teammate prefers **Pristina (transit)**, because they will work on it with their professor (Alex). Pristina is the close second on fit (structured data, source links, GTFS/NeTEx readers already built, Albanian in Latin script). 2026-11-10 (Alex): the professor does not join the team.
 Open: the final choice and who writes the narrative proposal (due 13 Dec 2026, 23:59 EST).
