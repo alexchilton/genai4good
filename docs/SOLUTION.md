@@ -70,23 +70,38 @@ The build log prints the calls and tokens of every question (`logs/v33_build.out
 
 ## 6. How to reproduce a submission
 
-Hardware we used: Apple M4 Pro, 24 GB, macOS; Python 3.12; Ollama.
-A full run of 600 questions takes about 2.5 hours there (`logs/v33_build.out`).
+The organisers' review environment (forum answer, daniil_zindi, 2026-11-10): each solution in its own Linux container on an Ubuntu 24.04 LTS host with one NVIDIA RTX 4090 (24 GB VRAM); system packages may be installed with `apt-get`; the README must give the command that regenerates the submission.
+
+### On the review machine (Ubuntu 24.04)
+
+    apt-get update && apt-get install -y python3.12 python3.12-venv tesseract-ocr poppler-utils curl git
+    curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.33.3 sh   # the server version our runs used
+    ollama serve &                                                       # uses the GPU if the container sees it
+    git clone <repo> && cd genai4good && git checkout <selected commit>
+    python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+    # Zindi's files into data/raw/ (extract SourceMaterials.zip to data/raw/sources/)
+    tar -xzf dist/data-cache.tar.gz                                      # parsed-file and OCR caches (strongly recommended, see below)
+    ollama pull qwen2.5:3b                                               # then build qwen2.5-3b-trim: tools/vocab_trim/README.md
+    .venv/bin/python -m pytest -q tests                                 # the gate (pytest: tools/runtests.py ignores parametrized tests)
+    MUNICIPAL_QA_MODEL=qwen2.5-3b-trim .venv/bin/python -u src/make_submission.py --tag repro
+    .venv/bin/python -u src/make_submission.py --tag repro --write       # -> submissions/repro.md
+
+Versions we used (2026-11-10): Python 3.12.0, Ollama server 0.33.3 (client 0.32.14), Tesseract 5.5.1, Poppler (`pdftoppm`) 26.03.0.
+**HYPOTHESIS (unverified):** Ubuntu 24.04's `apt` packages are older (about Tesseract 5.3 and Poppler 24.x); a different Tesseract can read a scanned page differently and change an answer.
+The OCR cache in `dist/data-cache.tar.gz` holds our OCR output, so with it the review run reads the same text we did; without it the pages are OCR'd again with whatever Tesseract is installed.
+**TO DO (agent):** run the full build once in an Ubuntu 24.04 container (the WSL box can run one) to check that it reproduces the selected file, and record the differences here.
+
+### On our machine (macOS)
+
+Apple M4 Pro, 24 GB, macOS; a full run of 600 questions takes about 2.5 hours (`logs/v33_build.out`).
 
     python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
     brew install tesseract poppler ollama
-    # Zindi's files into data/raw/ (extract SourceMaterials.zip to data/raw/sources/)
-    tar -xzf dist/data-cache.tar.gz                                   # optional: caches
-    ollama pull qwen2.5:3b                                            # then build qwen2.5-3b-trim: tools/vocab_trim/README.md
-    git checkout <selected commit>
-    .venv/bin/python -W ignore tools/runtests.py .                    # 91 tests
-    MUNICIPAL_QA_MODEL=qwen2.5-3b-trim .venv/bin/python -u src/make_submission.py --tag repro
-    .venv/bin/python -u src/make_submission.py --tag repro --write    # -> submissions/repro.md
+    # then as above from "tar -xzf" on
 
 With temperature 0 and fixed seeds, reruns on our machine give the same answers (v31 to v32 changed 5 answers, all traced to code changes).
-**HYPOTHESIS (unverified):** a different machine or Ollama version may change a few sampled tokens; we have not rerun on other hardware.
-Ollama: server 0.33.3, client 0.32.14 (`ollama --version`, 2026-11-09).
-  **Check at selection time** that the selected runs used the same server version.
+**HYPOTHESIS (unverified):** a different machine, GPU or Ollama version may change a few sampled tokens; we have not rerun on other hardware.
+**Check at selection time** that the selected runs used Ollama server 0.33.3.
 
 ## 7. Fresh cases
 

@@ -88,6 +88,14 @@ Owner in brackets. Ticked when done; this list is replaced, not appended, after 
 - [ ] (teammate) Check the paragraph drafted about your modules in `docs/SOLUTION.md` section 2, and add limits in section 8.
 - [ ] (Alex) Application: narrative proposal and GENIE.AI (`docs/competition/application_checklist.md`), due 2026-12-13; Q&A 19 Nov.
 
+## Regenerate the submission (code review)
+
+The review reruns each solution on Ubuntu 24.04 with one RTX 4090 (forum, 2026-11-10). Full setup, versions and the OCR-cache note: `docs/SOLUTION.md` section 6.
+
+    apt-get install -y tesseract-ocr poppler-utils && curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.33.3 sh
+    python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt && tar -xzf dist/data-cache.tar.gz
+    MUNICIPAL_QA_MODEL=qwen2.5-3b-trim .venv/bin/python -u src/make_submission.py --tag repro && .venv/bin/python -u src/make_submission.py --tag repro --write
+
 ## Task
 Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 148; 155 cases) from 188 source files
 (spreadsheets, GeoJSON/GPKG/GML, GTFS, PDF, IFC, LAZ, TIF). Answer in English plus evidence (source id | locator | claim).
