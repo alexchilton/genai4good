@@ -113,3 +113,26 @@ def test_differences_and_adjectives_are_not_read_as_wrong_comparisons():
                "The electricity sample (23,484,625 dwellings) is 4,542,606 larger than the gas sample (18,942,019 dwellings).",
                "Wajir has lower total transport-asset ownership (10.7 vs 14.5)."):
         assert writer.wrong_order(ok) is None, ok
+
+
+def test_a_contradicted_comparative_left_by_every_draft_is_flipped():
+    # 076e61fe (v33): every candidate kept one reversed comparison and the answer named the wrong county as lower.
+    s = ("Wajir has lower total transport-asset ownership (10.7%) compared to Garissa (14.5%). Garissa has the lower "
+         "pragmatic one-hour access share (27.95%) compared to Wajir (15.12%).")
+    assert writer.fix_order(s) == ("Wajir has lower total transport-asset ownership (10.7%) compared to Garissa (14.5%). Garissa "
+                                   "has the higher pragmatic one-hour access share (27.95%) compared to Wajir (15.12%).")
+    assert writer.wrong_order(writer.fix_order(s)) is None
+    ok = "Foxrock-Carrickmines has 2,483 records, more than Ballinteer-Marley (823)."
+    assert writer.fix_order(ok) == ok
+
+
+def test_stray_yes_no_lead_dropped_only_without_a_yes_no_part():
+    """v34 470ed480 went out as 'No. Mandera qualifies ...' to a question with no yes/no part; c7c8644a's '— is that the
+    flight date?' and 35914c48's ': is that a valid match?' are yes/no and must keep their lead."""
+    from verdict import drop_stray_lead
+    assert drop_stray_lead("How many point records are in this tile?", "No. There are 6,373,072 point records.") == "There are 6,373,072 point records."
+    assert drop_stray_lead("For the source line, when was this survey flown? The LAZ header says 22 November 2019 — is that the flight date?",
+                           "No. The header date is the file's creation.").startswith("No. ")
+    assert drop_stray_lead("Check objectid 1 in each: is that a valid match?", "No. objectid 1 names different trees.").startswith("No. ")
+    assert drop_stray_lead("Is the record complete?", "No. 12 rows are blank.").startswith("No. ")
+    assert drop_stray_lead("How many trees are listed?", "No, the inventory lists none.") == "No, the inventory lists none."

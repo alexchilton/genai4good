@@ -277,6 +277,32 @@ def wrong_order(text):
     return None
 
 
+ANTONYM = {"higher": "lower", "larger": "smaller", "greater": "smaller", "more": "fewer", "bigger": "smaller",
+           "longer": "shorter", "later": "earlier", "faster": "slower", "heavier": "lighter", "taller": "shorter",
+           "wider": "narrower", "older": "younger", "lower": "higher", "smaller": "larger", "fewer": "more", "less": "more",
+           "shorter": "longer", "earlier": "later", "slower": "faster", "lighter": "heavier", "narrower": "wider",
+           "younger": "older"}
+
+
+def fix_order(text):
+    """Flip the comparative of every sentence wrong_order flags: the numbers come from the facts, so the word is the
+    error. 076e61fe (v33): the one redraft fixed 'Garissa has lower ownership (14.5% ...) compared to Wajir (10.7%)' and
+    reversed the other sentence ('Garissa has the lower share (27.95%) compared to Wajir (15.12%)'); every candidate
+    pick_draft saw had a wrong order, so it went out. A comparative with no antonym here is left as written."""
+    for _ in range(3):
+        wo = wrong_order(text)
+        if not wo or wo[1].lower() not in ANTONYM:
+            return text
+        sent, word = wo[0], wo[1]
+        new = ANTONYM[word.lower()]
+        new = new.capitalize() if word[0].isupper() else new
+        fixed = re.sub(rf"\b{re.escape(word)}\b", new, sent, count=1)
+        if fixed == sent:
+            return text
+        text = text.replace(sent, fixed, 1)
+    return text
+
+
 # Few-shots per file family (invented places, files and numbers; no Train or Test material). One set for every row
 # made the 3B write a raster area as a table change and answer a 400 m zone question with order PO12 (v10 30da4003).
 FAMILY_SHOTS = {
@@ -494,6 +520,9 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             more = [t for t in sampled_drafts(first, row, facts, verdict, budget, log)   # gave another file's 20.48% for
                     if have <= set(_nums(t))]    # the asked 20.22%; 371cf691's kept 829 and added the 70.92 it lacked
             text = pick_draft(more + cands + [text], facts, log)
+            if wrong_order(text):                    # no candidate without a contradicted comparative (076e61fe)
+                log(f"  fix order: '{wrong_order(text)[0][:120]}'")
+                text = fix_order(text)
             if verdict and not text.lower().startswith(verdict.lower()):   # the verdict Python and the guide settled leads
                 text = f"{verdict}. {text}"
             return text

@@ -51,6 +51,20 @@ def has_yes_no(question):
     return yes_no
 
 
+LATE_YES_NO = re.compile(r"[:;\u2014\u2013]\s*(?:is|are|was|were|do|does|did|can|could|should|would|will|has|have)\b", re.I)
+STRAY_LEAD = re.compile(r"^(?:Yes|No)\.\s+(?=[A-Z])")
+
+
+def drop_stray_lead(question, text):
+    """'No. There are 6,373,072 point records' answers 'How many point records ...': the writer copies the verdict shot's
+    lead onto questions with no yes/no part (28 of 600 v34 answers; 470ed480 'No. Mandera qualifies ...'). The lead goes
+    when has_yes_no finds no yes/no part and none follows a colon or dash ('... in each: is that a valid match?',
+    '... 22 November 2019 \u2014 is that ...', which has_yes_no misses); 'No, the ...' leads carry the sentence and stay."""
+    if has_yes_no(question) or LATE_YES_NO.search(question):
+        return text
+    return STRAY_LEAD.sub("", text, count=1)
+
+
 def settle_guide(question, check, log=print):
     if check.get("verdict") == "yes" and not _content(str(check.get("reason", ""))) & _content(question):
         log("  guide: a yes whose reason shares no word with the question is no settlement")   # "Use the frozen Zürich

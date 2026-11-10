@@ -2,6 +2,7 @@
 
     .venv/bin/python -u src/make_submission.py --tag v1            # answers to logs/test_v1.jsonl, resumes if present
     .venv/bin/python -u src/make_submission.py --tag v1 --write    # submissions/v1.md from the jsonl (all 600 required)
+    .venv/bin/python -u src/make_submission.py --tag fresh --questions new.csv [--write]   # fresh cases, same columns as Test.csv
 
 Each answer is appended to the jsonl as it finishes, so a crash costs one question; --resume is the default.
 """
@@ -20,13 +21,14 @@ import catalog
 ap = argparse.ArgumentParser()
 ap.add_argument("--tag", required=True)
 ap.add_argument("--write", action="store_true")
+ap.add_argument("--questions", default=None, help="CSV with the Test columns (default data/raw/Test.csv); for fresh cases")
 ap.add_argument("--limit", type=int, default=0, help="answer only the first N missing questions (smoke runs)")
 a = ap.parse_args()
 ANSWER_CHARS = 600                                 # the longest answer paragraph v1 had (608) when it scored
 EVIDENCE_CHARS = 240                               # the longest evidence line v1 had (240)
 MAX_BYTES = 256 * 1024                             # Zindi: the submission file must be at most 256 KiB
 
-test = pd.read_csv(catalog.RAW / "Test.csv", keep_default_na=False)
+test = pd.read_csv(a.questions or catalog.RAW / "Test.csv", keep_default_na=False)
 out = catalog.ROOT / f"logs/test_{a.tag}.jsonl"
 done = {}
 if out.exists():
@@ -41,11 +43,13 @@ if a.write:
     chunks = ["# Submission\n"]
     import tools
     src_ids = dict(zip(test.ID, test.Source_IDs))
+    questions = dict(zip(test.ID, test.Question))
+    import verdict
     for qid in test.ID:
         r = done[qid]
         # The answer is one paragraph: a model's own "- " bullets or "#" lines would read as evidence lines or headers.
         ans = " ".join(re.sub(r"^\s*(#+|[-*]|\d+\.)\s+", "", l).strip() for l in r["answer"].splitlines() if l.strip())
-        ans = ans or "The supplied sources do not support an answer."
+        ans = verdict.drop_stray_lead(questions[qid], ans) or "The supplied sources do not support an answer."
         if len(ans) > ANSWER_CHARS:                # v7 (answers up to 9,467 chars, 455 kB) got Zindi's "unexpected error";
             cut = ans[:ANSWER_CHARS]               # v1 (max 608, 240 kB) scored. Cut at the last sentence end; the verdict
             end = cut.rfind(". ")                  # and result sentences come first, so the cut drops statistics only

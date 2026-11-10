@@ -8,13 +8,18 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 - Board (2026-11-09 ~14:00 CET): v28 **0.4719**, rank 3. Nessrine 0.6776 (4 submissions), AryanMashalkar 0.5107 (1), Egy 0.3973, OrDant 0.3622 (our teammate, still listed alone).
   v28: commit f73fcdc, all 600 rows on Fable's writer fixes L1-L4, clause trimming, OCR, superlatives, the quote-aware split; refusal-style answers 95 -> 63.
 - Before it: v11 **0.3691** (2026-11-08, commit ba38e3f); v7 0.1127 (Python-written answers, qwen3:1.7b); v1 0.0997.
-- Submissions: 4 of 20 used (v1, v7, v11, v28); deadline 2026-12-13. Next upload about Thursday 2026-11-12 (Alex). Alex uploads; the agent never submits.
+- Submissions: 4 of 20 used (v1, v7, v11, v28); deadline 2026-12-13. Next upload Friday 2026-11-13 (Alex); until then: v34 (building, 2026-11-09 evening, `logs/v34_build.out`), then fixes for the facts-missing rows of the fresh sample. Alex uploads; the agent never submits.
+- Fresh labelled sample (2026-11-09, `docs/test_sample_2026-11-09.md`, labels `dev/test_expected_2.jsonl`): 39 new Test rows score 0.746 on v33 against 0.943 on the old 35 (v28, public 0.4719, scores 0.615 there; v11, 0.3691, 0.427); of 16 wrong rows, 10 lack the answering fact, 1 computes the wrong one, 5 are writing faults.
 - Candidates not yet uploaded:
   - `submissions/v30.md`: all 600 rows on two sampled drafts + a Python selector (f23660d): 140 answers changed, 42 refusals (v28 63), 233 KiB.
   - `submissions/v31.md`: v30 plus the 68 raster/LAZ rows re-answered on the lidar conventions (b4cd41a): 4 answers changed, all with correct figures; 2 of them still name the wrong side of a comparison. 238,672 bytes (91.0% of 256 KiB).
   - `submissions/v32.md`: v31 with comparison facts for raster/LAZ zones and a writer check for a comparison its own numbers contradict (b123410, 54949cc); all 600 rows re-answered, 5 answers changed: 076e61fe and 289a8f13 now name the right side, 26d00e48 reworded, 539eea94 and f1a37565 still name the wrong side. 238,694 bytes (91.1% of 256 KiB).
-  - v33 (in progress): v32 re-answered on run 73's code (all 600 rows).
-  - `subs/m7s_final.md`: the teammate's candidate from `tanmay/main-facts` (v31 + their re-answered rows, hand-checked; see `subs/README.md`); its code is in main since run 73, so v33 covers it.
+  - `submissions/v33.md`: v32 re-answered on run 73's code (all 600 rows): 123 answers changed, every one traced to the merged code (117 with changed evidence; 6 from the verdict, either/or and code-9 changes); 539eea94 now right. Known regression: 076e61fe (a redraft that fixed one comparison and reversed the other was not re-checked; fix in progress). 235,318 bytes (89.8% of 256 KiB).
+    - `submissions/v34.md`: v33 re-answered on run 74's code (teammate merge 73b95e0/545bf42 + fix_order, 99ea768), all 600 rows: 19 answers changed. Fresh 39: 0.759 (24 fully right) vs v33 0.746 (23); old 35: 0.943 both. 076e61fe fixed ('Garissa has the higher ... share'); 7357a6a2 now 'Yes' with the 10,143 blank Site_name count (fresh sample 1 -> 2 of 2). 234,839 bytes (89.6% of 256 KiB). **Best candidate for Friday so far.**
+  - `submissions/v35.md`: v34's answers through the write step with `verdict.drop_stray_lead`: a bare 'Yes. ' / 'No. ' lead is dropped where the question has no yes/no part (`has_yes_no` false and no yes/no clause after ':' or a dash). 20 answers changed, all the lead only (e.g. 470ed480 'No. Mandera qualifies ...', 9215659b 'No. There are 6,373,072 point records'); 1f2196ba ('Can you check the 71% finding') is the one debatable. Fresh 39 and old 35 unchanged (0.759 / 0.943: `found` ignores the lead), so the gain is unmeasured locally. 234,756 bytes.
+  - The teammate's best candidate always lives on branch `tanmay/main-facts` in `subs/` (one file, replaced, described in `subs/README.md`): https://github.com/alexchilton/genai4good/tree/tanmay/main-facts/subs.
+    `dev/trigger_generalisation.py` (results in `dev/trigger_generalisation_2026-11-09.txt`): 7 of the 10 computed-verdict triggers in 73b95e0 / 545bf42 catch 1 of 6 paraphrases of their own question and fire on 1 Test row each.
+    On 2026-11-09 it is `m8s_final.md` (m7s + 15 hand-checked rows). Their code up to m7s is in main since run 73 (v33 covers it); 73b95e0 and 545bf42 are merged since run 74.
 - Model: `qwen2.5-3b-trim` (see Limits); identical answers to qwen2.5:3b on every gate row.
 - Pipeline (branch `main`): Python computes the facts, qwen2.5-3b-trim writes the answer few-shot from them.
 - Regression, `src/run_answers.py` (does the expected value appear in the answer) and `src/run_train.py` (8 Train questions, diffed run to run):
@@ -48,6 +53,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
   | 71 | 1.000 | 1.000 | 0.983 | 0.914 | comparison facts for named raster/LAZ zones (`common.compare_line`): 'A 19,654.38 m2 > B 15,779.44 m2; highest: A'; every row and Train identical |
   | 72 | 1.000 | 1.000 | 0.983 | 0.914 | writer check `wrong_order`: a sentence whose comparative its own two numbers contradict gets one redraft, fails a sampled draft, and loses in `pick_draft`; it fired on 0 gate rows, every row and Train identical |
   | 73 | 1.000 | 1.000 | 0.983 | **0.943** | merge of `tanmay/main-facts` (berlintrees, zurichtrees, utilityseries, IFC header, PDF cell tables, panelfacts verdicts), `pdf_tables` on pdfplumber (MIT) instead of PyMuPDF (AGPL-3.0, not allowed by the challenge rules), `wrong_order` reads 'code-9' as a name (6a554c4): ae2a9995 now right (Berlin crown footprints), 19c14448 lost its 'Yes. No. No.' lead; Train identical |
+  | 74 | 1.000 | 1.000 | 0.983 | 0.943 | merge of the teammate's 73b95e0 / 545bf42 (computed Yes/No triggers, either/or questions, `\b` regex fix, pairfacts) and `writer.fix_order` (a comparative every draft kept reversed is flipped by Python, 076e61fe); every row and Train identical to 73 |
 
   The Test sample is 35 Test questions whose expected values we read off the source files to find bugs (`dev/test_expected.jsonl`); it is a bug finder, not a board estimate: 0.719 on it came with 0.3691 on the board.
 - Synthetic set 2 (`dev/synth2/`: 6 towns, 3 column-name schemes, 8 question families x 4 wordings; wordings 0-1 dev, 2-3 held out, so a fix tuned to the wordings read shows as a gap):
@@ -59,6 +65,26 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 - Batched so far: about 300 of 600 rows (raster, LAZ, IFC, GTFS pathways and service days, tree layers, SQLite, NeTEx, bikeshare, RNB,
   simulation CSV, ENB2012, eThekwini, EightClients, DCC/DLR inventories, 3DBAG, NEED, STATS19, part of PDF).
   Not yet: the accra/burgos/kenya HTML+PDF reports (36), PVGIS (16), Kenya road safety (12), the Tombstone map images (15), certificates (7), about 200 rows in groups not yet read.
+
+## Plan to the next upload (Friday 2026-11-13)
+
+Owner in brackets. Ticked when done; this list is replaced, not appended, after each upload.
+
+- [x] (agent) v34: fresh 39 0.759 vs v33 0.746, old 35 0.943 both, 19 answers changed, 076e61fe and 7357a6a2 both fixed.
+- [ ] (agent) Facts missing (10 of the 16 fresh-sample misses): add the missing computations, one pattern across several rows each, checked on unread rows (no one-row triggers).
+- [x] (agent) Facts missing, retrieval (2026-11-09 evening): pypdf column-merge cause disproved; plural stemming tried and reverted (0 labelled gains, d05d2011 lost); a date-range fact not built (2 of 600 questions). See `docs/test_sample_2026-11-09.md`.
+- [x] (agent) Stray Yes/No lead on questions without a yes/no part: v35 (20 answers).
+- [ ] (agent) Refusals with the answer in the facts: 18 of 30 refusal redrafts in v34 still refuse (d05d2011 has the counties in F4); some are correct (29bf25fc).
+- [ ] (agent) Written wrong (5 misses), then Fable's writer levers L5-L6.
+- [ ] (teammate) 3 tests in `tests/test_computed_verdicts.py` fail on main with `TypeError: startswith first arg must be str ... not NoneType` (70 of 73 pass before today's change, 71 of 74 after).
+- [ ] (agent) Thursday night: full 600-row build of the best code; score it on both samples.
+- [ ] (teammate) Push your current best to `subs/` on `tanmay/main-facts` by Thursday so it is compared in the same table.
+- [ ] (Alex) Friday: upload the best candidate by the fresh 39-row sample (agent recommends one Thursday night).
+- [x] (agent) `docs/SOLUTION.md`: licence (MIT, `LICENSE`), Ollama version (server 0.33.3), the teammate's modules drafted from their commits, the trigger limit.
+- [x] (agent) `--questions <csv>` in `src/make_submission.py` for fresh cases (smoke-tested on 2 Test rows); documented in `docs/SOLUTION.md` section 7.
+- [ ] (Alex) `docs/SOLUTION.md` TO FILL: team name, your Zindi ID, both countries; the two selected submissions at selection time.
+- [ ] (teammate) Check the paragraph drafted about your modules in `docs/SOLUTION.md` section 2, and add limits in section 8.
+- [ ] (Alex) Application: narrative proposal and GENIE.AI (`docs/competition/application_checklist.md`), due 2026-12-13; Q&A 19 Nov.
 
 ## Task
 Answer 600 Test questions (buildings_energy 261, urban_greenery 191, transport 148; 155 cases) from 188 source files
@@ -195,6 +221,6 @@ to get `data/cache/` (GTFS graphs, XML, IFC, LAZ and OCR results), so a first ru
   `periodseries.py`, `loadseries.py`, `inventoryfacts.py`, `cityjsonfacts.py`, `needfacts.py`, `stats19facts.py`). `common.py`: the helpers several modules shared as identical copies (months, number format, words). Per-file caches in `data/cache/` (laz, ifc, graph, xml).
   `src/run_answers.py`, `src/run_train.py`: the regression; logs in `logs/fix_ab/`.
 - `dev/`: 12 Liverpool questions with and without file names (`dev_record*.jsonl`), 29 synthetic questions (`dev_synth.jsonl`),
-  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 69 tests, each naming the wrong answer it prevents (`test_ops.py` record operations, `test_facts.py` fact-module bugs, `test_writer.py` answer checks, `test_textfacts.py` text facts); run with `tools/runtests.py` (above) or pytest. `dev/synth2/`: synthetic set 2 (generator, runner, rescorer and its files).
-- `submissions/`: every Markdown file we built, v1-v32 (tracked; `make_submission.py --write` refuses one over 256 KiB). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).
+  35 labelled Test questions (`test_expected.jsonl`). `docs/batch_ledger.md`: every batch miss, its class and its fix (copied from `logs/`). `tests/`: 91 tests, each naming the wrong answer it prevents (`test_ops.py` record operations, `test_facts.py` fact-module bugs, `test_writer.py` answer checks, `test_textfacts.py` text facts); run with `tools/runtests.py` (above) or pytest. `dev/synth2/`: synthetic set 2 (generator, runner, rescorer and its files).
+- `submissions/`: every Markdown file we built, v1-v33 (tracked; `make_submission.py --write` refuses one over 256 KiB). `docs/ideas/`: Fable's plans and reviews (index in `docs/README.md`).
 - `tools/`: `repair_chain.sh` (gate + commit + repair pass), `runtests.py`, `vocab_trim/` (the 3B-limit model). `dist/data-cache.tar.gz`: parsed-file and OCR caches.
