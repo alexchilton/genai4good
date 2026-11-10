@@ -81,6 +81,7 @@ Owner in brackets. Ticked when done; this list is replaced, not appended, after 
 - [ ] (Alex + agent) tanmay/main-facts 41b4f67 (2026-11-10 08:04 IST): one predicate vocabulary replaces the per-question verdict triggers (19 files, +513/-38; paraphrase test on 66 + 54 phrasings). Not merged; to be measured on the fresh 39 / old 35 before Friday.
 - [ ] (agent) Thursday night: full 600-row build of the best code; score it on both samples.
 - [ ] (teammate) Push your current best to `subs/` on `tanmay/main-facts` by Thursday so it is compared in the same table.
+- [ ] (agent) Reproduce one full build in an Ubuntu 24.04 container (the review environment: RTX 4090, apt tesseract/poppler) and record any answer differences in `docs/SOLUTION.md` section 6.
 - [ ] (Alex) Friday: upload the best candidate by the fresh 39-row sample (agent recommends one Thursday night).
 - [x] (agent) `docs/SOLUTION.md`: licence (MIT, `LICENSE`), Ollama version (server 0.33.3), the teammate's modules drafted from their commits, the trigger limit.
 - [x] (agent) `--questions <csv>` in `src/make_submission.py` for fresh cases (smoke-tested on 2 Test rows); documented in `docs/SOLUTION.md` section 7.
