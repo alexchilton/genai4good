@@ -260,9 +260,8 @@ def _arithmetic(q, r, ln, cols, dic, fn, sid, add, dec, allrows):
                 add(f"CSV line {ln}: {e.strip()} = {val:.6f}" + (f"; reported Energy_Use_Intensity {r['Energy_Use_Intensity']:.6f}, rounded {val:.2f} vs {r['Energy_Use_Intensity']:.2f} "
                     f"({'match' if round(val, 2) == round(r['Energy_Use_Intensity'], 2) else 'no match'})" if "Energy_Use_Intensity" in cols and "Energy_Use_Intensity" not in used else "") + ".",
                     sid, f"{fn}, CSV line {ln}", f"{val:.6f}",
-                    ("Yes" if round(val, 2) == round(r['Energy_Use_Intensity'], 2) else "No")
-                    if "Energy_Use_Intensity" in cols and "Energy_Use_Intensity" not in used and re.search(r"\bdoes (?:it|this|that|the \w+) (?:match|reproduce|agree)", q, re.I) else "")
-                # "Does it match the reported Energy_Use_Intensity to two decimals?" was led "No." on a match (26d00e48)
+                    f"~match:{int(round(val, 2) == round(r['Energy_Use_Intensity'], 2))}@Energy_Use_Intensity|EUI|reported|it"
+                    if "Energy_Use_Intensity" in cols and "Energy_Use_Intensity" not in used else "")
             except Exception:
                 pass
     # 'add A and B ... from C' / 'A plus B minus C reproduce D'

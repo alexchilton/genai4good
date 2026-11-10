@@ -31,8 +31,9 @@ def _verdicts(prefix):
     import agent
     import factmodules
     r = _row(prefix)
+    import verdict
     rf, lf = factmodules.computed_facts(r, json.loads(r["Source_IDs"]), agent.context_decimals(r["Question"] + " " + r["Context"]), log=lambda *a: None)
-    return {t[4] for t in rf + lf if len(t) > 4 and t[4]}
+    return {verdict.predicate_verdict(r["Question"], t[4]) if str(t[4]).strip().startswith("~") else t[4] for t in rf + lf if len(t) > 4 and t[4]} - {""}
 
 
 @pytest.mark.parametrize("prefix", [

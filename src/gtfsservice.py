@@ -132,11 +132,11 @@ def service_facts(question, context, sids):
                         on = (len(c) and c.iloc[0][wd] == "1" and c.iloc[0]["start_date"] <= ds <= c.iloc[0]["end_date"])
                         on = (on or (ex["exception_type"] == "1").any()) and not (ex["exception_type"] == "2").any()
                         line += f"; service {r['service_id']} on {day.day} {day:%B %Y} ({wd.capitalize()}): {'active' if on else 'not active'}"
-                        if len(named) == 1 and re.search(r"\bis (?:this|the|that) trip active\b", q, re.I):
-                            v = "Yes" if on else "No"            # eda74293: active on Saturday, led "No."
-                    if len(named) == 1 and re.search(r"\b(?:fall|land|arrive)s? on the (?:following|next) (?:calendar )?(?:date|day)\b", q, re.I):
-                        v = "Yes" if h >= 86400 else "No"        # f592d5ac: arrives 24:51:00, led "No."
-            add(line + ".", "trips.txt", f"trip_id = {t}", t, v)
+                        if len(named) == 1:
+                            v += f" ~active:{int(bool(on))}@trip|service"
+                    if len(named) == 1:
+                        v += f" ~next_day:{int(h >= 86400)}@arriv|trip|journey"
+            add(line + ".", "trips.txt", f"trip_id = {t}", t, v.strip())
         if len(named) >= 2 and st is not None:
             m = re.search(r"at ([A-Z][\w' ]+?)(?:\.|$)", context[context.find(named[1]):])
             a = st[st["trip_id"] == named[0]]; b = st[st["trip_id"] == named[1]]

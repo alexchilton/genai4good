@@ -289,13 +289,13 @@ def timetable_facts(question, context, f):
                 line += f"With the delay the earliest arrival is {show(delayed[0])}"
                 if by:
                     line += f" ({'by' if ok else 'after'} {by.group(1)})"
-                    v = "Yes" if ok else "No"
+                    v = f"~reachable:{int(bool(ok))}@{dest.split(' / ')[0]}|{dest}"
                 own = [b for b in delayed if b[1][0][0] in late]
                 if own and own[0] is not delayed[0]:
                     line += f"; staying with the delayed {rt_d} arrives {show(own[0])}"
             else:
                 line += f"with the delay no itinerary reaches {dest}"
-                v = "No" if by else ""
+                v = f"~reachable:0@{dest.split(' / ')[0]}|{dest}" if by else ""
             out.append((line + ".", None, "stop_times.txt", "delay", v) if v else (line + ".", None, "stop_times.txt", "delay"))
             m = dl                                   # the generic search below would start from the delayed stop
     if len(keys) >= 2 and times and not m:

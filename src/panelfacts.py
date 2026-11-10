@@ -113,7 +113,7 @@ def panel_facts(question, sids, dec=2):
         add(f"{hn}: {len(h):,} rows over {h['_date'].nunique():,} dates from {dates_all[0]:%Y-%m-%d} to {dates_all[-1]:%Y-%m-%d}; every date with all 24 hour labels "
             f"would be {len(dates_all) * 24:,} rows; absent date-hour pairs {n_abs:,} on {sum(1 for v in absent.values() if v):,} dates; "
             f"dates with no hourly row {sum(1 for v in absent.values() if len(v) == 24):,}; blank cells {blanks:,}.", hs, f"{hn}, {hdc} and {hc}", f"{len(h)} rows",
-            ("No" if n_abs else "Yes") if re.search(r"all 24|every date", q, re.I) else "")
+            f"~complete:{int(n_abs == 0)}@hour|date")
         cat = re.search(r"(\d{1,3}(?:,\d{3})+|\d{4,})\s+(?:hourly|daily)?\s*(?:records|rows)", q)
         if cat:
             c = float(cat.group(1).replace(",", ""))
@@ -136,7 +136,7 @@ def panel_facts(question, sids, dec=2):
                 + (f"{len(ab)} of the 24 hour labels absent: hour label{'s' if len(ab) > 1 else ''} {', '.join(map(str, ab))}" if ab else "no hour label absent"))
         if ms:
             line += "; " + ", ".join(f"{c} total {f(rows[c].sum())}" for c in ms)
-        add(line + ".", hs, f"{hn}, {hdc} = {dt:%Y-%m-%d}", f"{len(rows)} rows", "No" if re.search(r"\bdrop\w*\b.{0,30}altogether", q, re.I) else "")
+        add(line + ".", hs, f"{hn}, {hdc} = {dt:%Y-%m-%d}", f"{len(rows)} rows", f"~exists:{int(len(rows) > 0)}@{dt:%B}|{dt.day}|leap day|date")
         if day:
             dr = day[1][day[1]["_date"] == dt]
             if not dr.empty:
@@ -198,7 +198,7 @@ def panel_facts(question, sids, dec=2):
             others = nm[1:]
             if len(others) == 2:
                 pairs = [(sid, t, int((t[c] != t[others[0]] + t[others[1]]).sum())) for sid, t in ([(day[0], day[1])] if day else []) + [(hs, h)]]
-                v = ("Yes" if all(b == 0 for _, _, b in pairs) else "No") if re.search(r"\balways\b|\bevery\b|\bdoes\b.{0,40}\bequal", q, re.I) else ""
+                v = f"~match:{int(all(b == 0 for _, _, b in pairs))}@{c}"
                 for sid, t, bad in pairs:
                     add(f"{tools.name(sid)}: rows where {c} is not {others[0]} + {others[1]}: {bad:,} of {len(t):,}"
                         + (f" ({c} equals {others[0]} + {others[1]} on every row)" if bad == 0 else "") + ".", sid, f"{tools.name(sid)}, {c}", f"{bad} rows", v)
@@ -242,13 +242,13 @@ def panel_facts(question, sids, dec=2):
                 none_q = re.search(r"\bno (?:rentals|rides|trips|records)\b|\bzero\b", q, re.I)   # 25f916dc: "does category 4 mean no rentals"
                 add(f"{tools.name(sid)}: {len(rows):,} rows with {c} = {v}" + (f", mean {md} {rows[md].mean():.{dec}f}; dates: "
                     + ", ".join(sorted({f'{x:%Y-%m-%d}' for x in rows['_date']})[:6]) if len(rows) else "") + ".", sid, f"{tools.name(sid)}, {c} = {v}", f"{len(rows)} rows",
-                    "No" if none_q and len(rows) and rows[md].sum() > 0 else "")
+                    f"~exists:{int(bool(len(rows) and rows[md].sum() > 0))}@{md}|rental|count" if len(rows) else "")
             break
     key = next((c for c in _named_cols(q, h.columns) if h[c].is_unique), None)
     if key and re.search(r"\bjoin|\bkey\b|refer", q, re.I):
         n = re.search(rf"{key}\s+(\d+)", q)
         v = int(n.group(1)) if n else 1
-        jv = "No" if day and key in day[1] and re.search(r"\bjoin", q, re.I) else ""   # befcb93c: instant is each file's own row index
+        jv = f"~joinable:0@{key}" if day and key in day[1] else ""   # a key that is each file's own row index joins nothing
         for sid, t, extra in ([(day[0], day[1], [])] if day and key in day[1] else []) + [(hs, h, [hc])]:
             r = t[t[key] == v]
             if len(r):

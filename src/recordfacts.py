@@ -184,8 +184,7 @@ def record_facts(question, context, sids, dec=2):
             if hits:
                 add(f"Address links to {m.group(1)} {m.group(2).strip()}: " + "; ".join(f"{i} via address {a}" + (f" ({r})" if r else "") for i, a, r in hits)
                     + f"; {len({h[0] for h in hits})} distinct records.", addr, len(hits),
-                    ("Yes" if len({h[0] for h in hits}) == 1 else "No") if re.search(r"\b(?:linked|belong|point|refer)\w* to the same\b|\bthe same (?:RNB )?building\b", q, re.I) else "")
-                # "Are 281 and 281 BIS ... linked to the same RNB building?" was led "No." with one building (108e75f2)
+                    f"~same:{int(len({h[0] for h in hits}) == 1)}@{ik}|building|record")   # the addresses link to one record
     if addr and not named and m and hits and re.search(r"apart|distance|overlap|gap", q, re.I):
         named = list(dict.fromkeys(h[0] for h in hits))
     if pkey and pj and named and (re.search(r"closest|nearest|distance|apart|within|inside|gap", q, re.I) or (len(named) > 1 and re.search(r"overlap", q, re.I))):
