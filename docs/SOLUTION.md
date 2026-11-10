@@ -86,6 +86,7 @@ A full run of 600 questions takes about 2.5 hours there (`logs/v33_build.out`).
 With temperature 0 and fixed seeds, reruns on our machine give the same answers (v31 to v32 changed 5 answers, all traced to code changes).
 **HYPOTHESIS (unverified):** a different machine or Ollama version may change a few sampled tokens; we have not rerun on other hardware.
 Ollama: server 0.33.3, client 0.32.14 (`ollama --version`, 2026-11-09).
+Alternative runtime: vLLM 0.33.0 behind an Ollama-compatible shim (`tools/vllm_serving/`). With batch-invariant kernels and prefix caching off, two runs of the same 100 Test rows gave identical answers (0 of 100 changed; 39 of 100 with vLLM's defaults). A submission built there is one full run of one commit, never a mix of rows from different runs.
   **Check at selection time** that the selected runs used the same server version.
 
 ## 7. Fresh cases
