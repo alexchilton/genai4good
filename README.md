@@ -5,7 +5,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 
 ## Now
 
-- Board (2026-11-09 ~14:00 CET): v28 **0.4719**, rank 3. Nessrine 0.6776 (4 submissions), AryanMashalkar 0.5107 (1), Egy 0.3973, OrDant 0.3622 (our teammate, still listed alone).
+- Board (2026-11-10 ~10:30 CET): v28 **0.4719**, rank 6 (team alexchilt + OrDant + alex_zindis). Brightest Sparks 0.8118 (1 submission), AryanMashalkar 0.7221 (2), Nessrine 0.6776 (4), Egy 0.6330 (2), AdamsTra 0.5303 (5). Previous read (2026-11-09 ~14:00): rank 3, Nessrine 0.6776, AryanMashalkar 0.5107, Egy 0.3973.
   v28: commit f73fcdc, all 600 rows on Fable's writer fixes L1-L4, clause trimming, OCR, superlatives, the quote-aware split; refusal-style answers 95 -> 63.
 - Before it: v11 **0.3691** (2026-11-08, commit ba38e3f); v7 0.1127 (Python-written answers, qwen3:1.7b); v1 0.0997.
 - Submissions: 4 of 20 used (v1, v7, v11, v28); deadline 2026-12-13. Next upload Friday 2026-11-13 (Alex); until then: v34 (building, 2026-11-09 evening, `logs/v34_build.out`), then fixes for the facts-missing rows of the fresh sample. Alex uploads; the agent never submits.
