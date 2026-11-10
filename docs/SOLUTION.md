@@ -47,10 +47,12 @@ computed Yes/No verdicts where the guide check returns cannot_determine, and eit
 - What it is: Qwen2.5-3B-Instruct (`ollama pull qwen2.5:3b`) with 45,763 non-Latin tokens removed from its tied embedding, so it has 2,992,216,064 parameters (the original has 3,085,938,688), under the starter notebook's `parameter_count <= 3_000_000_000` check.
   How to build it: `tools/vocab_trim/README.md`.
   Regression run 69 gave identical answers on every gate row with the original and the trimmed model.
+- Exact checkpoint: Ollama `qwen2.5:3b` (weights blob `sha256-5ee4f07…`), trimmed by `tools/vocab_trim` to the GGUF with sha256 `2f7225ef4ec1b358bb34e94c66d2a8b623929b29229d56192aa0502807fa690a`; total parameters 2,992,216,064 (no active/effective split; quantisation does not change the count).
+- Organisers' forum answer (2026-11-10): the limit is "one openly available generative model in the 3B class, including models with around 3.1B or 3.2B total parameters", counted as total parameters, unchanged by quantisation, with the exact checkpoint and total count documented in the repo. So the untrimmed Qwen2.5-3B (3,085,938,688) is also allowed; we keep the trimmed model unless the team decides otherwise.
 - No fine-tuning, no adapters, no other generative model anywhere in the Test path.
 - Weights licence: Qwen Research License (the model card, checked 2026-11-09). The Zindi rules allow openly available pretrained models under their own licences.
 - Settings, in `src/llm.py`: temperature 0 and seed 0 for the plan, the guide check and the main draft; the two extra answer drafts are sampled at temperature 0.6 with fixed seeds (`src/writer.py`); `num_ctx` 16,384.
-- Non-generative tools used: tesseract 5.5 (OCR) and poppler `pdftoppm`; GIS and table parsing through the pip packages in `requirements.txt`. No embeddings or rerankers in the current pipeline.
+- Non-generative tools used: tesseract 5.5 (OCR) and poppler `pdftoppm`; GIS and table parsing through the pip packages in `requirements.txt`. No embeddings or rerankers in the current pipeline. (Forum answer 2026-11-10: decoder-based models are allowed for embeddings or relevance scores only, never to generate text.)
 
 ## 4. Model-call and token limits
 
@@ -67,6 +69,8 @@ The build log prints the calls and tokens of every question (`logs/v33_build.out
 - `dev/test_expected.jsonl` holds expected values for 35 Test questions that we computed by hand from the sources, used only as a bug finder in the regression gate; it is never used to train anything and never enters a submission.
 - The LLM judge in `src/judge.py` (a second, larger local model) runs on Train and synthetic answers only, never on Test material.
 - Caches: `dist/data-cache.tar.gz` holds parsed-file and OCR caches made from the Test sources, so a rerun skips slow parses. It is derived data only (no answers); without it the first run parses and OCRs the sources from scratch.
+  Regenerating it: the pipeline writes every cache itself on first use (for example `src/lazfacts.py` writes `data/cache/laz/<source id>.json`), so `rm -rf data/cache`, one full run of `src/make_submission.py`, then `tar -czf dist/data-cache.tar.gz data/cache` rebuilds it with the settings in the code.
+  Organisers' forum answer (2026-11-10): OCR output, parsed files, chunks and retrieval indexes built from permitted sources may be included, with the scripts and settings to regenerate them; Test-derived artifacts are for inference only and may not train or adapt a model. Ours are inference-only.
 
 ## 6. How to reproduce a submission
 
