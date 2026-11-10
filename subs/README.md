@@ -2,7 +2,19 @@
 
 Only one file lives here: the current best candidate from `tanmay/main-facts`. It is replaced, not added to.
 
-## m8s_final.md (9 Nov 2026, not yet uploaded)
+## m9s_final.md (10 Nov 2026, not yet uploaded)
+
+Alex's `submissions/v35.md` plus 19 rows re-answered on this branch's code (9c23a30), each read by hand against v35. Every other row is v35's exactly.
+- **New code since v35:**
+  - `rangefacts` (any table with a period axis): totals over a range of periods the question names, month-range subtotals per year column, and a running-total column found from the data (A[i] - A[i-1] = B[i]) given as its change and reconciled with the increments, never summed.
+  - `writer.repair_arithmetic`: a sum the model writes itself from numbers in the facts or the question ('0.1343 x 67 = 8.60') is evaluated by Python and its result grounded; ambiguous precedence is left alone. The list-dash strip no longer deletes the minus in 'a - b'.
+  - Not in v35 yet: GRDF monthly series and per-delivery-point module, the Context-named raster boundary (Cape Town), pairfacts on one line, the stated-delay rule in gtfsroute.
+- **Rows taken (19, all better by hand):** 16ec7355, 1f444700, 5bb6e3a7, e55936f2 (period ranges); d28c224c (0.1343 x 67 = 9.00); 29422909, 377d1f5b, 720e41c9, 8d75f85c, aa54d895, bacc0272, d3f45957, e9cec25c, ebc720ee (GRDF); 170daeee, e356b57c, e49b1535 (Cape Town boundary); 6bf68aff (KLIA2 via N52 then N57); eda74293 (names the Saturday service day).
+- **Re-answered but kept from v35 (worse or no better):** 1340f4ba (the guide's default No overrides 125,851 > 125,000), 14703786, 17a24aeb, 4c7b0f6d ('Yes. No, ...'), a1058c3d, a672a8a9, c937a180, fddfb6e4, and the writer-noise rows 3bd94b72, 505ad393, 65c108a6, b9fe0353, c57af44e, c6ae47a0, cc0f0c5f, e14504f8, 7502cb43.
+- **Regression (run_answers, same vLLM writer, code before -> after 9c23a30):** fresh 39 0.812 -> 0.825 (d28c224c), old 35 0.876 -> 0.905 (e55936f2), dev record 1.000, dev no-file 0.750, synthetic 0.937 (all unchanged). Only the two named rows moved.
+- **File:** 233,827 bytes, finalize_sub validation OK.
+
+## m8s_final.md (previous best, base v31)
 
 m7s (below) plus 15 rows, each read by hand against m7s.
 - **Changes:**

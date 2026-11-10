@@ -16,7 +16,7 @@ No. The N30A arriving at TERMINAL ONE at 08:54 and the N50 leaving at 09:00 do n
 
 ## 00805c1a-1788-4690-a5e5-6bcb182447d9
 
-Tilia is the most common Latin genus, appearing 438 times, which is 35.52% of all returned trees.
+Tilia is the most common Latin genus, with 438 records, which is 35.52% of all 1,233 returned trees.
 
 ### Evidence
 - SRC_532eef0afda1 | gattung, both layers | Tilia 438
@@ -30,7 +30,7 @@ Yes. Every row in the Outremont records has a positive diameter measurement, as 
 
 ## 01258147-9046-4919-9896-3b7811db652a
 
-Yes. The estimated charge for space 119 is EUR 766.09. Yes, an EUR 800 budget is sufficient under the rule of charging EUR 12 per m2 of horizontal footprint.
+Yes. The estimated charge for the modelled horizontal footprint of corridor 119 is EUR 766.09. Yes, an EUR 800 budget is sufficient under the rule of charging EUR 12 per m2.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 119 | 766.09
@@ -51,7 +51,7 @@ The Eastern blocks study area contains 1,498,523 valid cells at or above 6 m, wi
 
 ## 0193ab0c-74a8-402c-9ade-314c7b6d27ea
 
-The street with the highest Tilia share no higher than 50% is Am Zwirngraben, with 43.75% of its records being Tilia.
+Am Zwirngraben has the highest Tilia share no higher than 50%, with 43.75% Tilia trees out of a total of 7 records.
 
 ### Evidence
 - SRC_ec49599c7cc8 | strassenbaeume.geojson, strname x gattung | (('Am Zwirngraben', 7, 16, 43.75))
@@ -65,21 +65,21 @@ No. The vehicle's wheelchair flag indicates it is accessible (wheelchair_accessi
 
 ## 0281d61c-f50b-486a-af46-d9c7602461dd
 
-In 2007/2008, the number of customers was 632,112 and the energy sold was 11,163.19 GWh. In 2018/2019, the number of customers increased to 777,143 (+22.94%) and the energy sold decreased to 10,316.74 GWh (-7.58% compared to 2007/2008).
+In 2007/2008, the number of customer accounts was 632,112 and the energy sold was 11,163.19 GWh. In 2018/2019, the number of customer accounts increased to 777,143 (a 22.94% increase from 2007/2008), and the energy sold decreased to 10,316.74 GWh (-7.58% decrease from 2007/2008). The percentage change in the number of customer accounts from 2007/2008 to 2018/2019 is +22.94%.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2007/2008 vs 2018/2019 | Number of customers 632,112.00 to 777,143.00: change +145,031.00 = +22.94% of 2007/2008; Energy (kWh) sold 11,163.19 GWh
 
 ## 0296d851-01f1-4ee4-8355-c54a9239419a
 
-No. Records with an empty uuid_tlm3d are valid trees marked by the absence of a TLM3D id, not invalid trees to be removed from the inventory.
+No. Records with an empty uuid_tlm3d are part of the 77,229 records (51.44%) in the inventory.geojson file. These records have a corresponding uuid_tlm3d in the TLM3D_ records, indicating that they are valid trees, not invalid ones.
 
 ### Evidence
 - SRC_2af3e1e5670c | inventory.geojson, uuid_tlm3d | 77229 empty
 
 ## 02b49f14-9564-4b95-9116-e1f35b18c45b
 
-No. The northern tile, ethekwini_north_2021.tif, covers 204,661.65 ha (80.07% of eThekwini's 255,591.96 ha), but the part of eThekwini outside its extent is 20.07% of the zone's extent. This northern tile does not cover the entire part of eThekwini outside its extent, so we cannot report a Durban-wide number for this tile.
+The northern tile, ethekwini_north_2021.tif, covers 204,661.65 ha (80.07% of eThekwini's 255,591.96 ha), but the part of eThekwini outside its extent is 20.07% of the zone's extent. This northern tile does not cover the entire part of eThekwini outside its extent, so we cannot report a Durban-wide number for this tile.
 
 ### Evidence
 - SRC_a062e48f5968 | ethekwini_north_2021.tif, class areas inside eThekwini | ethekwini_north_2021.tif inside eThekwini (municipalities.geojson): 204,661.65 ha of valid cells (geodesic cell areas) (
@@ -100,7 +100,7 @@ No. The raw difference grid shows 11,490 cells (718.12 m2, 0.83% of the valid ar
 
 ## 046cefe8-3337-43de-a98e-2de3e9e7bdbb
 
-Under the consumption test quoted in the frozen FBE catalogue description alone, 149 kWh in a month would be considered eligible for free basic electricity, while exactly 150 kWh would not meet the criteria.
+Under the consumption test quoted in the frozen FBE catalogue description alone, 149 kWh and exactly 150 kWh in a month would both be treated as eligible for the Free Basic Electricity (FBE) scheme. The catalogue record states that the scheme is aimed at indigent households who consume less than 150 kWh per month.
 
 ### Evidence
 - SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = Free basic electricity is aimed at the indigent population of Durban. Only indigent households w
@@ -121,7 +121,7 @@ No. The record for S9A8TZSDNXME shows an area of 777.65 m2, which is the footpri
 
 ## 05ac854c-6230-4fba-a949-52a328d4e3d6
 
-No. The two point files have different totals: register.geojson has 81,142 records, and inventory.geojson has 150,129 records. No, the difference cannot be described as trees planted since the older dataset, as the inventory adds a different source composition rather than new trees.
+No. The two point files have different totals: 81,142 records in the register.geojson and 150,129 records in the inventory.geojson. The difference in totals cannot be described as trees planted since the older dataset, as the inventory adds a different source composition (TLM3D_ namespace) without including trees planted since the register snapshot.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson / inventory.geojson | 81142 / 150129
@@ -142,7 +142,7 @@ Yes, the particular CSV file contains a full 2008 column. The populated-month co
 
 ## 076e61fe-9035-4074-8fb9-0859237cf23f
 
-Between Garissa and Wajir, Wajir has lower total transport-asset ownership (10.7 vs 14.5). For pragmatic one-hour access, Garissa has the higher share (35.35% vs 24.21%).
+Wajir has lower total transport-asset ownership (10.7%) compared to Garissa (14.5%). Garissa has the higher pragmatic one-hour access share (27.95%) compared to Wajir (15.12%).
 
 ### Evidence
 - SRC_4a8d9f329087 | kenya.pdf, page 8 | Total Wajir 10.7, Garissa 14.5
@@ -205,7 +205,7 @@ No. The raw mean Act_height for Foxrock-Carrickmines is 8.72. After removing the
 
 ## 0b24a2ac-60dd-4a17-bbf0-da7128b24bb3
 
-No. Only 200 features of Stamm exist in the 200 supplied 3D features, showing that the full service does not necessarily lack crown models.
+No. 200 of its features have the value Stamm. This shows that the full service does not have no crown models, as the 200 features in the 3D file include only Stamm parts, which does not imply the full service lacks crown models.
 
 ### Evidence
 - SRC_3f651df50a11 | tree-parts-view.geojson, baumteil | Stamm 200
@@ -247,14 +247,14 @@ No. For SARAH-3, the missing-data percentage is 0.78%. For SARAH-2, the missing-
 
 ## 0df244bf-c3f1-41e6-ab44-56cfe5df630c
 
-No. Tilia is not equally common in the park and street layers. In the park layer, it constitutes 31.50% of the records, while in the street layer, it constitutes 44.05%.
+No, Tilia is not equally common in the park and street layers. In the park layer, Tilia makes up 31.50% of the records, while in the street layer it makes up 44.05% of the records. The unweighted mean of the layer percentages is 37.78%, indicating that Tilia is more prevalent in the street layer compared to the park layer.
 
 ### Evidence
 - SRC_532eef0afda1 | gattung = Tilia | 264/838, 174/395
 
 ## 0e000229-2b6a-467a-9c84-5f79b7c5a2ce
 
-No, the hourly export did not leap day altogether. On 29 February 2012, there were 23 hourly rows, and the hour label 4 was absent.
+No, the hourly export did not leap day altogether. On 29 February 2012, there were 23 hourly rows, with the hour label 4 absent.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, dteday = 2012-02-29 | 23 rows
@@ -296,21 +296,21 @@ For a hypothetical planning exercise with 1,000 road deaths and 2,000 injuries i
 
 ## 10441392-e0d0-4f31-8387-759905d7eb5f
 
-The most common native genus among register entries where strasse is exactly Uni Irchel, Winterthurerstr. 190 is Quercus (oak), with 323 entries.
+The native genus most common among register entries where strasse is exactly Uni Irchel, Winterthurerstr. 190 is Quercus, appearing in 323 records, which is 15.79%.
 
 ### Evidence
-- SRC_6d18ee871a91 | register.geojson, strasse = 'Uni Irchel, Winterthurerstr. 190' | 2045 records
+- SRC_6d18ee871a91 | register.geojson, layer SRC_6d18ee871a91__register, rows where strasse = 'Uni | most_common of baumgattunglat in T1 where strasse = 'Uni Irchel, Winterthurerstr. 190': ('top': (('value':
 
 ## 104a966e-3b7d-4f38-bd2b-4850a6df4ca6
 
-Yes. The model-world axis-aligned bounding rectangle for corridor 119 is 288.42 m2, which overstates the modelled horizontal footprint of 63.84 m2 by 351.78%. The overstatement is 351.78% relative to the footprint.
+Yes. The axis-aligned bounding rectangle for corridor 119 has an area of 288.42 m2, which is 351.78% above its modelled horizontal footprint of 63.84 m2. The made and confirmed dates of order PO12 are not provided in the given facts, and the elapsed time between them is not relevant to the question.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 119 | 119 footprint 63.84
 
 ## 108e75f2-6d91-40ab-9d74-e8f62b4e9b12
 
-Yes. The addresses 281 Rue du Faubourg des Postes and 281 BIS Rue du Faubourg des Postes are linked to the same RNB building. The building ID can be found in the 'rnb_id' field of the 'Buildings.geojson' file.
+Yes. The building is linked to both 281 Rue du Faubourg des Postes and 281 BIS Rue du Faubourg des Postes. The two address IDs are 59350_3312_00281 and 59350_3312_00281_bis.
 
 ### Evidence
 - SRC_4d411f4ccabb | Collection.json, attribution | attribution = Referentiel National des Batiments; frozen4November2026. Retain linked BDTopo/BDNB/BAN references and orig
@@ -401,7 +401,7 @@ Yes, it would pass the 125,000 benchmark.
 
 ## 1372f704-3cc1-463f-bedf-146d8fe00b8a
 
-No. The provided facts do not contain data specific to Westshire or its 2020 grant, nor do they detail the percentage of residents within any municipality who can walk to a public park in ten minutes. The facts cover areas such as Cape Town and Etandini North, but not Westshire.
+The provided facts do not contain data specific to Westshire or its 2020 grant, nor do they detail the percentage of residents within any municipality who can walk to a public park in ten minutes. The facts cover areas such as Cape Town and Etandini North, but not Westshire.
 
 ### Evidence
 - SRC_a062e48f5968 | ethekwini_north_2021.tif, class areas inside the whole raster | ethekwini_north_2021.tif inside the whole raster: 335,444.10 ha of valid cells (geodesic cell areas); Tree cover (code 1
@@ -429,17 +429,17 @@ The period given covers the years 2011 and 2012, with 731 daily records. The yr 
 
 ## 16ec7355-7068-46bb-9800-d824a862313a
 
-Across the six published entries from 2020 to 2025, the total plantings were 4,005 (for 2020), the total removals were 545 (for 2020), and the net addition was 3,460 (for 2020).
+Across the six published entries from 2020 to 2025, the total plantings were 116,823, the total removals were 2,622, and the net addition was 114,201. The gross planting for 2020 was 4,005 (annee 2020) and for 2025 was 44,635 (annee 2025).
 
 ### Evidence
-- SRC_850384cadaf3 | records.json, rows where annee = '2020' | lookup in T1 where annee = '2020': ('rows': (('type': 'observation', 'annee': '2020', 'solde_net_cumule': 3460, 'solde_net_annuel': 3460, 'plantes_annuel': 4005,
+- SRC_850384cadaf3 | records.json, annee 2020-2025 | solde_net_annuel 114,201; plantes_annuel 116,823; abattus_annuel -2,622
 
 ## 170daeee-4afd-4aab-970d-8caac61246d7
 
-The mapped Tree cover area in the 2021 edition is 556.68 km2, or 55,667.98 ha, which is 123.63 km2, or 12,362.57 ha, larger than in the 2020 edition. This represents an increase of 28.55% from the 2020 figure of 433.05 km2, or 43,305.41 ha.
+The mapped Tree cover area in the 2021 edition is 320.10 km2 (32,009.81 ha), which is 70.43 km2 (7,043.11 ha, or 28.21% more) than in the 2020 edition.
 
 ### Evidence
-- SRC_1c7414e9a264 | cape_town_2021.tif, Tree cover change 2020 to 2021 | 123.63 km2
+- SRC_1c7414e9a264 | cape_town_2021.tif, Tree cover change 2020 to 2021 | 70.43 km2
 
 ## 1724856f-448d-4a42-a653-a023f544c3cb
 
@@ -464,10 +464,10 @@ No. In the hypothetical bill for February 2024, the combination of 125 MWh for c
 
 ## 17c8a8c6-6ca6-4f70-8002-b406a74cba4f
 
-No, counting IfcSpace entities does not tell us the number of apartments.
+No. The space count is 285, and the number of distinct nonblank flat-label values (excluding the native '-' placeholder) is 80.
 
 ### Evidence
-- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace entities, rows where all rows | count in T1 where all rows: 285
+- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, 722_Eluruumi_number (flat label, dwelling number) | 722_Eluruumi_number (flat label, dwelling number): 80 distinct
 
 ## 17ec9b34-128e-422e-a46b-d7b2ec6dad1e
 
@@ -481,7 +481,7 @@ The buildings with only a point shape (no outline to measure) are AFNXDGS3A76N a
 The typical use for the 2024 gas sample in England and Wales is as follows: Mean: 11,191.4 kWh Median: 10,012.3 kWh The mean is 11.78% higher than the median.
 
 ### Evidence
-- SRC_7b50b79b250d | Consumption_headline_EW_2024.xlsx, Table 1 / | consulted: Consumption_headline_EW_2024.xlsx, Table 1 /
+- SRC_7b50b79b250d | Consumption_headline_EW_2024.xlsx, Table 1 | consulted: Consumption_headline_EW_2024.xlsx, Table 1
 
 ## 18983a50-4abf-437f-8869-6f52830e7391
 
@@ -506,7 +506,7 @@ The casualty associated with collision 2025010606376/1/1 is 0 years old, and the
 
 ## 190c08e7-49a7-4188-b2ea-c1056051e2eb
 
-No. There are 285 spaces marked as heated, and 0 explicitly unheated. This evidence does not conclusively demonstrate metered heating use, as the presence of a heated area flag does not necessarily indicate metered heating.
+No. For the space inventory, 285 spaces are marked as heated, and 0 spaces are explicitly unheated. This evidence does not provide a clear indication of metered heating use, as both categories are present and the inventory does not specify which spaces are heated by meters.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, 721_Ruumitemperatuuriga_pind | 721_Ruumitemperatuuriga_pind True 285 False 0
@@ -534,21 +534,21 @@ No. A concrete counterexample: The snapshot includes multiple OsmRoad records th
 
 ## 19c14448-43f4-4a17-9571-c544b1cdb88b
 
-No. The inventory's x/y attributes are in EPSG:2056 metres, while its GeoJSON coordinates are in EPSG:4326 (longitude/latitude). They cannot be mixed directly in the same 75 m distance calculation.
+No, you cannot mix those numbers directly in the same 75 m distance calculation. The x/y attributes in the inventory.geojson are in EPSG:2056 (LV95) metres (record 1: x 2,683,783.95, y 1,252,015.69), while the GeoJSON coordinates are in EPSG:4326 (longitude/latitude): 8.548822, 47.413622. They need to be transformed to the same reference system before calculating the distance.
 
 ### Evidence
 - SRC_2af3e1e5670c | inventory.geojson, x/y vs geometry | x 2683783.95 vs lon 8.548822
 
 ## 1ae0ebbd-e58a-4b76-8d0b-ca3981eea2c0
 
-The area covered by both circles for park trees 00008100_0029b9f2 and 00008100_0029b9f6 is 189.39 m2.
+189.39 m2 is the area covered by both circles of the crown diameters 22 m for the park trees 00008100_0029b9f2 and 00008100_0029b9f6.
 
 ### Evidence
 - SRC_532eef0afda1 | 00008100_0029b9f2 / 00008100_0029b9f6 | 189.39 / 570.88
 
 ## 1af4836b-738a-4c81-86c7-59930c609c8d
 
-No. The row count of 2,868 in stops.txt includes stops, stations, entrances, and generic nodes. It does not count as a count of boarding platforms because the data categorizes each record by location_type, with 0 representing stops, 1 representing stations, 2 representing entrances/exit, and 3 representing generic nodes.
+The row count of 2,868 in stops.txt includes stops, stations, entrances, and generic nodes. It does not count as a count of boarding platforms because the data categorizes each record by location_type, with 0 representing stops, 1 representing stations, 2 representing entrances/exit, and 3 representing generic nodes.
 
 ### Evidence
 - SRC_9d999a4195e2 | stops.txt, location_type | 2868
@@ -600,14 +600,14 @@ No. The feed does not explicitly address whether the rider can remain on board o
 The detached-house group used an average of 8,704.6 kWh more gas than purpose-built flats in the 2024 England-and-Wales sample. The difference in kWh is 8,704.6 kWh, and the ratio of detached to flat is 2.32.
 
 ### Evidence
-- SRC_7b50b79b250d | Consumption_headline_EW_2024.xlsx, Table 5 / | consulted: Consumption_headline_EW_2024.xlsx, Table 5 /
+- SRC_7b50b79b250d | Consumption_headline_EW_2024.xlsx, Table 5 | consulted: Consumption_headline_EW_2024.xlsx, Table 5
 
 ## 1d73f7b8-7e34-441a-9f9e-3045a48836d1
 
-No. The final record in the electricity-use-ethekwini.xlsx file represents '2018/2019', which does not have a direct label 'calendar year 2019' without specifying the interval from January to December. The annual-free-basic-electricity-claims.xlsx file contains different types of records with varying periods, making it unsuitable for labeling the final record of '2018/2019'.
+No. The passage does not explicitly address labeling records based on a calendar year, and the provided facts do not contain information about labeling the final record as 'calendar year 2019'.
 
 ### Evidence
-- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, Sheet1 | 10 records
+- SRC_e7bcea2ef31f | CatalogueRecord.json, author | author = Siyethemba Luthuli
 
 ## 1dc0217e-65ca-463e-8274-3f8a4417e15e
 
@@ -639,31 +639,31 @@ MT_370 was all zero in both 2011 and 2012, indicating that the customer was oper
 
 ## 1ed6a738-af9b-45ed-a5cb-c6e21b222150
 
-No. Using the entire count would not accurately represent the number of active trips on 4 November 2026 that prohibit bicycles, as it would include many trips that are not bike-prohibited.
+Using the entire count would not accurately represent the number of active trips on 4 November 2026 that prohibit bicycles, as it would include many trips that are not bike-prohibited.
 
 ### Evidence
 - SRC_26d049dc8687 | trips.txt, bikes_allowed | consulted: trips.txt, bikes_allowed
 
 ## 1f1d2109-a75a-4ebf-99fa-e502391cf8bd
 
-Yes. A different label is found in 15,464,256 cells (17.35% of the jointly valid cells, 17.34% of their geodesic area) for Cape Town across all classes in the newer 2021 map compared to the older 2020 map.
+A different label is found in 15,464,256 cells (17.35% of the jointly valid cells, 17.34% of their geodesic area) for Cape Town across all classes in the newer 2021 map compared to the older 2020 map.
 
 ### Evidence
 - SRC_1c7414e9a264 | cape_town_2021.tif, cell-by-cell label change | 17.34%
 
 ## 1f2196ba-fa27-4423-a8ed-6f2d3859bd7b
 
-No. The 71% finding about pedestrians in road deaths in Kenya is from page 13 of the excerpt, but the report is historical and cannot be used to make current observations. The headline should reflect this limitation.
+The 71% finding about pedestrians in road deaths in Kenya is from page 13 of the excerpt, but the report is historical and cannot be used to make current observations. The headline should reflect this limitation.
 
 ### Evidence
 - SRC_78771532494d | Kenya_Road_Safety_Report_Excerpt.pdf, page 13 | Early findings from the analysis of RTCs in Nairobi from 2012-2018 illustrate four actionable observations: 71% of RTC d
 
 ## 1f444700-349c-444f-8cc1-b5b3579dab55
 
-The single published figure to use instead is 3,460. This is the value for solde_net_cumule in both the records.json and records.csv files, which represents the cumulative net gain since 2020 and is consistent across the two files.
+We should use the single published figure of 114,201. This is the total net gain from 2020 to 2025, as provided in the records.json, which represents the cumulative net column's total from 2020 onwards without repeating earlier periods.
 
 ### Evidence
-- SRC_850384cadaf3 | records.json, rows where annee = '2020' | lookup in T1 where annee = '2020': ('rows': (('type': 'observation', 'annee': '2020', 'solde_net_cumule': 3460, 'solde_net_annuel': 3460, 'plantes_annuel': 4005,
+- SRC_850384cadaf3 | records.json, solde_net_cumule | solde_net_cumule last 114201
 
 ## 1f485499-dc32-4bff-af25-19fbe1592e36
 
@@ -772,7 +772,7 @@ No. The dictionary defines Coord_X and Coord_Y as coordinates using the Quebec M
 
 ## 25f916dc-8087-4e0f-b415-f3402b9d4598
 
-No. There are 3 recorded hourly examples with weathersit = 4, totaling 74.33 rentals over those dates: 26 January 2011, 9 January 2012, and 21 January 2012. The mean count for these records is 74.33 rentals per hour.
+No. publisher_metadata.json: data/abstract states that the dataset contains hourly and daily counts of rental bikes between 2011 and 2012 in the Capital Bikeshare system, along with corresponding weather and seasonal information. There are 3 recorded hourly examples with weathersit = 4, and the mean cnt for these records is 74.33. The limits of this evidence are clear: the dates are 2011-01-26, 2012-01-09, and 2012-01-21.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, weathersit = 4 | 3 rows
@@ -786,7 +786,7 @@ No, the blank class-2 cell does not mean its ground elevation is zero. The facts
 
 ## 26d00e48-fad6-4314-8386-2196ae87aafa
 
-Yes. The calculated Energy_Use_Intensity matches the reported value of 281.89, matching to two decimals.
+Yes. The calculated Energy_Use_Intensity for CSV line 2 is 281.89, which matches the reported value of 281.89, rounded to two decimals.
 
 ### Evidence
 - SRC_e962e3fc4df4 | urban_building_stock_datasets_21022024.csv, CSV line 2 | 281.893475
@@ -800,7 +800,7 @@ In this snapshot, there are 0 rows of street trees and 0 rows of off-street tree
 
 ## 285f7282-a4d8-498b-bc20-9cea80403f10
 
-The reported average FBE claims figure increased by 6,837.00 in 17/18, which is a percentage increase of 7.08% relative to 16/17.
+The reported average FBE claims figure increased by 6,837 from 16/17 to 17/18, which is a percentage increase of 7.08% relative to 16/17.
 
 ### Evidence
 - SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, 16/17 vs 17/18 | 6837.00
@@ -821,28 +821,28 @@ Foxrock-Carrickmines has more records with 2,483, and Ballinteer-Marley has the 
 
 ## 29422909-83f4-4887-9623-716219cde8dc
 
-The raw consumption for July 2026 was 26,242 kWh for both GRDF and GRTGazH. The corrected consumption was 32,698 kWh for both. There is no mismatch between the records in the two files for this row.
+The raw consumption for July 2026 was 5,386 GWh, and the corrected consumption was 5,442 GWh. The difference between the corrected and raw consumption was +56 GWh. The separately published correction was +55 GWh, which differs from the calculated difference by +1 GWh.
 
 ### Evidence
-- SRC_2c622d61f6e8 | records.csv, rows where annee = '2026' | lookup in T3 where annee = '2026': ('rows': (('mois_annee': '2026-02-01', 'annee': 2026, 'mois': 2, 'version': 'D/u00e9finitive', 'date_d_integration': '2026-03-10',
+- SRC_2c622d61f6e8 | records.csv, 2026-07-01 | 5386
 
 ## 29606bcf-e0b7-438f-85e9-64ab9c184633
 
-No. The report does not provide the percentage of transport tweets that were crash reports or the number of distinct crash reports. The excerpt states that a multiyear crash dataset was derived from Twitter tweets reported by bystanders for the city of Nairobi (2012 23), but it does not give the specific percentages or counts for these details.
+The report does not provide the percentage of transport tweets that were crash reports or the number of distinct crash reports. The excerpt states that a multiyear crash dataset was derived from Twitter tweets reported by bystanders for the city of Nairobi (2012 23), but it does not give the specific percentages or counts for these details.
 
 ### Evidence
 - SRC_78771532494d | Kenya_Road_Safety_Report_Excerpt.pdf, page 8 | Multiyear crash dataset derived from X (formerly Twitter) tweets reported by bystanders for the city of Nairobi (2012 2
 
 ## 29bf25fc-b81d-4fbc-83c2-fb6a89cc2823
 
-No, these space flags and areas alone cannot tell us the annual heating consumption in kWh or an energy-efficiency rating for this building. The properties related to space names, types, and categories do not contain information about heating usage or efficiency metrics. Therefore, we need additional data such as actual heating consumption figures or energy-efficiency ratings to determine these values.
+No, these space flags and areas alone cannot tell us the annual heating consumption in kWh or an energy-efficiency rating for this building. The facts provided do not include specific heating consumption data or energy-efficiency ratings. Therefore, we cannot determine the annual heating consumption in kWh or an energy-efficiency rating based solely on the given facts.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, Category (standard Pset_SpaceCommon.Category) | Category (standard Pset_SpaceCommon.Category): 5 distinct
 
 ## 29d0ff6c-c085-4545-a9e0-754b60b6c803
 
-No. Paired valid pixels giving a negative DSM-minus-DTM value are 1,000,000.00, which is 6.25% of the tile's valid pairs.
+Paired valid pixels giving a negative DSM-minus-DTM value are 1,000,000.00, which is 6.25% of the tile's valid pairs.
 
 ### Evidence
 - SRC_6341327af7f5 | surface.tif, zonal statistics inside the whole raster | surface.tif minus terrain.tif inside the whole raster: 16,000,000 valid cells, 1,000,000.00 m2; mean 0.8422, min -4.6707
@@ -919,17 +919,17 @@ No. The North quay study area is 1,300,914 cells (81,307.12 m2) larger than the 
 
 ## 2e6b0310-f051-44c2-bfc8-6950df0cff75
 
-No. The art_bot label occurs 94 times across the two layers, which is a count of labels, not biological species. The gattung label occurs 36 times across the two layers.
+No. 94 distinct native art_bot labels and 36 distinct native gattung labels occur across the two layers. The art_bot label count is not simply a count of biological species, as it includes cultivars and hybrids.
 
 ### Evidence
 - SRC_9f709e2c940e | anlagenbaeume.gpkg, column gattung | gattung: 36 distinct
 
 ## 2f0c8d1a-207d-4fe8-9e5d-9f2ac22471e2
 
-The workbook supplies period labels '08/09' to '17/18' and '1978/1979' to '2018/2019'. It contains 10 records in the workbook, with 41 records in the sheet. The value column in the workbook represents an average of free basic electricity claims per year, not a count of unique households.
+The period labels supplied in the free-basic-electricity claims workbook are '08/09' and '17/18'. There are 10 records in total, each representing a year. The value column in the workbook contains fractional values representing the average FBE claims per year, not a count of unique households.
 
 ### Evidence
-- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, Sheet1 | 10 records
+- SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, sheet Sheet1, flat table (header row | lookup in T1 where row_label = '08/09': ('rows': (('row_label': '08/09', 'Year': '08/09', 'Average FBE
 
 ## 2f7e8409-c799-4e6c-9b61-1cf5204527aa
 
@@ -940,17 +940,17 @@ For the GIS handover, you should write down the horizontal coordinate system as 
 
 ## 2fa84d08-411b-43e4-b4ef-73184ab2d52e
 
-The periods qualifying are 2014/2015, 2015/2016, 2016/2017, and 2017/2018. They all have a percent loss greater than 7% and at least 700,000 customer accounts.
+The period labels that qualify for the hypothetical retrospective screen are 2014/2015, 2015/2016, 2016/2017, and 2017/2018. These periods have a percent loss of 7.58%, 10.71%, 7.58%, and 7.12% respectively, and at least 700,000 customer accounts.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Percent loss (%): 2014/2015 to 2017/2018: 0.07696689669133716 to 0.0712, difference -0.005766896691337162, percent
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, Sheet1!H40 to Sheet1!H41 | change of Percent loss (%) in T1 where row_label = '2016/2017': ('stored': ('from': 0.0758, 'to': 0.0712, 'difference': -0.004600000000000007, 'percent_change':
 
 ## 2fba2039-aa20-487b-96c1-971e34125389
 
-No, the presence of a zero elevation declaration for 1.korrus and the start of the body of room 3-1 at model-world Z=14.30 m is not alone evidence of a unit error. The zero elevation declaration is consistent with the phase being a preliminary design ('Eelprojekt'), where such details might not be finalized. Additionally, the vertical span of the room (3.00 m) matches the declared elevation difference between storeys 1.korrus and the next higher storey, suggesting the elevation is correctly applied within the context of the design.
+No, that alone is not evidence of a unit error. The body of room 3-1 in model-world coordinates starts at Z=14.30 m, which is consistent with the declared elevation of 0 for the storey 1.korrus. The vertical span of 3.00 m is within the declared elevation range of -1.20 m to 0.00 m for storey 1.korrus, as per the provided elevations.
 
 ### Evidence
-- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 3-1 geometry | Z 14.30-17.30 m
+- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcBuildingStorey elevations | Vundament -1200; 1.korrus 0; 2.korrus 3350; 3.korrus 6700; 4.korrus 10050; 5.korrus 13400; Katus 17000
 
 ## 300bf545-6758-49eb-a8b1-d8d97a2552ca
 
@@ -982,10 +982,10 @@ No. The maximum Act_height is 89.0 at 2 records. Tree_code 194608 and 205204 att
 
 ## 30a08018-04e6-4e57-9d9f-077ae330da2c
 
-No. We cannot recover exact annual kWh simply by multiplying the maximum kVA by 8760 and the average monthly load factor because the guide states that the ideal power factor is 1, meaning that the demand exactly equals the power. In reality, power factors can range from as low as 0.6 to 0.999. This means that the actual load factor is less than the nominal load factor, making the multiplication an approximation.
+No. Recovering exact annual kWh from multiplying maximum kVA by 8760 and using the average monthly load factor alone is insufficient. The load factor, which is the ratio of actual energy sold to potential energy (kWh sold divided by kVA) for a given period, is not provided for the period of interest (1978/1979 to 2017/2018).
 
 ### Evidence
-- SRC_fc4cf6b1c950 | data-dictionary-for-electricity-usage-file.pdf, page 1 | Average monthly load factor (%) numeric Monthly load factor.
+- SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = Annual electricity use statistics; including number of customers, energy sold, purchased and los
 
 ## 30da4003-e8d1-4a2e-80b1-f8321ca8d61e
 
@@ -996,17 +996,17 @@ The other supplied markers that fall within 400.00 m of CG81TDJ17AXG, measured a
 
 ## 30fe1345-21de-4df6-aa0b-1e739ec1e7db
 
-No, the absence of missing values does not imply that every date has all 24 hour labels. There are 165 absent date-hour pairs across 76 dates, indicating some dates are missing hourly records.
+No. There are no missing values in the date-hour pairs or hourly cells. The absence of missing values means that every date has all 24 hour labels. The total number of absent date-hour pairs is 165, affecting 76 dates.
 
 ### Evidence
-- SRC_9653e8986c3b | hour.csv, rows where casual = '24' and cnt = '24' and registered = '24' | count_blank of cnt in T2 where casual = '24' and cnt = '24' and registered = '24': ('blank_or_null': 0, 'null': 0, 'rows': 0)
+- SRC_9653e8986c3b | hour.csv, rows where cnt = '24' | count_blank of cnt in T2 where cnt = '24': ('blank_or_null': 0, 'null': 0, 'rows': 76)
 
 ## 3127a6d0-73b5-4748-a1fe-54fabd44bba2
 
 The matched 2024 sample of dwellings represents a gas consumption of 211.99 TWh.
 
 ### Evidence
-- SRC_7b50b79b250d | Consumption_headline_EW_2024.xlsx, Table 1 / | consulted: Consumption_headline_EW_2024.xlsx, Table 1 /
+- SRC_7b50b79b250d | Consumption_headline_EW_2024.xlsx, Table 1 | consulted: Consumption_headline_EW_2024.xlsx, Table 1
 
 ## 332b362d-7b4c-4fdc-aa49-3c4874d1e331
 
@@ -1017,14 +1017,14 @@ Heating_Usage and Heating_Energy are the mismatching headers.
 
 ## 3347be93-12d5-44fa-9a3c-e5ed45d80f83
 
-No. Only 6,321 keys occur only in the inventory BK_ group and only in the register. These keys do not represent planted or felled trees; they are string mismatches between the two snapshots.
+No. Only 10,234 keys occur only in the inventory BK_ group and only in the register. Labeling these keys as planted or felled trees is not appropriate, as they represent string mismatches between the two snapshots and do not indicate a change in status such as planting or felling.
 
 ### Evidence
 - SRC_2af3e1e5670c | inventory.geojson baumnummer / register.geojson baumnummer | both 70908, register only 10234, inventory only 6321
 
 ## 34e9567c-d99a-4cda-9b6e-e248ff1ac401
 
-The period '15/16' in 'annual-free-basic-electricity-claims.xlsx' has the largest reported average FBE claims figure of 125,304.00.
+The supplied period with the largest reported average FBE claims figure is '15/16' from the workbook 'annual-free-basic-electricity-claims.xlsx', with a value of 125,304.00.
 
 ### Evidence
 - SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, 15/16 | 15/16 125304
@@ -1045,14 +1045,14 @@ No. Adding an upper bound of 4 for HVAC Efficiency would exclude 11,081 rows and
 
 ## 35422437-71cd-43c8-a266-e8395c04828e
 
-For 30 October 2012, there are 11 rows in the hourly records. The first hour label is 13, and the last hour label is 23; unrecorded hours include 0 through 12.
+For 30 October 2012, the hourly coverage has 11 rows. The first hour label is 13, and the last hour label is 23.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, dteday = 2012-10-30 | 11 rows
 
 ## 35914c48-64ca-42e0-bf62-33ba1f71c6eb
 
-A valid match is not possible for objectid 1 because it appears as nn-1851 in the register.geojson but as SE-5521 in the crown-drawing-view.geojson. The key to inspect instead is baumnummer, which is consistent between the register.geojson and the crown-drawing-view.geojson.
+No. objectid 1 is not a valid match as it appears in different records: nn-1851 in register.geojson and SE-5521 in crown-drawing-view.geojson. The key to inspect instead is baumnummer, as it is a shared identifier used in both the register.geojson and the crown-drawing-view.geojson files.
 
 ### Evidence
 - SRC_abecc73b3d4f | crown-drawing-view.geojson / register.geojson, objectid 1 | nn-1851 vs SE-5521
@@ -1080,10 +1080,10 @@ Out of the linked casualty group of 1,169, 829 were passengers. That is 70.92% o
 
 ## 377d1f5b-8dfb-4628-b237-c2182daa6d8e
 
-No, GRDF did not change the reference climate around 2024. The reference climate for GRDF was not updated in 2024. The records show that the consommation_annuelle_en_mwh remained consistent at 1,146.7 MWh for both 2024 and the record where annee is 2024 (file records.csv and records.json).
+Yes. GRDF changed the reference climate around 01/2024. The change took effect on 01/2024. The new reference period is from 1991 to 2020, while the previous period was 1986 to 2015.
 
 ### Evidence
-- SRC_059cdbb8cd36 | DatasetMetadata.json, fields/name | fields/name = correction_climatique_grdf
+- SRC_caab194617f5 | correction_climatique_definitions_v2_pdf.pdf, page 5 | Echeances de publication Les indicateurs sont publies en version provisoire le 1 deg jour ouvre du mois (ils reposent sur l
 
 ## 380d7c9a-6313-4924-9a31-3accae777a09
 
@@ -1101,7 +1101,7 @@ No. Section 3.1 of the report states that PVGIS had 7.4 million unique visitors 
 
 ## 38845aa6-21e5-40ac-848b-7713c8fe646f
 
-The publisher metadata attaches the data licence named 'Datenlizenz Deutschland-Zero-Version2.0' to this tree-register service, accessible via the URL https://www.govdata.de/dl-de/zero-2-0/.
+The publisher metadata attaches to this tree-register service the name 'Datenlizenz Deutschland-Zero-Version2.0', with the licence link https://www.govdata.de/dl-de/zero-2-0.
 
 ### Evidence
 - SRC_19438b79f2d9 | SourceGuide.txt, paragraph 4 | Publisher data licence: Datenlizenz Deutschland-Zero-Version2.0, https://www.govdata.de/dl-de/zero-2-0 , as declared in
@@ -1129,10 +1129,10 @@ The accident 199850A310813 changed its effective date of change from 1998 to 202
 
 ## 3bd94b72-0c92-4770-b2c9-0854e6c1a928
 
-The total support budget for the rentals on 29-30 October 2012 would be 280.30 credits, based on FACTS (rates on the named dates' hour.csv rows: casual 89 x 0.5 = 44.50; registered 1,029 x 0.2 = 205.80; 2 of the 2 dates have at least one cnt: 2 x 15 = 30; total 280.30).
+For the hypothetical support budget on 29-30 October 2012, the total is calculated as follows: Casual rentals: 29 October 2012 has 2 casual rentals, contributing 2 x 0.50 = 1.00 credits. Registered rentals: 29 October 2012 has 20 registered rentals, contributing 20 x 0.20 = 4.00 credits. Total
 
 ### Evidence
-- SRC_9653e8986c3b | hour.csv, casual, registered | 280.30
+- SRC_9653e8986c3b | hour.csv, dteday = 2012-10-29 | 1 rows
 
 ## 3c58d4ae-a490-459d-8e0e-928d990ef5f1
 
@@ -1171,7 +1171,7 @@ No. Occupancy_Level is the number of people regularly occupying the building, no
 
 ## 3f802599-d758-4899-8a21-c2b185a11a3c
 
-No. You should look at its parent record. The parent record for Lift 1, vic:rail:BBN_LI1, has a wheelchair_boarding value of 1, indicating it is accessible.
+You should look at its parent record. The parent record for Lift 1, vic:rail:BBN_LI1, has a wheelchair_boarding value of 1 and a location_type of 1, indicating it is accessible.
 
 ### Evidence
 - SRC_9d999a4195e2 | stops.txt, rows where stop_name = 'Lift 1' | lookup in T10 where stop_name = 'Lift 1': ('rows': (('stop_id': 'vic:rail:ARN_LI1', 'stop_name': 'Lift 1', 'stop_lat': -37.8010408, 'stop_lon': 144.94115675, 'stop_url'...
@@ -1199,7 +1199,7 @@ We have 2,980 Building records in the inventory. Under the normalisation rule, t
 
 ## 41f0526b-765c-4914-8059-b8c09d1561f6
 
-Spandauer Stra e has the most street-tree records with 55, which is not a whole-street Berlin inventory total.
+The named street with the most street-tree records in this extract is Spandauer Stra e with 46 records. This count is not a whole-street Berlin inventory total, as the extract is a windowed selection of records within a defined bounding box.
 
 ### Evidence
 - SRC_ec49599c7cc8 | strassenbaeume.geojson, strname | (('Spandauer Stra e', 55))
@@ -1220,7 +1220,7 @@ No. There are 100 building records. No RNB IDs repeat.
 
 ## 4283d79d-c385-4c7d-8837-e5e72a14db36
 
-No, the timestamps are not an hour apart. Their actual separation is 0.046 seconds.
+No, the park GML timestamp is not an hour apart from the GeoJSON timestamp. They are 0.046 seconds apart in UTC.
 
 ### Evidence
 - SRC_532eef0afda1 | timestamps | 0.046 s
@@ -1248,21 +1248,21 @@ MT_162 reaches its highest reported load on 16 January 2012 at 09:30:00, with a 
 
 ## 43f6db7e-701c-4a06-9b90-34becebb1cdd
 
-There are 18 German genus labels null, and there are 33 Latin genus fields that are actually null.
+There are 18 null German genus (gattung_deutsch) labels, and 0 null Latin genus (gattung) fields are actually null.
 
 ### Evidence
 - SRC_9f709e2c940e | anlagenbaeume.gpkg, null counts | gattung_deutsch is null in 18 records (8 in anlagenbaeume, 10 in strassenbaeume); pflanzjahr is null
 
 ## 4400acff-f3e4-4a81-a863-b2043ede2c2d
 
-No. For eThekwini in 2021, Tree cover is 46.46% (12,757,918 cells) and Grassland is 24.38% (12,757,918 cells). For the City of Cape Town in 2021, Tree cover is 13.08% (4,492,815 cells) and Grassland is 28.68% (9,854,019 cells). These shares do not prove which whole city is greener, as they are different cities with different compositions.
+For eThekwini in 2021, Tree cover is 46.46% (12,757,918 cells) and Grassland is 24.38% (12,757,918 cells). For the City of Cape Town in 2021, Tree cover is 13.08% (4,492,815 cells) and Grassland is 28.68% (9,854,019 cells). These shares do not prove which whole city is greener, as they are different cities with different compositions.
 
 ### Evidence
 - SRC_07b71d116ce1 | DERIVATION.json, derivations/key | derivations/key = cape_town_2021
 
 ## 4440035f-dba6-4aa4-a40a-64da859133b5
 
-No. The pooled percentage of Tilia trees across both layers is 35.52%, not 37.78%. This weighted average takes into account the different sizes of the park and street layers, whereas the colleague's method would give an unweighted mean of 37.78%, ignoring the layer sizes.
+No. The pooled percentage of Tilia trees across all records is 35.52%, not 37.78%. The unweighted mean of the layer percentages (31.50% for the park layer and 44.05% for the street layer) is 37.78%, which is not the overall share.
 
 ### Evidence
 - SRC_ec49599c7cc8 | strassenbaeume.geojson, strname | (('Spandauer Stra e', 55))
@@ -1283,7 +1283,7 @@ No. They moved in opposite directions.
 
 ## 4561842e-c691-4087-ac83-b548f8da3c28
 
-No. The inventory IDs come from two namespaces: BK_ with 77,229 records and TLM3D_ with 72,900 records. These are not interchangeable labels for the same input source; they originate from different input sources as indicated by the distinct namespaces and input methods described.
+No. BK_ namespace has 77,229 inventory IDs, and TLM3D_ namespace has 72,900 inventory IDs. They are not interchangeable labels for the same input source.
 
 ### Evidence
 - SRC_2af3e1e5670c | inventory.geojson, baumnummer prefix | TLM3D_ 72900, BK_ 77229
@@ -1311,7 +1311,7 @@ For 80 detached homes and 120 purpose-built flats, each using their published 20
 
 ## 470ed480-8c9e-4639-94dc-bcf5892ee7f8
 
-Garissa does not qualify because its Scenario 7 share of 35.35% (upper end 37.52%) is not below 30%. Wajir qualifies because its Scenario 7 share of 24.21% (upper end 27.23%) is below 30%. Mandera does not qualify because its Scenario 7 share of 40.72% (upper end 45.67%) is not below 30%.
+Mandera qualifies, as its Scenario 7 share of 40.72% is below 30% even at the upper end of the published range.
 
 ### Evidence
 - SRC_4a8d9f329087 | kenya.pdf, page 14 | North Eastern 7 Garissa 27.95(25.44- 29.7) 33.18(31.26- 34.85) 36.61(34.33- 38.93) 40.91(38.28- 43.32) 33.06(28.54- 35.1
@@ -1353,31 +1353,31 @@ There are 2,320 DHP values blank in Montreal-Nord. Of the present values, none a
 
 ## 4a234914-4be4-4e6b-b32d-800b117c82e1
 
-No. The report does not provide a clear breakdown of the 2024 assistance emails by specific rows, including an 'API' row. Therefore, it is not possible to determine the share of the 2024 assistance emails that is explicitly in the API row.
+No. The report does not provide a share of the 2024 assistance emails that are explicitly in the API row. The total number of emails received to the PVGIS functional mailbox in 2024 is 194, and the number of emails related to the API is 33.
 
 ### Evidence
-- SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 13 | 11 3.2 User Queries In 2024 the JRC-PVGIS@ec.europa.eu functional mailbox received 194 email requests for assistance and
+- SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 13 | API 81 41 35 51 22 33
 
 ## 4aae90b2-3a8c-46ef-aea4-fdb4f98f2e16
 
-No. The register and inventory point files are complete snapshots, but the CAD drawing views and 3D parts view are bounded subsets. The register covers urban trees managed by Grun Stadt Zurich, including some public green spaces and selected private trees, not every tree in Zurich, including all private gardens and woodland.
+No. The register.geojson file covers 81,142 records, which is less than the complete snapshot of 150,129 records in the inventory.geojson file. The register does not cover every tree in Zurich, including all private gardens and woodland.
 
 ### Evidence
-- SRC_48dbc4d94819 | tree-parts-count.xml, FeatureCollection@timeStamp | FeatureCollection@timeStamp = 2026-11-04T08:03:13
+- SRC_6d18ee871a91 | register.geojson / inventory.geojson | 81142 / 150129
 
 ## 4b3ce667-6def-49fa-af78-1792f43e0ad4
 
-The supplied data does not give the exact gisid of the point outside the box or the precise distance it crosses the edge.
+It crosses the north edge by 0.38 meters.
 
 ### Evidence
 - SRC_532eef0afda1 | box check | 1 outside
 
 ## 4b82882b-0564-45c9-9053-d72d7a0fd24c
 
-The supplied data does not give the sum of the unfiltered flat-label selection for flat label 1. The records establish that the unfiltered selection includes 1-2, 1-3, and 1-1, but do not provide the sum of their areas.
+The total area for these spaces is 36.10 m2.
 
 ### Evidence
-- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcBuildingStorey elevations | Vundament -1200; 1.korrus 0; 2.korrus 3350; 3.korrus 6700; 4.korrus 10050; 5.korrus 13400; Katus 17000
+- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, 120_Pindala (area string) | 120_Pindala (area string): 43 distinct
 
 ## 4bae11fa-4bef-4534-a5a5-710394f85ef1
 
@@ -1458,7 +1458,7 @@ MT_162 used less energy on the rows labelled 18 June 2013 than on 18 June 2012, 
 
 ## 4e909e0b-34a7-4046-bc25-8e55cf2f88f7
 
-The diameter of the trunk of park tree 00008100_0014f10e, approximated as a perfect circle from its recorded circumference of 100 cm, is 31.83 cm.
+The diameter of the trunk of park tree 00008100_0014f10e, approximated as a perfect circle, is 31.83 cm.
 
 ### Evidence
 - SRC_9f709e2c940e | anlagenbaeume.gpkg, stammumfg | 31.83
@@ -1493,10 +1493,10 @@ No normal longitude/latitude pin for the stored centre of the building can be pr
 
 ## 505ad393-7830-46d5-ac76-5d9eb921eafd
 
-Using the formula P(kW) = S(kVA) x the recorded power factor, the peak-power estimate for 2018/2019 is 1,690,921.58 kW.
+This was calculated using the formula P(kW) = S(kVA) x the recorded power factor. For 2018/2019, the maximum kVA is 1,708,347 and the power factor at system peak is 0.9898.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019 | 1690921.58 kW
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019 | 2018/2019 1708346.72 0.01581369904718411 10316741850.16
 
 ## 509b3d77-2779-4b59-acf8-6651158deb64
 
@@ -1535,7 +1535,7 @@ No. The PDF and coverage CSV do not agree on the code for L'Ile-Bizard / Sainte-
 
 ## 52e3a554-e897-4d68-872f-0dd978231482
 
-No. The 3D crown model is a bounded native subset and should not be used for clearance decisions based on measured canopy width.
+No. The height extents (max(Z) minus min(Z)) of a 3D crown model do not represent a measured canopy width, as they are not automatically whole-tree height or a vertical-datum interpretation.
 
 ### Evidence
 - SRC_3f651df50a11 | tree-parts-view.geojson, baumteil | Stamm 200
@@ -1563,7 +1563,7 @@ No. For a rough exercise, assuming a circular crown with a diameter in the DCC 6
 
 ## 538aff5b-c39d-4c0a-923b-04ef1a564ba3
 
-In that 75 m circle around WD-10651, there are 4 entries with a planting year of 2000 or later, which is 33.33% of all 12 selected entries.
+In the 75 m circle around WD-10651, 4 entries have a planting year of 2000 or later, which is 33.33% of all 12 selected entries.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson, 75 m around WD-10651 | 12 records
@@ -1584,7 +1584,7 @@ The spread between the largest and smallest Y1 across orientations for the recor
 
 ## 539eea94-8859-47f1-9050-8ac8958e1bd1
 
-Between Harbour-crossing and Northern pocket, code-9 point records are selected more in Northern pocket with 282,068 records, compared to Harbour-crossing with 712,739 records.
+Between Harbour-crossing and Northern pocket, code-9 point records are selected fewer in Northern pocket with 282,068 records, compared to Harbour-crossing with 712,739 records.
 
 ### Evidence
 - SRC_f0fbee606ae6 | survey.laz, comparison of 2 zones | Harbour-crossing study 712739; Northern pocket study 282068
@@ -1605,7 +1605,7 @@ Critical requirements: 68.91% of the bus stops meet all critical requirements fo
 
 ## 5681338e-d065-411c-bd8d-819de2da3453
 
-Yes. Holding every feature except X6 fixed creates 192 matched groups. Every group includes all four recorded orientations.
+Yes. Holding every feature except X6 fixed creates 192 matched groups. Yes, every group includes all four recorded orientations.
 
 ### Evidence
 - SRC_5d3e57420268 | ENB2012_data.xlsx, 1 | 192
@@ -1654,17 +1654,17 @@ No. The accessibility flag for La Trobe St indicates it is accessible, but the g
 
 ## 5b0c8179-f6af-4637-8085-4a13eb1d98aa
 
-Yes. Among DLR rows with a blank Location, there are 32 that still have a nonblank Site_name, and 10,143 that have a blank Site_name.
+Yes. Among DLR rows with a blank Location, there are 32 that still have a nonblank Site_name. Both fields are always missing together.
 
 ### Evidence
 - SRC_3670aa7c7878 | DLR.json, Location and Site_name | consulted: DLR.json, Location and Site_name
 
 ## 5bb6e3a7-2393-4da6-bcb0-0f28e9015506
 
-The supplied data does not give the increase in the published cumulative net total between 2023 and 2025 entries. The records establish the cumulative net total for 2023 and 2025, but not the increase or the intervening annual entries.
+The published cumulative net total went up by 70,308 in 2025 compared to 2023. This can be reconciled with the two intervening annual entries, as the difference between the solde_net_cumule for 2023 (43,893) and 2025 (114,201) is exactly the sum of the solde_net_annuel entries for 2024 (25,782) and 2025 (44,526).
 
 ### Evidence
-- SRC_850384cadaf3 | records.json, rows where annee = '2023' | lookup in T1 where annee = '2023': ('rows': (('type': 'observation', 'annee': '2023', 'solde_net_cumule': 43893, 'solde_net_annuel': 13109, 'plantes_annuel': 13438,
+- SRC_850384cadaf3 | records.json, solde_net_cumule 2023-2025 | solde_net_cumule 2023 43893 2025 114201
 
 ## 5c2a53c3-11cf-47c5-ac1d-c345cc0d7f1f
 
@@ -1717,7 +1717,7 @@ No. The study did not compare the impact of providing a private leaflet versus p
 
 ## 5fe569fc-5b53-4f0f-a1e3-0f608a945aea
 
-No. 1,568 register records were excluded, leaving 79,574 records. This does not substitute for a boundary overlay.
+No. 81,142 records were complete in the register.geojson file, 1,568 of which were labelled 'ausserhalb Stadtgebiet'. Excluding these leaves 79,574 records. No, this does not substitute for a boundary overlay.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson, quartier = 'ausserhalb Stadtgebiet' | 1568 records
@@ -1731,7 +1731,7 @@ No. 1,568 register records were excluded, leaving 79,574 records. This does not 
 
 ## 605fad4c-9bcf-491d-90f4-204eea7804c1
 
-No. The 10/11 claims figure is 64,385.72 to two decimals. No, this does not make it an invalid count of unique households, as it represents an average of claims over customer accounts, not a direct count of unique households.
+No. The made and confirmed dates for order PO12 are not provided, and the fractional value of 64,385.72 for the 10/11 claims figure does not indicate an invalid count of unique households. This value represents an average FBE claims per year, not a count of unique households, and is derived from a year-over-year average of claims.
 
 ### Evidence
 - SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx, 10/11 | 10/11 64385.722222222226
@@ -1759,17 +1759,17 @@ The top-down area misses 16.1 m2, which is 18.9% of the mesh surface area of 85.
 
 ## 63004a12-c16e-4a51-843a-b913e418c071
 
-For the hypothetical North Eastern pilot under scenario 7, the order by the largest share outside one hour is Wajir, followed by Mandera, then Garissa. The percentages are: Wajir 75.79%, Mandera 59.28%, and Garissa 33.18%.
+For the hypothetical North Eastern pilot under scenario 7, the order by the largest share of the population outside a one-hour travel time from the nearest urban centre is: 1.
 
 ### Evidence
 - SRC_4a8d9f329087 | kenya.pdf, page 14 | North Eastern 7 Garissa 27.95(25.44- 29.7) 33.18(31.26- 34.85) 36.61(34.33- 38.93) 40.91(38.28- 43.32) 33.06(28.54- 35.1
 
 ## 634441d4-dbab-4d2a-8af7-fddc9ca9966d
 
-Yes. In both the day.csv and hour.csv files, cnt always equals casual plus registered, as verified in all 731 and 17,379 rows respectively.
+Yes. In both the day.csv and hour.csv files, cnt always equals the sum of registered and casual for every row, with 0 records where this is not the case in either file.
 
 ### Evidence
-- SRC_7824dbf4af25 | day.csv, rows where all rows | rows of T1 where all rows: ('records': 731, 'table_records': 731, 'percent_of_table': 100.0, 'blank_or_null': 0, 'non_blank': 731, 'distinct': 696, 'top_values': ('1162': 2, '1096': 2, '1
+- SRC_9653e8986c3b | hour.csv, cnt | 0 rows
 
 ## 65723dc8-1570-43a3-9105-d0fe5fdb0400
 
@@ -1829,14 +1829,14 @@ No. A total of 0 rows have a Simple_Building_Energy_Rating that disagrees with t
 
 ## 67693a5a-f893-4859-a3ce-fe3fae33cb5a
 
-No. We cannot describe this export as an as-built record of the building's current layout. The file actually supplies the project-phase label 'Eelprojekt'.
+No. The project-phase label supplied is 'Eelprojekt' (preliminary design), not an as-built record.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcProject | Name Maleva tanav 18 korterelamu; Phase Eelprojekt
 
 ## 69b883f7-9a9a-41ce-a1d3-b7ba86f6619f
 
-Yes. The geometry of tree WD-13735 fails validation in the projected system EPSG:2056, as it is a Ring Self-intersection. An area should be calculated for this row to report the failure, but the row should not be quietly dropped.
+Yes. The geometry of the tree WD-13735 fails validation in the projected system EPSG:2056, with a planar area of 2680698.55 m2. According to the guide, we should not repair invalid geometries or silently drop them, so the area of this row must be reported.
 
 ### Evidence
 - SRC_48dbc4d94819 | tree-parts-count.xml, FeatureCollection@timeStamp | FeatureCollection@timeStamp = 2026-11-04T08:03:13
@@ -1857,7 +1857,7 @@ No. The simple building average does not tell the same story as the floor-area-w
 
 ## 6a3f0926-6fb3-4d59-98be-db5c8bad264e
 
-The Stamm geometry of BK_WD-10651 has a vertical extent of 4.50 m. This is less than the whole-tree height attribute of 20.0 m.
+The Stamm geometry of BK_WD-10651 has a vertical extent of 4.50 m. This is compared to the whole-tree height attribute of 20.0 m, which represents the height of the tree itself, not the Stamm geometry.
 
 ### Evidence
 - SRC_3f651df50a11 | tree-parts-view.geojson, WD-10651 | span 4.50 m
@@ -1892,10 +1892,10 @@ For all casualties as the denominator: The percentage of West Midlands casualtie
 
 ## 6bf68aff-e5be-4b75-8cb5-a0c24fbbcff0
 
-No. You cannot reach KLIA2 by 08:45 with the given information. There are no other connections within two legs that meet the time constraints.
+Yes, you can still reach KLIA2 by 08:45. You should use the connection N52 (TERMINAL1 NILAI VIA LABU) departing TERMINAL ONE at 07:30, arriving NILAI SENTRAL at 08:15; then N57 (NILAI SENTRAL KLIA) departing NILAI SENTRAL at 08:25, arriving KLIA2 at 08:45.
 
 ### Evidence
-- SRC_e4d02c4824ef | seremban_b.zip, member stop_times.txt, rows where stop_sequence = '45' | lookup in T13 where stop_sequence = '45': ('rows': (('trip_id': 'R1705026_T1', 'arrival_time': '06:44:00', 'departure_time': '06:44:00'...
+- SRC_625739440a7f | seremban_a.zip, member stop_times.txt, rows where stop_sequence = '45' | count in T6 where stop_sequence = '45': 176
 
 ## 6c3d4728-148b-44cc-b895-0fb0468bddec
 
@@ -1934,7 +1934,7 @@ No. The monthly average of 11.4 TB and the annual figure of 137 TB are consisten
 
 ## 6e23617a-ea38-4504-aa24-f13f77b73ef9
 
-No. However, the area values associated with these properties do not match. Therefore, there is a mismatch between the areas defined by the heated-area requirement and the room-temperature area requirement. To handle this mismatch, the data should be reviewed to determine if there is a specific reason for the difference in area
+No, exact property-name matching would not reliably join the workbook's heated-area requirement to the export. However, the property names are different, and there is no guarantee that the property names will match exactly between the requirement and the model.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, 120_Pindala (area string) | 120_Pindala (area string): 43 distinct
@@ -1948,10 +1948,10 @@ No, the inventory does not provide information about height categories (H and R)
 
 ## 701a5247-54c4-49ad-9203-373c79467ea9
 
-No, Table 2 does not support that the newer release gives a finer solar-radiation grid. For the satellite grid, the spatial resolution increased from 5 km to 25 km coastal zone, indicating a coarser grid.
+No. Table 2 does not support the claim that the newer release gives a finer solar-radiation grid. For the satellite grid, the temporal resolution remains unchanged at 1 hour, and the spatial resolution changes from 5 km in PVGIS 5.2.1 to 31 km in PVGIS 5.3.
 
 ### Evidence
-- SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 15 | Solar radiation (satellite) CMSAF SARAH-2 Time frame: 2005-2020 Temporal resolution: 1 h Spatial resolution: 5 km Spatia
+- SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 15 | Parameter PVGIS 5.2 1 5.3 2024
 
 ## 70257725-5800-42d0-a7bd-4333572bee3e
 
@@ -1990,10 +1990,10 @@ No. The actual tagging for woodland relation 76186 includes ('access': 'yes', 'h
 
 ## 720e41c9-ca3e-467d-995b-0e0fb77546a6
 
-The total consumption was 226,014,031.3 kWh, and the point count was 92,842.
+Residential gas use per delivery point in Ile-de-France in 2023 was 10,676.2 kWh. The total consumption was 24,748,592.78 MWh over 2,318,107 delivery points.
 
 ### Evidence
-- SRC_caab194617f5 | correction_climatique_definitions_v2_pdf.pdf, page 3 | Remarque : Jusqu'au mois de decembre 2023, le calcul de correction climatique s'appuie sur une temperature de reference
+- SRC_d760112284e3 | records.csv, ILE-DE-FRANCE, 2023, RES | 10676.2
 
 ## 7278acdc-d691-4adc-88fc-7019be3bd9a4
 
@@ -2018,7 +2018,7 @@ In the consolidated file, there are 0 records with a blank INV_TYPE (R). There a
 
 ## 7357a6a2-b1cc-407e-a4ab-381869d4bd2e
 
-Yes. A trim-aware check finds 10,143 missing Site_name text records in DLR, representing 62.48% of 16,235 records. SQL reports no nulls because it does not distinguish between JSON null and blank after trimming spaces.
+Yes, a trim-aware check can find 10,143 missing Site_name text in DLR even though SQL reports no nulls. The counts are based on 16,235 records: 10,143 with a blank Site_name (62.48%), 10 with a blank Common_name (0.06%), and 6,092 with a nonblank Site_name after trimming spaces (37.52%).
 
 ### Evidence
 - SRC_3670aa7c7878 | DLR.json, rows where all rows | count_blank of Site_name in T1 where all rows: ('blank_or_null': 10143, 'null': 0, 'rows': 16235)
@@ -2032,10 +2032,10 @@ In Outremont, there were 216 street-versus-off-street splits for INV_TYPE. The s
 
 ## 748e2730-e33b-400b-8134-546047cdf1b8
 
-For Wajir in scenario 7, the share outside the one-hour zone is 24.21 (21.47-27.23).
+For Wajir in scenario 7, the share outside the one-hour zone is 75.79 (72.77-78.53). This corresponds to the 75.79 (72.77-78.53) within share of 24.21 (21.47-27.23) provided in Table 3. The uncertainty range of 75.79 (72.77-78.53) is carried through as given in the table.
 
 ### Evidence
-- SRC_4a8d9f329087 | kenya.pdf, page 14 | 8 Wajir 15.12(14.21- 15.92) 19.13(17.56- 20.75) 24.08(21.23- 27.05) 31.55(26.63- 36.82) 21.32(19.37- 23.33) 24.05(21.43
+- SRC_4a8d9f329087 | kenya.pdf, page 8 | 8 Wajir 2.2 3.1 2.5 2.9 10.7
 
 ## 74b88ae4-e699-4ec5-8365-c2f57953b96b
 
@@ -2067,7 +2067,7 @@ No. Yes, you can quote this as the walking distance.
 
 ## 76163b71-e58f-4f82-9914-9d10989d2637
 
-The record for 17/18 in the FBE workbook matches the record for 2017/2018 in the utility series. The average FBE claims indicator divided by all customer accounts is 13.46%. This is not a proven coverage rate among eligible households because the average claims per year is an indicator of service provision across all accounts, not a direct measure of the proportion of eligible households receiving free basic electricity.
+The average FBE claims indicator for 17/18 is 13.46% of all customer accounts. This is not a proven coverage rate among eligible households because the indicator represents the average claims per customer account, not the share of households receiving free basic electricity. The claims are averaged across all customer accounts, including businesses and industry, rather than being a direct measure of the proportion of eligible households receiving the benefit.
 
 ### Evidence
 - SRC_023c01f251ef | annual-free-basic-electricity-claims.xlsx 17/18 / | 13.46%
@@ -2095,7 +2095,7 @@ The budget for visiting every supplied building with more than one address link 
 
 ## 77a19e2e-ec71-477e-bee0-8e2794b762e4
 
-No. Christmas Day 2012 was not a working day in this dataset. The dataset does not provide information about whether a specific day is a working day or not. The record for 25 December 2012 shows it as a non-working day (workingday 0) in the hour.csv and day.csv files.
+No. The dataset does not contain information about working days. The record for 25 December 2012 shows workingday as 0, indicating it was not a working day.
 
 ### Evidence
 - SRC_7824dbf4af25 | day.csv, dteday = 2012-12-25 | 2012-12-25
@@ -2123,7 +2123,7 @@ For the household interviews, put 2023. The time difference for the household in
 
 ## 79c5834d-c34e-49e9-a797-2cf411182019
 
-No. The horizontal footprints of rooms 3-1 and 3-3 do not touch. The shortest planar separation between them is 0.12 meters. This geometric distance does not establish a usable walking route.
+No. The horizontal body footprints of rooms 3-1 and 3-3 do not touch. The shortest planar separation between them is 0.12 meters. This geometric distance does not establish a usable walking route.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 3-1/3-3 | 0.12 m
@@ -2179,14 +2179,14 @@ No. The lowest daily count was 22 rentals on 2012-10-29. There are 1 rows in the
 
 ## 7fe12ae7-c3af-47b2-ba34-1cb522e66608
 
-No. Sales decreased by -1.99% and purchases increased by +1.32% from 2014/2015 to 2015/2016. The loss share increased by 3.01 percentage points from 7.70% to 10.71%.
+No. Sales of energy decreased by -1.99% and purchases increased by +1.32% from 2014/2015 to 2015/2016. The loss share increased by 3.01 percentage points from 7.70% to 10.71%.
 
 ### Evidence
-- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Percent loss (%): 2014/2015 to 2015/2016: 0.07696689669133716 to 0.1071, difference 0.03013310330866284, percent
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, Sheet1!H38 to Sheet1!H39 | change of Percent loss (%) in T1 where row_label = '2014/2015': ('stored': ('from': 0.07696689669133716, 'to': 0.1071, 'difference': 0.03013310330866284,
 
 ## 8037ac50-eaff-491a-836e-afcfa37e7507
 
-For buildings with no address at all, 0 records go into the queue. For buildings that have an address but are missing at least one ban_id, 17 records go into the queue.
+In the cleanup queues: 0 buildings with no address at all. 17 buildings that have an address but are missing at least one ban_id.
 
 ### Evidence
 - SRC_c49f7085fa41 | Records.json, rows where all rows | count_blank of addresses in T1 where all rows: ('blank_or_null': 0, 'null': 0, 'rows': 100)
@@ -2242,14 +2242,14 @@ No. The printed claim in paragraph 118 of kenya.html states that 'Nine counties 
 
 ## 842e0d30-d1b2-46f9-ac00-73268ad39981
 
-70,908 keys occur in both the inventory and the register.
+70,908 keys occur in both the inventory IDs (stripped of leading BK_) and the register's baumnummer values.
 
 ### Evidence
 - SRC_2af3e1e5670c | inventory.geojson baumnummer / register.geojson baumnummer | both 70908, register only 10234, inventory only 6321
 
 ## 8457add5-d359-438e-b95f-4ddbec5bcfcb
 
-For 2009/2010, the published loss percentage is 5.00%, while calculating 100x(purchased-sold)/purchased results in 4.97%. The published figure differs from the calculated one.
+For the 2009/2010 period, the published loss percentage was 5.00%. The calculated value based on the formula 100x(purchased-sold)/purchased was 4.97%. The published value is the correct one, as it differs from the calculated value.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2009/2010, loss | 4.97% vs 5.00%
@@ -2270,7 +2270,7 @@ No. The provided facts contain the specific data and analysis needed to determin
 
 ## 85253c5b-7f85-43e1-ad73-49c3dbb06691
 
-The spaces assigned to flat label 1 are 1-2 (ESIK, Residential and Recreation, area label 5,1), 1-3 (TUALETTRUUM, Residential and Recreation, area label 5,8), 1-1 (ELUTUBA+KOOK, Residential and Recreation, area label 25,2), and 105 (KORIDOR, Communication and Access, area label 78,4). A room-name-prefix filter might miss any space named with a prefix that is not included in the flat label.
+The supplied data does not give the space names that match the flat-label field for flat label 1. The records establish that 1-2 (ESIK, Residential and Recreation, area label 5,1) is the largest space with flat label 1.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcBuildingStorey elevations | Vundament -1200; 1.korrus 0; 2.korrus 3350; 3.korrus 6700; 4.korrus 10050; 5.korrus 13400; Katus 17000
@@ -2312,7 +2312,7 @@ No. The paper does not establish that residents in a village inside the pragmati
 
 ## 891eeaf0-e4e6-47ce-9ae4-947adaac1d09
 
-Yes. Just the records marked as first returns account for 6,369,670 out of 6,373,072 total records, which is 99.19% of all records in this tile.
+Just the records marked as first returns account for 6,369,670 out of 6,373,072 total records, which is 99.19% of all records in this tile.
 
 ### Evidence
 - SRC_43a81f2c544c | Survey.laz, header | points 6373072, created 2021-09-13
@@ -2361,10 +2361,10 @@ Yes. The total for adjusted serious casualties plus recorded fatalities for Tham
 
 ## 8d75f85c-6583-401a-b04f-20548606683f
 
-No. The percentage change in residential gas use per delivery point did not match the percentage change in total consumption.
+No, the residential gas use per delivery point did not change at the same rate as total consumption. The total consumption decreased by 5.54%, while the number of delivery points decreased by 1.62%. However, the residential gas use per delivery point decreased by 3.98%.
 
 ### Evidence
-- SRC_d760112284e3 | records.csv, rows where annee_consommation = '2022' to rows where | change of nombre_points_de_livraison in T1 where annee_consommation = '2022': ('stored': ('from': 13799.0, 'to': 92842.0,
+- SRC_caab194617f5 | correction_climatique_definitions_v2_pdf.pdf, page 3 | Remarque : Jusqu'au mois de decembre 2023, le calcul de correction climatique s'appuie sur une temperature de reference
 
 ## 8d950ba0-a72d-42cf-8802-b14d47ff390e
 
@@ -2378,7 +2378,7 @@ For bare-earth returns only, there are 419,634 class-2 records. Their minimum el
 No. There were 52 Metropolitan Police collisions on 30 March 2025 in the file. No, you cannot simply convert every recorded time to UTC by subtracting one hour, as there are no undocumented timestamp-transition rules or offsets provided for the specific time zone changes involved.
 
 ### Evidence
-- SRC_e2c1af58e0f2 | dft-road-casualty-statistics-collision-2025.csv, date / | consulted: dft-road-casualty-statistics-collision-2025.csv, date /
+- SRC_e2c1af58e0f2 | dft-road-casualty-statistics-collision-2025.csv, date | consulted: dft-road-casualty-statistics-collision-2025.csv, date
 
 ## 8dfeceb1-c59c-4825-bebd-c71d072dad8c
 
@@ -2389,14 +2389,14 @@ No. The LAZ header declares 24,049,593 point records. The header itself does not
 
 ## 90267fa9-7b1f-4c84-b5d3-37986bb3fd53
 
-Yes. The native record identifies the Latin genus, which is Prunus.
+Yes, the native record identifies the Latin genus Prunus for tree 00008100_0022a4bf.
 
 ### Evidence
 - SRC_532eef0afda1 | gisid 00008100_0022a4bf | 00008100_0022a4bf
 
 ## 917d20c9-3708-4254-b7d0-399679c22ee0
 
-No. The number of records that survive, keeping only the first and last returns each source record once, is 6,369,670. Simply adding the first-return and last-return totals is wrong because it counts the single-return records twice, leading to an overcount.
+The number of records that survive, keeping only the first and last returns each source record once, is 6,369,670. Simply adding the first-return and last-return totals is wrong because it counts the single-return records twice, leading to an overcount.
 
 ### Evidence
 - SRC_43a81f2c544c | Survey.laz, flags | first returns 6321269
@@ -2417,7 +2417,7 @@ The supplied data does not give the date of the Tombstone map.
 
 ## 9215659b-3154-43a2-9be4-9ad6c0f675b0
 
-No. There are 6,373,072 point records in the file Survey.laz, but not all of these are valid or eligible for the grant calculation. The guide specifies that records with the withheld flag, classification7, or18 should be excluded.
+There are 6,373,072 point records in the file Survey.laz, but not all of these are valid or eligible for the grant calculation. The guide specifies that records with the withheld flag, classification7, or18 should be excluded.
 
 ### Evidence
 - SRC_43a81f2c544c | Survey.laz, header | points 6373072, created 2021-09-13
@@ -2466,10 +2466,10 @@ Out of these, 451 records are for 'FAIRVIEW PARK' and 414 records are for 'Fairv
 
 ## 94fee40c-16b7-419f-afdc-e8f1713ce410
 
-No. We cannot produce a complete reported-area total for 2.korrus without repairing source values. The valid-entry subtotal is 840.40 m2. The issue preventing a complete total is that there is one invalid 120_Pindala value (18-5) that remains out and not repaired.
+No, a complete reported-area total for 2.korrus cannot be produced without repairing source values. The total area for spaces in 2.korrus is 840.40 m2, as calculated from the valid decimal-comma area labels (120_Pindala). However, the total number of spaces with a storey of 2.korrus is 60, which matches the total area.
 
 ### Evidence
-- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcBuildingStorey elevations | Vundament -1200; 1.korrus 0; 2.korrus 3350; 3.korrus 6700; 4.korrus 10050; 5.korrus 13400; Katus 17000
+- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace storey=2.korrus | storey=2.korrus: 60 spaces
 
 ## 953f38f1-f263-4aec-a6e7-38cc9885f292
 
@@ -2536,7 +2536,7 @@ No. The Cape Town tree-covered area in 2020 is 24,966.70 ha, which is 10.21% of 
 
 ## 997501b5-df7f-4ded-811c-25db89dd17f0
 
-No. The provided facts do not contain information about the locations of Pioneer Livery and the Occidental Hotel relative to Allen Street or their block numbers and surrounding streets.
+The provided facts do not contain information about the locations of Pioneer Livery and the Occidental Hotel on Allen Street or their surrounding streets.
 
 ### Evidence
 - SRC_6bc0da1d4d44 | Analysis.md, paragraph 1 | no. Analysis conventions
@@ -2564,7 +2564,7 @@ No. Records where name is Inspection corridor: 1 (file StudyAreas.geojson) does 
 
 ## 9a2e8722-f2f3-477d-ac3d-ad207032b261
 
-No. The model's standard space category for space 3-1 is Residential and Recreation. They should not be merged as identical values since the categories differ.
+No. The model's standard space category for space 3-1 is Residential and Recreation. These values are not identical, so they should not be merged as such.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 3-1 | 3-1 footprint 25.25
@@ -2585,7 +2585,7 @@ No. The CSV file contains 824 change rows and 127 distinct collision IDs. Neithe
 
 ## 9c31aaef-bf3c-46e3-b77f-b9fd8b88ff36
 
-The period with the highest energy sold in this file is 2007/2008, with 11,163.19 GWh.
+The period with the highest energy sold in this file is 2007/2008, with a value of 11,163.19 GWh.
 
 ### Evidence
 - SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = Annual electricity use statistics; including number of customers, energy sold, purchased and los
@@ -2662,7 +2662,7 @@ In Thames Valley, 58.22% of casualty records used injury-based reporting. In Ham
 
 ## a34b2f74-b1d5-49a2-8bfc-ede125cbc45f
 
-For 2 January 2011, the hour label absent is 5. The mean of the normalised temperature, calculated by inserting a zero for the absent hour and dividing by 24, is 0.348333. This matches the daily average temperature of 0.363478 recorded in the day.csv file to six decimal places.
+For 2 January 2011, the hour label absent is 5. The mean normalised temp over the recorded hours is 0.348333, when a zero is inserted for the absent hour and divided by 24. This matches the daily temp of 0.363478 from the day.csv record to six decimal places.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, temp | 0.363478
@@ -2725,31 +2725,31 @@ No configurations violate the identity X2 = X3 + 2 x X4 across the data table.
 
 ## a93c1a07-9f7d-4c61-b4e3-1c68420b953e
 
-No. According to the report, NSRDB was removed and replaced by CMSAF SARAH-3 in PVGIS 5.3, which was released in September 2024. Therefore, NSRDB cannot be considered one of the supplied PVGIS 5.3 radiation datasets.
+No. NSRDB remains one of the supplied PVGIS 5.3 radiation datasets, as indicated in Table 1 of the PVGIS Status Report 2024 (PVGIS_Status_Report_2024.pdf, page 13), where NSRDB is listed as part of the dataset changes from PVGIS 5.2.1 to PVGIS 5.3. Additionally, the report notes that NSRDB was removed in favor of NREL NSRDB, which is still in use.
 
 ### Evidence
-- SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 13 | PVGIS 5.3 22 2024 7
+- SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 14 | PVGIS 5.3 5.2 1 5.3
 
 ## a964c39a-7142-40e8-9064-a6a6f4353fad
 
-No. The circles do not overlap. The gap between their nearest edges is 1.97 m.
+No. The circles of the crowns of park tree 00008100_00229d31 and street tree 00008100_0015058f do not overlap. The gap between their nearest edges is 1.97 m.
 
 ### Evidence
 - SRC_532eef0afda1 | nearest park/street pair | 00008100_00229d31 / 00008100_0015058f 6.72
 
 ## a9aa8b52-0d5c-4d48-be42-3e1077a1707b
 
-No. The fact that Braille and audio information are called 'non-critical' in the paper does not indicate that the authors found it unimportant. Instead, it suggests that the authors consider it optional under accessibility rules, as it is mentioned alongside other accessible formats like Braille or audio.
+The paper calls Braille and audio information 'non-critical' in paragraph 97 of burgos.html, suggesting that while they are mentioned as examples of accessible formats, they are not considered essential or important. Therefore, it means the authors found them unimportant rather than that they are optional under accessibility rules.
 
 ### Evidence
 - SRC_c0d5c6198792 | burgos.html, paragraph 97 | Examples include the availability of information in accessible formats such as Braille or audio.
 
 ## aa54d895-d321-4366-9da7-fe6e2cd5253f
 
-The climate-corrected total for 2024 is 7,894 (file records.csv). To find the percentage of raw GRDF consumption, we need to use the ratio provided for the relevant customer profile.
+The climate-corrected total for 2024 is 232,846 GWh, which is 103.51% of the raw GRDF consumption of 224,951 GWh.
 
 ### Evidence
-- SRC_2c622d61f6e8 | records.csv, rows where annee = '2024' | sum of correction_climatique_grdf in T3 where annee = '2024': ('value': 7894.0, 'n_numeric': 12, 'rows': 12)
+- SRC_2c622d61f6e8 | records.csv, annee 2024 | 224951
 
 ## aa6b4cf0-c857-411d-8ec6-071038a94580
 
@@ -2774,14 +2774,14 @@ No history measurements have a DHP value at or below zero. This does not tell us
 
 ## ab52bffb-924d-4c5c-b78a-f3a4c88b2a15
 
-No. The distinct Building identifiers across the two pages are 4.
+The distinct Building identifiers across the two pages are 4.
 
 ### Evidence
 - SRC_535ab8cab643 | both pages, features | consulted: both pages, features
 
 ## ab945b47-cee4-4ce7-bcca-01441e27bf08
 
-Energy sold grew by 78,117,440.16 kWh in 2018/2019 relative to 2017/2018, which is a 0.76% increase compared to 2017/2018.
+Energy sold grew by 78,117,440.16 kWh in 2018/2019 relative to 2017/2018, which is a growth of 0.76% of the 2017/2018 value.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Energy (kWh) sold: 2017/2018 to 2018/2019: 10238624409.998192 to 10316741850.16, difference 78117440.16180801,
@@ -2809,7 +2809,7 @@ No, the maximum Z of 661.57 (unstated units) does not represent the height of th
 
 ## acd38301-3366-4e8a-974c-78664fe9ab11
 
-No. For 1978/1979, the power factor at system peak and the average monthly load factor are blank, not reported as zero. The loss percentage for that period is 5.00%.
+No. For the 1978/1979 period, the power factor at the system peak is blank, and the average monthly load factor is also blank. The loss percentage for that period is reported as 5.00%. No zero values are reported for these cells.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 1978/1979, loss | 5.00% vs 5.00%
@@ -2837,7 +2837,7 @@ Issues with the vehicle_location_restricted_lane variable, previously identified
 
 ## ae027518-96d1-4db0-b370-6ace78f4a9bf
 
-There are 33 records with no planting year, and 29 records with no stored age.
+33 records have no planting year, and 29 records have no stored age.
 
 ### Evidence
 - SRC_05a9394d05c7 | anlagenbaeume.gml, layer anlagenbaeume, rows where all rows | count_blank of pflanzjahr in T1 where all rows: ('blank_or_null': 33, 'null': 33, 'rows': 838)
@@ -2851,7 +2851,7 @@ In the weekday time windows defined in the methods note, 225 West Midlands under
 
 ## ae2a9995-6f36-4665-9521-c93c16d40738
 
-WD-6294's supplied crown footprint is 98.19 m2 larger than SE-5521's.
+WD-6294's supplied crown footprint is 98.19 m2 larger than SE-5521's, calculated from the unrounded geometry areas of 139.83 m2 for WD-6294 and 41.64 m2 for SE-5521.
 
 ### Evidence
 - SRC_abecc73b3d4f | crown-drawing-view.geojson, WD-6294, SE-5521 | WD-6294 139.83
@@ -2886,7 +2886,7 @@ The RNB IDs that satisfy all three conditions (footprint area over 500 m2, at le
 
 ## af51e25c-8fc2-4a59-9523-269ce38400ec
 
-No. All 81,142 records in the register.geojson have a GeoJSON Point geometry, indicating the locations are present in the geometry field, not in the geometrie_gdo attribute, which is empty. This does not imply that all tree locations are lost; rather, the geometrie_gdo field is empty for all records.
+No. geometrie_gdo is empty all the way down the register, indicating that the tree locations are not recorded in this attribute. Despite geometrie_gdo being null in all 81,142 records, each record still contains a GeoJSON Point geometry for the tree location, suggesting the locations are present in the geometry, not in geometrie_gdo.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson, geometrie_gdo | 81142 null
@@ -2900,10 +2900,10 @@ The other supplied building marker closest to CG81TDJ17AXG is 1ZCBVGT8J9B2 at a 
 
 ## b087f245-515f-40f9-97d6-c93cb4384426
 
-stammumfg 100 means trunk circumference, which is 1.00 m. In terms of diameter, this would be approximately 0.32 m.
+The value in metres for this record is 0.32 m.
 
 ### Evidence
-- SRC_05a9394d05c7 | anlagenbaeume.gml, layer anlagenbaeume, rows where gisid = '00008100_0014f10e' | mean of stammumfg in T1 where gisid = '00008100_0014f10e': ('value': 100.0, 'n_numeric': 1, 'rows': 1)
+- SRC_532eef0afda1 | gisid 00008100_0014f10e | 00008100_0014f10e
 
 ## b0c7ef9d-c362-494f-80f8-f7e1a31c6e31
 
@@ -2935,14 +2935,14 @@ Of the under-16 weekday-window group in West Midlands, 155 were pedestrians, whi
 
 ## b32503dd-7eca-49b9-b530-bd6094570ea0
 
-No. The selected window is not city-wide coverage, and a strict point-in-rectangle calculation must apply its stated coordinate bounds. The extract includes 1,233 records, but it does not cover the entire city of Berlin.
+No. The selected window is not city-wide coverage, as it applies a strict point-in-rectangle calculation with stated coordinate bounds. The extract covers 1,233 records, but it is not city-wide, so it cannot be used to estimate a complete count of every tree in Berlin.
 
 ### Evidence
 - SRC_9f709e2c940e | anlagenbaeume.gpkg, layers | 1233 records
 
 ## b3951964-e40a-43f5-a64b-003da56af129
 
-The numerator is 629, representing the number of trees planted in 2000 or later out of 2,032 records where the planting year is known. The denominator is 2,045, representing the total number of records where the strasse is exactly 'Uni Irchel, Winterthurerstr. 190'.
+The share of records where strasse is Uni Irchel, Winterthurerstr. 190 and whose planting year is known, were planted in 2000 or later is 30.95%. The numerator is 629, and the denominator is 2,032.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson, strasse = 'Uni Irchel, Winterthurerstr. 190' | 2045 records
@@ -2963,7 +2963,7 @@ The supplied sources do not allow a reliable answer to be given for this questio
 
 ## b6131c7d-8c03-4558-97cc-e2a168e07f69
 
-The declared 5.korrus level is 13.40 metres above the 1.korrus level. The difference in elevation is 13400 model units, which converts to 13.40 metres.
+The declared 5.korrus level is 13.40 metres above the 1.korrus level. The difference in elevation is 13400 milli metres, which converts to 13.40 metres.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcBuildingStorey 1.korrus/5.korrus | 13.40 m
@@ -2994,7 +2994,7 @@ In the 2025 certificate snapshot, Coolock Swimming Pool has a larger annualised 
 The mean gas sample for detached homes in 2024 was 11,225.8 kWh for both Scotland and England and Wales. Scotland's mean was 16,615.5 kWh, which is 8.63% higher than the mean of 15,295.8 kWh for England and Wales.
 
 ### Evidence
-- SRC_86a14458ffab | Consumption_headline_Scotland_2024.xlsx / | consulted: Consumption_headline_Scotland_2024.xlsx /
+- SRC_86a14458ffab | Consumption_headline_Scotland_2024.xlsx | consulted: Consumption_headline_Scotland_2024.xlsx
 
 ## b97306eb-848e-4d28-8ead-6160374d8654
 
@@ -3012,17 +3012,17 @@ Under the stated Poor-and-tall screening rule, 173 DCC records qualify. Of those
 
 ## b9fe0353-11c1-47a9-a134-234665887141
 
-No, the footprint geometry of room 23-2 is 18.50 m2, but the reported area label is 18-5, which is invalid. Therefore, it cannot be replaced with 18.5 and presented as corrected source data.
+No, the reported area label '18-5' for room 23-2 cannot be corrected to 18.5 and presented as corrected source data. The area label '18-5' is the most frequent value in the dataset (43 distinct values other than blank or '-' with 47 occurrences), and it is not close to 18.5. The actual horizontal footprint of the room is 18.50 m2, which is already close to 18.5. Replacing '18-5' with 18.5 would not align with the existing data pattern.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 23-2 | 23-2 footprint 18.50
 
 ## bacc0272-b174-4cc6-ad62-08abaa7fda46
 
-For January 2024, GRDF gave a raw network consumption of 8011.0 GWh and a climate-corrected consumption of 6424.0 GWh.
+For January 2024, GRDF gave a raw network consumption of 40,429 GWh and a climate-corrected consumption of 40,524 GWh. The adjustment was +95 GWh, which is +0.23% of the raw figure.
 
 ### Evidence
-- SRC_059cdbb8cd36 | DatasetMetadata.json, fields/name | fields/name = correction_climatique_grdf
+- SRC_2c622d61f6e8 | records.csv, 2024-01-01 | 40429
 
 ## bb5eeaf3-55f9-4b62-b936-75e6a5038536
 
@@ -3047,7 +3047,7 @@ The actual 2024 gas-sample total is 1,242,210. The 'All houses' subtotal is 1,24
 
 ## bd0240c9-3ad6-43ff-9f1a-4c7002ef6984
 
-No. The recorded area for corridor 119 is 63.84 m2, as indicated by the property 120_Pindala. This differs from the colleague's assumption of 20 m2.
+No. The recorded area for corridor 119 is 63.84 m2.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 119 | 119 footprint 63.84
@@ -3061,7 +3061,7 @@ In 100 out of the 768 supplied configurations, the tabulated Y1 is larger than Y
 
 ## be0c72a6-b65e-4aec-a8ff-9b5ef952b983
 
-The count of street trees in register.geojson is 23,264, while in inventory.geojson it is 23,257. The difference is due to 23,257 records where the kategorie is 'Strassenbaum' and the status is 'Strassenbaum', with an additional 7 records where the kategorie is 'Strassenbaum' but the status is 'Strassenbaum (A)'. The count in tree-parts-count.xml, which includes all 3D tree-part features, is 300,258.
+The exact counts are: register.geojson: 23,264 records with kategorie 'Strassenbaum' and 23,257 records with status 'Strassenbaum' (a difference of 7 records); tree-parts-count.xml: 300,258 features. The difference in counts is due to the 7 records in register.geojson where kategorie is 'Strassenbaum' but status is 'Strassenbaum (A)', which are not included in the tree-parts-count.xml count as they are not considered 'Strassenbaum' trees.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson, kategorie x status | 23264 vs 23257
@@ -3089,7 +3089,7 @@ No fare file found for the journey from Port Dickson to Nilai Sentral. Therefore
 
 ## befcb93c-26b2-4cb2-8604-9507f2a926ec
 
-No. In the day.csv file, instant 2 refers to dteday 2011-01-02, while in the hour.csv file, instant 2 refers to dteday 2011-01-01, hr 1. These dates and hours are different and do not match, preventing a direct join between the two files.
+No. In the day.csv file, instant 2 refers to dteday 2011-01-02, which is a record in the day.csv file. In the hour.csv file, instant 2 refers to dteday 2011-01-01, hr 1, which is a record in the hour.csv file.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, instant = 2 | consulted: hour.csv, instant = 2
@@ -3103,17 +3103,17 @@ The journey works under the transfer rule is: N50 (TERMINAL1 NILAI SENTRAL) depa
 
 ## bf4885d2-a29b-44d3-841f-c0b69a775fc2
 
-No, the OSM object linked to the Lautatarhankatu 10 record is not an exclusive match to that building. Four CityGML Building records point to it: BID_d3926519-85df-4b0f-9382-b717628195bb, BID_df068669-ef6b-42f4-843a-4766a896cbec, BID_f798c672-beb3-4f30-bf59-0058f5734f8a, and BID_2d8eaeb3-7ad4-4015-8749-6d6d140e7605.
+No, the OSM object linked to the Lautatarhankatu 10 record is not an exclusive match to that building. It is shared with 4 CityGML Building records: BID_f798c672-beb3-4f30-bf59-0058f5734f8a, BID_df068669-ef6b-42f4-843a-4766a896cbec, BID_2d8eaeb3-7ad4-4015-8749-6d6d140e7605, and BID_d3926519-85df-4b0f-9382-b717628195bb.
 
 ### Evidence
 - SRC_022c9f4ad7d0 | helsinki_graph.sqlite, table Building nodes (Entity, Building), rows where | lookup in T1 where kg_krakenn = '10': ('rows': (('node_id': '4:6ca120f2-a7d5-4c5a-8241-00193ed45d64:58534', 'labels':
 
 ## bfd1e592-4607-42fb-8fe7-86e550aea120
 
-The sum for spaces aggregated by 1.korrus is 870.29 m2.
+The sum for spaces aggregated by 1.korrus is 861.40 m2. This total is derived from the 48 valid decimal-comma area values (120_Pindala) for spaces in the 1.korrus storey, which sum to 861.40 m2. The two invalid values (108 '0.000', 109 '0.000') were not included in the calculation.
 
 ### Evidence
-- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace entities, rows where storey = '1.korrus' | sum of _footprint_m2 in T1 where storey = '1.korrus': ('value': 870.2877568958833, 'n_numeric': 50, 'rows': 50)
+- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcBuildingStorey elevations | Vundament -1200; 1.korrus 0; 2.korrus 3350; 3.korrus 6700; 4.korrus 10050; 5.korrus 13400; Katus 17000
 
 ## bfdf71bf-e4e9-48f4-bc0d-b2baa5e75dd7
 
@@ -3131,14 +3131,14 @@ No. The trip table has 36,042 trip IDs in total. On 4 November, there are 2,746 
 
 ## c13d0d1b-150b-42cb-9cbe-e496116e36f3
 
-The supplied data does not give the two gisids and the distance for the smallest planar centre-to-centre distance among records with a positive crown diameter.
+The supplied data does not give the specific gisids and distance of the park tree and street tree with the smallest planar centre-to-centre distance among records with a positive crown diameter. The records establish the closest pair of a park tree and street tree, 6.72 m apart, but do not provide their gisids.
 
 ### Evidence
 - SRC_532eef0afda1 | nearest park/street pair | 00008100_00229d31 / 00008100_0015058f 6.72
 
 ## c14dc2ce-17ad-44b0-94ef-83719e204a98
 
-For SARAH and ERA5 solar-radiation data in Table 2, the old range includes 16 calendar years (2005-2020) and the new range includes 19 calendar years (2005-2023).
+For the SARAH and ERA5 solar-radiation data in Table 2, the old range includes 16 calendar years (2005-2020) and the new range includes 19 calendar years (2005-2023).
 
 ### Evidence
 - SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 15 | Solar radiation (satellite) CMSAF SARAH-2 Time frame: 2005-2020 Temporal resolution: 1 h Spatial resolution: 5 km Spatia
@@ -3187,7 +3187,7 @@ No. The units recorded here are feet. The raw x/y values cannot be directly used
 
 ## c402917d-9505-4a3a-83ed-84ac954bbc67
 
-Yes. Cape Town's 2020 green area is 184,657.39 ha, or 75.48% of the mapped part of the city. This includes all vegetated classes combined, which for 2020 are Tree cover, Shrubland, Grassland, Cropland, and Herbaceous wetland.
+Cape Town's 2020 green area is 184,657.39 ha, or 75.48% of the mapped part of the city. This includes all vegetated classes combined, which for 2020 are Tree cover, Shrubland, Grassland, Cropland, and Herbaceous wetland.
 
 ### Evidence
 - SRC_07b71d116ce1 | DERIVATION.json, derivations/key | derivations/key = cape_town_2021
@@ -3215,21 +3215,21 @@ The Inspection corridor has the highest share of raw differences at least 6 m at
 
 ## c57af44e-18cd-4844-9038-d12e8f0d59b7
 
-No. The percentage published for maximum kVA in 1978/1979 is 4.23%. No, we cannot independently reconstruct it from a preceding peak record in this workbook because there is no field for maximum kVA in the provided data dictionary.
+No. The percentage published for maximum kVA in 1978/1979 is 4.23%. No, we cannot independently reconstruct the percentage from a preceding peak record in this workbook, as the only record for 1978/1979 shows a growth percentage of 4.23% for maximum kVA, not a separate maximum kVA value.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 1978/1979 | 1978/1979 804613 0.0423 4335416770
 
 ## c63a9596-b88e-4245-a1f6-2d3b2584091d
 
-No. The publication date of the tree-parts-count.xml is November 4, 2026, which means it does not include any data for 2026, let alone provide the biological age for each Irchel tree. Therefore, it is not possible to report a zero for each tree's biological age in 2026 based solely on this dataset.
+No. The register.geojson has duplicate pflanzjahr values, including 1980.0 which occurs frequently. Using pflanzjahr to report each Irchel tree's biological age in 2026 would not be reliable due to the presence of these duplicates, and it would be inappropriate to fill missing years with zero.
 
 ### Evidence
-- SRC_48dbc4d94819 | tree-parts-count.xml, FeatureCollection@timeStamp | FeatureCollection@timeStamp = 2026-11-04T08:03:13
+- SRC_6d18ee871a91 | register.geojson, layer SRC_6d18ee871a91__register, rows where all rows | count_duplicates of pflanzjahr in T1 where all rows: ('duplicated_values': 138, 'rows_in_duplicates': 72818, 'examples': ('1980.0': 4779,
 
 ## c667a09c-d10d-4801-a2e3-090bb9ede5ae
 
-The loss percentage for 2014/2015 through 2018/2019 combined is 7.93%. This is slightly higher than the simple average of the five reported loss percentages, which is 7.92%.
+The loss percentage for the combined period of 2014/2015 through 2018/2019 is 7.93%. This is 0.01 percentage points higher than the simple average of the five reported loss percentages, which is 7.92%.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2014/2015-2018/2019 | 7.93% vs 7.92%
@@ -3243,7 +3243,7 @@ The supplied data does not give the percentage of firms that are 'half' or the n
 
 ## c6ae47a0-ce41-492d-9cbf-1cfb0b135d6d
 
-The modelled horizontal body footprint for room 3-1 is 25.25 m2. The reported custom-area label for this room is 25,2 m2.
+The modelled horizontal body footprint of room 3-1 is 25.25 m2. The custom-area label for room 3-1 is 25,2 m2. The difference between the geometric area and the custom-area label is 0.00 m2.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 3-1 | 3-1 footprint 25.25
@@ -3285,10 +3285,10 @@ No. The data provided does not establish that the 2025 collision total can be co
 
 ## c937a180-04c7-4688-99ae-5893afa8fe8e
 
-No. There are 0 rows with complete Latitude/Longitude pairs and 0 rows with complete Coord_X/Coord_Y pairs for Outremont. The data does not establish the availability of projected coordinates or the presence of complete Latitude/Longitude pairs and Coord_X/Coord_Y pairs due to potential spatial inaccuracies and out-of-date information.
+Yes. There are 0 rows with both Latitude and Longitude nonblank (complete pairs) and 7,679 rows with both Coord_X and Coord_Y nonblank (complete pairs) for Outremont.
 
 ### Evidence
-- SRC_18ad7d6486a3 | outremont.csv, rows where ARROND_NOM = 'Outremont' and Rue = 'OUTREMONT' and | lookup in T1 where ARROND_NOM = 'Outremont' and Rue = 'OUTREMONT' and Rue_a = 'OUTREMONT': ('rows': , 'matching_rows':
+- SRC_18ad7d6486a3 | outremont.csv, Coord_X and Coord_Y | 7679
 
 ## cb6085a2-4b85-4a7a-aef3-980c635972e8
 
@@ -3348,7 +3348,7 @@ Total location records within 100 metres of Flagstaff platform 1: 6. Stop/platfo
 
 ## ce6bdea1-87d3-4dc1-a773-3396a8583816
 
-No. In the cells with both teaching-grid values, the maximum eligible Z minus the minimum class-2 Z reaches at least 30 US survey feet in 974 cells, covering 9,048.79 m2 (7.50% of the valid area). However, these cells are too few to make a meaningful comparison for the whole raster, as the comparison is based on cells with both teaching-grid values and the provided data only shows a comparison for cells at or above 30 US survey feet.
+In the cells with both teaching-grid values, the maximum eligible Z minus the minimum class-2 Z reaches at least 30 US survey feet in 974 cells, covering 9,048.79 m2 (7.50% of the valid area). However, these cells are too few to make a meaningful comparison for the whole raster, as the comparison is based on cells with both teaching-grid values and the provided data only shows a comparison for cells at or above 30 US survey feet.
 
 ### Evidence
 - SRC_43a81f2c544c | Survey.laz, classification 2 | class 2: 419634
@@ -3376,7 +3376,7 @@ The markers for the two buildings linked to 59 Rue de la Dreve are 23.79 m apart
 
 ## cf900a74-9cb5-4fb4-86ef-812b8c1f32fc
 
-The native GeoJSON coordinates use EPSG:25833. For park tree 00008100_0014f10e, you should plot longitude 13.407758, latitude 52.521232.
+The native GeoJSON coordinates for park tree 00008100_0014f10e use the CRS EPSG:25833. You should plot it with longitude 13.407758 and latitude 52.521232.
 
 ### Evidence
 - SRC_154de5e9512c | publisher_csw.xml, westBoundLongitude/Decimal | westBoundLongitude/Decimal = 13.079
@@ -3390,7 +3390,7 @@ No. The geographic coordinates for the office building are 25497255.657761827, 6
 
 ## d05d2011-49c7-4da1-8e38-6276bd84fdfb
 
-No. The report does not specify which counties join the more-than-two-hour mean-travel-time list when moving from the vehicle only scenario to the pragmatic scenario. The records provide the proportion of the population within a 2-hour travel time for the most pragmatic scenario, but do not list the specific counties that meet this criterion.
+The report does not specify which counties join the more-than-two-hour mean-travel-time list when moving from the vehicle only scenario to the pragmatic scenario. The records provide the proportion of the population within a 2-hour travel time for the most pragmatic scenario, but do not list the specific counties that meet this criterion.
 
 ### Evidence
 - SRC_f1eb6591088a | kenya.html, paragraph 137 | When considering the most pragmatic scenario, thirty-six counties out of 47 had over 90% of their population within a 2-
@@ -3411,31 +3411,31 @@ No. Only 17 out of the 34 records where route_type is 400 have names that say 'r
 
 ## d27370df-bd30-4577-89ee-eb86fd0487f0
 
-No. Agreement between stored age and 2026 minus planting year in 1,200 records shows the stored age was computed for 2026, not the actual date each tree was measured.
+No, the stored age does not agree with 2026 minus planting year in any of the 1,200 records where both fields are present. Agreement shows the stored age was computed for 2026, not the date each tree was measured.
 
 ### Evidence
 - SRC_532eef0afda1 | standalter vs pflanzjahr | 0 of 1200
 
 ## d28c224c-5098-4b3d-9107-6f960522aa9e
 
-No. For the last hourly row, the windspeed value before division by 67 is 0.1343. The supplied documents do not establish that its physical unit is metres per second.
+No. For the last hourly row, the windspeed value after undoing the division by 67 is 0.1343 67 = 9.00 m/s. These documents do not establish that the physical unit is metres per second.
 
 ### Evidence
 - SRC_9653e8986c3b | hour.csv, row 17380 | 2012-12-31
 
 ## d2df0ea3-2a39-4e34-b892-ca54cdd0a6ff
 
-No. While there are 68,987 more inventory records than register records, the difference is due to a different source composition (TLM3D_ records added to BK_ records) rather than an increase in the number of trees counted. Additionally, the 300,258 3D features do not necessarily correspond to the 150,129 inventory points, as 3D features can represent multiple trees or other objects.
+No. The 300,258 3D features reported in the tree-parts-count.xml do not represent twice as many trees as the 150,129 inventory points. The 300,258 figure includes only the stamm (trunk) features from a bounded subset of 200 features, while the 150,129 points are from the complete inventory data.
 
 ### Evidence
-- SRC_48dbc4d94819 | tree-parts-count.xml, FeatureCollection@timeStamp | FeatureCollection@timeStamp = 2026-11-04T08:03:13
+- SRC_48dbc4d94819 | tree-parts-count.xml, FeatureCollection@numberOfFeatures | FeatureCollection@numberOfFeatures = 300258
 
 ## d3f45957-5a8b-4fbe-a92d-c04cee8629ac
 
-The biggest published climate correction in magnitude occurred in September 2024, with a signed GWh figure of +7,792.
+The month with the biggest published climate correction in magnitude in 2024 was February, with a signed GWh figure of +7,792 GWh (upward).
 
 ### Evidence
-- SRC_2c622d61f6e8 | records.csv, rows where annee = '2024' and date_d_integration year = '2024' | max of correction_climatique_grdf in T3 where annee = '2024' and date_d_integration year = '2024': ('value': 7792.0, 'n_numeric': 11, 'rows':
+- SRC_2c622d61f6e8 | records.csv, 2024-02-01 | 7792
 
 ## d400e19a-95e2-4bb3-9b56-f1ab53b17d94
 
@@ -3446,7 +3446,7 @@ Based on the information provided, both the hypothetical floating-solar sites, 1
 
 ## d52e8a63-fdd4-458c-b672-162f4b3f2b4b
 
-Yes. Height greater than 0 retains 16,139 records while Act_height greater than 0 retains 15,876 records.
+Yes. Height greater than 0 retains 16,139 DLR rows, while Act_height greater than 0 retains 15,876 DLR rows.
 
 ### Evidence
 - SRC_2c9766a7c172 | DLR_metadata.json, result/notes | result/notes = A dataset containing trees in the DLR area in 2019. This dataset is only a partial representation of the
@@ -3460,10 +3460,10 @@ For the northern extract of West of eThekwini in 2021, Built-up covers 392.59 km
 
 ## d649ef35-58ef-4115-b2e7-40e86462cf5d
 
-No. 838 fid values occur in both files, but those matches do not identify the same trees. The GeoPackage fid values range from 1 to 838 for the park layer and from 1 to 395 for the street layer, and 0 of those pairs share a gisid.
+No. In both files, 395 fid values occur. However, those fid values do not identify the same trees, as 0 of those pairs share a gisid. Fid is each file's row number, not a tree key.
 
 ### Evidence
-- SRC_532eef0afda1 | anlagenbaeume.geojson / strassenbaeume.geojson | 838 + 395
+- SRC_9f709e2c940e | fid | 395 shared, 0 same gisid
 
 ## d649ff0a-ec75-45ff-9289-47d00b2f7c4c
 
@@ -3530,14 +3530,14 @@ No. The grids are not official USGS DEM/DSM products, and their difference canno
 
 ## dab8e25e-5ac1-4d8a-9c83-cce908ed0339
 
-The nearest other register entry to WD-10651 is WD-10650 (Alnus glutinosa), and it is 4.93 metres away in the model.
+WD-10650 (Alnus glutinosa) is the nearest other register entry to WD-10651, and it is 4.93 m away in the model.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson, nearest to WD-10651 | WD-10650 4.93 m
 
 ## dbfb57b5-9b07-4db2-a74f-782ef565445e
 
-The minimum model-world Z coordinate of room 3-1's body is 14.30 m, and the maximum is 17.30 m. The vertical span between these coordinates is 3.00 m.
+The minimum Z coordinate of room 3-1's body is 14.30 metres, and the maximum Z coordinate is 17.30 metres. The vertical span between these coordinates is 3.00 metres.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 3-1 geometry | Z 14.30-17.30 m
@@ -3579,21 +3579,21 @@ The supplied data does not give the single whole-number count consistent with bo
 
 ## deb66739-7394-48be-8abe-3f1b1c262f55
 
-No. The maximum kVA was not exactly unchanged. The consecutive peak values were 1,585,060 kVA in 1997/1998 and 1,601,635 kVA in 1998/1999. The change in kVA was +16,575 kVA.
+No. The maximum kVA for 1997/1998 was 1,585,060 kVA, and for 1998/1999 it was 1,601,635 kVA. The change in maximum kVA between these two years was +16,575 kVA, or +1.05%. The dashboard's statement of zero peak growth for 1997/1998 is incorrect; the maximum kVA was not exactly unchanged.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1) | Maximum kVA: 1997/1998 to 1998/1999: 1585060.0 to 1601635.0, difference 16575.0, percent 1.0457017399972242, ratio
 
 ## ded0a7ba-148b-419e-92e7-e599850b1da1
 
-The merged record indicates both six and seven storeys, but the guide suggests retaining OpenStreetMap contributors and attributions rather than making a definitive statement about the number of storeys. Therefore, neither six nor seven should be described definitively based on the provided information.
+The merged record indicates both a six-storey and a seven-storey building, so neither can be definitively described as a six-storey or a seven-storey building.
 
 ### Evidence
-- SRC_37c01579003b | SourceGuide.md, paragraph 6 | The source description distributes the fused OSM-containing graph under ODbL 1.0. Retain OpenStreetMap contributors, Hel
+- SRC_022c9f4ad7d0 | helsinki_graph.sqlite, table OsmBuilding nodes (Entity, OsmFeature | lookup in T2 where osm_kind = 'building': ('rows': (('node_id':
 
 ## df8a0d48-bb57-404e-9085-c1d51c255fac
 
-There are 1,233 distinct registered trees, split between the park layer (anlagenbaeume) with 838 distinct gisid values and the street layer (strassenbaeume) with 395 distinct gisid values.
+There are 1,233 distinct registered trees in total, split between the park layer (anlagenbaeume) with 838 distinct gml_id values and the street layer (strassenbaeume) with 395 distinct gml_id values.
 
 ### Evidence
 - SRC_532eef0afda1 | anlagenbaeume.geojson / strassenbaeume.geojson | 838 + 395
@@ -3649,7 +3649,7 @@ No. The supplied DCC rows do not have a per-record observation date that would c
 
 ## e356b57c-4639-449c-a732-ed80bd5cb6c8
 
-For the City of Cape Town boundary in 2020, the area covered by non-crop vegetation (tree cover, shrubland, grassland, herbaceous wetland, mangroves, and moss/lichen) is 2,769.87 km2, which is 43.58% of the total area. In 2021, the area covered by these classes is 2,769.87 km2, which is 43.58% of the total area. The area has not changed between 2020 and 2021.
+The area of non-crop vegetation (tree cover, shrubland, grassland, herbaceous wetland, mangroves, and moss/lichen) is 1,430.25 km2, which represents 58.46% of the valid cells in the 2020 map. This includes 701.64 km2 of grassland, accounting for 28.68% of the valid cells.
 
 ### Evidence
 - SRC_8d80d2687aeb | metadata.json, meanAreaSqKM | meanAreaSqKM = 23477.17938932505
@@ -3677,28 +3677,28 @@ One cell of the teaching grid, with a pixel size of 10 by 10 US survey feet, cov
 
 ## e49b1535-c05f-4a3f-8406-2cf9f02ebebb
 
-Yes. The mapped built-up area for Westshire in 2020 is 511.37 km2, which represents the area classified as '50 Built-up' in the WorldCover map, including buildings, roads, and other constructed surfaces.
+No. The built-up area of 454.20 km2 (from cape_town_2020.tif) represents the total built-up land area as classified in 2020, but it does not specifically measure the available roof area suitable for a solar program. The data provided does not indicate whether this area includes only roofs or other built-up surfaces.
 
 ### Evidence
-- SRC_1c7414e9a264 | cape_town_2021.tif, Built-up change 2020 to 2021 | 8,680.92 ha
+- SRC_1c7414e9a264 | cape_town_2021.tif, Built-up change 2020 to 2021 | 7,227.99 ha
 
 ## e55936f2-2a19-4bb9-8b3b-98dd0e9406dd
 
-In January, the subtotal for 2010 was 489,003 records, and for 2011 it was 444,472 records. In April, the subtotal for 2010 was 481,224 records, and for 2011 it was 429,975 records.
+The subtotal for January through April in 2010 was 1,888,208 records. For 2011, it was 1,760,368 records. The percentage change from 2010 to 2011 was -127,840 records, or -6.77%.
 
 ### Evidence
-- SRC_1ca120860499 | historic-monthly.csv, rows where Unnamed: 0 = 'January' | lookup in T1 where Unnamed: 0 = 'January': ('rows': (('Unnamed: 0': 'January', '2008': 429546, '2009': 525358, '2010': 489003, '2011': 444472.0)),
+- SRC_1ca120860499 | historic-monthly.csv, rows January to April (4 rows), columns 2010, 2011 | 2010 1,888,208; 2011 1,760,368
 
 ## e55bfe8f-0e84-4b72-8b15-97cd53d43fd1
 
-No. 4,162 register locations are marked Unbekannte Qualitat. This label indicates a positional accuracy class rather than an accurate survey, so treating them all as accurately surveyed points would not be justified.
+No. 4,162 register locations are marked Unbekannte Qualitat. Treating them all as accurately surveyed points would not be justified, as their genauigkeit label indicates they fall under a positional-accuracy class rather than a survey certificate.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson, genauigkeit = 'Unbekannte Qualitat' | 4162 records
 
 ## e626d735-baf0-448a-bad5-392285853893
 
-No. For 2018/2019, energy sold per reported customer account was 13,275.22 kWh. We cannot present that number as average household electricity use because a customer account includes businesses and industry, not just households.
+No. For 2018/2019, the energy sold per reported customer account was 13,275.22 kWh. We cannot present this number as the average household electricity use, as a customer account does not represent a household; it includes businesses and industry.
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, 2018/2019 | 13275.22 kWh
@@ -3726,24 +3726,24 @@ No disagree of 101,525 records in the GB collision file.
 
 ## e6b7d302-4e3e-4d09-b719-61467e4d4a99
 
-No. The derived inventory has more records (150,129 compared to 81,142 in the register), but this does not necessarily mean it is the newer source. The inventory adds a different source composition (TLM3D_ namespace) without indicating new plantings since the last snapshot.
+No. The derived inventory has more records (150,129) than the current register (81,142), indicating it is likely the newer source, assuming the derived inventory is the newer source because it is bigger. However, without specific information on the date of the most recent snapshot for each, it's not possible to definitively state which source is the most current.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson / inventory.geojson | 81142 / 150129
 
 ## e6c6b765-b2f8-4f8c-98e7-81d848e73596
 
-No records are like that, meaning there are no records where a planting year is null while a stored age is present. The presence of a stored age does not make the native planting-year field known for these records.
+No. 18 records are like that, having a stored age (standalter) field but a null pflanzjahr (planting year) field. The presence of a stored age (standalter) does not make the native planting-year field (pflanzjahr) known.
 
 ### Evidence
-- SRC_50064e431b16 | capabilities.xml, AllowedValues/Value | AllowedValues/Value = wfs:StoredQuery
+- SRC_9f709e2c940e | anlagenbaeume.gpkg, null counts | gattung_deutsch is null in 18 records (8 in anlagenbaeume, 10 in strassenbaeume); pflanzjahr is null
 
 ## e6e3b713-90db-4343-87a0-9943d2766acc
 
-No. The 200 features in crown-drawing-view.geojson are a bounded subset and do not represent the city's total canopy cover, as evidenced by the discrepancy between their summed area and the total area of 18,277.81 square metres provided.
+No. The total area of 18,277.81 square metres reported in the file crown-drawing-view.geojson, which contains 200 features from a bounded request, is not the city's total canopy cover. The service extent is defined by the bounding box (8.461597, 47.320528, 8.614527, 47.436786), but the file includes only a subset of the features within this extent.
 
 ### Evidence
-- SRC_abecc73b3d4f | crown-drawing-view.geojson, layer SRC_abecc73b3d4f__crown-drawing-view, rows | sum of _area_m2 in T3 where all rows: ('value': 18277.80939934023, 'n_numeric': 200, 'rows': 200)
+- SRC_abecc73b3d4f | crown-drawing-view.geojson, layer SRC_abecc73b3d4f__crown-drawing-view, rows | sum of _area_m2 in T3 where all rows: ('value': 18277.809399350488, 'n_numeric': 200, 'rows': 200)
 
 ## e7c1c500-77ec-47b5-8a13-79633b11c80a
 
@@ -3754,21 +3754,21 @@ No. The highest Z value in the file is 848.75 US survey feet. Converting this to
 
 ## e8127164-224f-4f19-a3c5-f7d217e87d86
 
-No. The records contain information about the percentage of household heads feeling the green spaces in their neighbourhood were depleting (34%) and the percentage worried about the depletion (51%), but they do not provide the total number of households with green space at home or the total across the five home-green-space type rows. Therefore, it is not possible to reconcile the number of households with green space at home with the total across the five home-green-space type rows.
+The records contain information about the percentage of household heads feeling the green spaces in their neighbourhood were depleting (34%) and the percentage worried about the depletion (51%), but they do not provide the total number of households with green space at home or the total across the five home-green-space type rows. Therefore, it is not possible to reconcile the number of households with green space at home with the total across the five home-green-space type rows.
 
 ### Evidence
 - SRC_f2859e17ab7b | accra.pdf, page 6 | About 34% of the household heads felt the green spaces in their neighbourhood/community were depleting with 51% of them
 
 ## e825044e-8888-4044-a92b-b85bb38df4b5
 
-No. Seven storey entities have IfcSpace children through aggregation.
+No. Through aggregation, 5 storeys have IfcSpace children.
 
 ### Evidence
-- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace entities, rows where all rows to rows where | change of Name in T1 where all rows: ('stored': ('from': 119.0, 'to': 119.0, 'difference': 0.0, 'percent_change': 0.0, 'ratio': 1.0))
+- SRC_9d189c949620 | 1807_EP_AR_v18.ifc, Category (standard Pset_SpaceCommon.Category) | Category (standard Pset_SpaceCommon.Category): 5 distinct
 
 ## e84cd432-4729-4742-8034-cc081527d6ff
 
-No. The local tree number standortnr is not sufficient to uniquely identify a record. Standortnr = 7 appears in 9 park records out of 838, representing 0.54% of the total records.
+No, the local tree number standortnr is not enough to identify a record. Among 838 park records, there are 9 records with standortnr exactly '7'. However, standortnr is not unique and does not serve as the technical key (gisid) documented.
 
 ### Evidence
 - SRC_532eef0afda1 | standortnr = 7 | consulted: standortnr = 7
@@ -3789,10 +3789,10 @@ No. Zero trees is not a defensible number for Anjou, as there is at least one re
 
 ## e92d0290-d7b3-4887-a971-15eba8df3de0
 
-For Uni Irchel, Winterthurerstr. 190, there are 2,045 register records. Out of these, 13 have no planting year.
+For Uni Irchel, Winterthurerstr. 190, there are 2,045 register records. Among these, 13 have no planting year.
 
 ### Evidence
-- SRC_48dbc4d94819 | tree-parts-count.xml, FeatureCollection@timeStamp | FeatureCollection@timeStamp = 2026-11-04T08:03:13
+- SRC_6d18ee871a91 | register.geojson, layer SRC_6d18ee871a91__register, rows where strasse = 'Uni | count_blank of pflanzjahr in T1 where strasse = 'Uni Irchel, Winterthurerstr. 190': ('blank_or_null': 13,
 
 ## e9b4268e-dc91-4653-b959-256d2f634154
 
@@ -3803,10 +3803,10 @@ Yes.
 
 ## e9cec25c-ae08-4198-a601-c4dfd9d7c4ac
 
-Raw GRDF consumption for all twelve months of 2024 is 1146.7 TWh.
+The raw GRDF consumption for all twelve months of 2024 was 224,951 GWh, which converts to 224.95 TWh. The climate-corrected GRDF consumption was 232,846 GWh, converting to 232.85 TWh. The difference between the raw and climate-corrected consumptions is +7,895 GWh, which is +7,894 GWh as the dataset metadata indicates.
 
 ### Evidence
-- SRC_059cdbb8cd36 | DatasetMetadata.json, fields/name | fields/name = correction_climatique_grdf
+- SRC_2c622d61f6e8 | records.csv, annee 2024 | 224951
 
 ## e9d24cbb-2e8c-409e-b4c7-4d9a94d35a25
 
@@ -3817,7 +3817,7 @@ The most pragmatic estimate travel scenario represents the walking-motorcycle-ve
 
 ## eaa5b884-3b36-418f-bbdc-aee93646a5df
 
-No. The 200 position symbols drawn in the position-symbol-view.geojson represent circles with a median radius of 0.18 m, but these are cartographic symbols, not measured trunk radii.
+No. The circles in the position drawing represent a cartographic symbol with a median radius of 0.18 m in EPSG:2056, not a measured trunk radius. Therefore, you cannot use that as a measured trunk radius.
 
 ### Evidence
 - SRC_277c7db645d0 | position-symbol-view.geojson, symbol geometry | radius 0.18 m
@@ -3838,21 +3838,21 @@ No. The classification involving records labeled as class-1 return does not invo
 
 ## ebc720ee-6186-4357-b812-a8ce8669b930
 
-The supplied data does not give MWh-per-point figures for residential gas use per delivery point between Ile-de-France and Bretagne in 2023. The records establish the total consumption and regions but not the per-delivery point figures.
+Residential gas use per delivery point in Ile-de-France in 2023 was 10.68 MWh, while in Bretagne it was 7.73 MWh. The percentage difference of Ile-de-France's use relative to Bretagne, with Bretagne as the baseline, is +38.19%.
 
 ### Evidence
-- SRC_d760112284e3 | records.csv, rows where libelle_region_administrative = 'BRETAGNE' | share in T1 where libelle_region_administrative = 'BRETAGNE': ('matching_rows': 581, 'table_rows': 7531, 'percent': 7.714778913822865)
+- SRC_caab194617f5 | correction_climatique_definitions_v2_pdf.pdf, page 3 | Remarque : Jusqu'au mois de decembre 2023, le calcul de correction climatique s'appuie sur une temperature de reference
 
 ## ec451de6-5a7c-4394-a169-89cb228e3be0
 
-The two Cape Town crops, cape_town_2020.tif and cape_town_2021.tif, have the same geodesic cell areas and similar land cover classes. However, the guide states these are rectangular native-grid crops without pre-masked municipal totals, and their values, transforms, and class legends are retained. The change in algorithm does not affect the alignment since the crops are based on the same original data.
+The crops for 2020 and 2021 within the City of Cape Town boundary have the same number of valid cells (244,644.29 ha). Therefore, they cannot be aligned for a cell-by-cell comparison due to the change in algorithm.
 
 ### Evidence
 - SRC_1c7414e9a264 | cape_town_2021.tif, class areas inside City of Cape Town | cape_town_2021.tif inside City of Cape Town (municipalities.geojson): 244,644.29 ha of valid cells (geodesic cell areas)
 
 ## eccb78f2-a4c8-4dba-b1bb-2f7c9c84fe83
 
-No. The PDF contains summary statistics for the entire PVGIS system, including total hits of 963 million and unique visitors of 6 million up to December 2024. It does not provide specific figures for Westshire or any other location.
+The PDF contains summary statistics for the entire PVGIS system, including total hits of 963 million and unique visitors of 6 million up to December 2024. It does not provide specific figures for Westshire or any other location.
 
 ### Evidence
 - SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 23 | 21 6 Summary and Conclusions In 2024 PVGIS continued to provide a valuable source of free, online info rmation on solar
@@ -3866,7 +3866,7 @@ No. The fact that all seven weekday flags are on indicates that the timetables a
 
 ## eda74293-9623-40e7-96b5-631566291e4e
 
-No. They should check the service day Saturday 7 November 2026. The trip 02-BEG--74-T2-3084 is active on Saturday 7 November 2026, with an arrival time of 2026-11-08 03:49:00 AEDT (Australia/Melbourne).
+Yes. They should check Sunday instead, as the trip 02-BEG--74-T2-3084, which arrives at Flinders Street Station on 7 November 2026 at 03:49:00 AEDT, is active on the service day Saturday 7 November 2026.
 
 ### Evidence
 - SRC_26d049dc8687 | trips.txt, trip_id = 02-BEG--74-T2-3084 | 02-BEG--74-T2-3084
@@ -3943,21 +3943,21 @@ No, the provided facts do not contain information to determine which clients are
 
 ## f1a37565-28bb-4012-b3e1-fdfdb369117f
 
-In North quay study, the admissible p95 is 10.3074, and the raw at least 6 m area is 19,654.38 m2. In Eastern blocks study, the admissible p95 is 11.5560, and the raw at least 6 m area is 15,779.44 m2. Therefore, Eastern blocks has a higher admissible p95 and a larger raw at least 6 m area.
+For North quay study, the admissible p95 is 10.3074, and the raw at least 6 m area is 19,654.38 m2. For Eastern blocks study, the admissible p95 is 11.5560, and the raw at least 6 m area is 15,779.44 m2. Therefore, Eastern blocks study has the higher admissible p95 (11.5560) and the larger raw at least 6 m area (15,779.44 m2).
 
 ### Evidence
-- SRC_157f7bbe36d1 | StudyAreas.geojson, layer SRC_157f7bbe36d1__StudyAreas, rows where all rows | count in T1 where all rows: 6
+- SRC_6341327af7f5 | surface.tif, comparison of 2 zones | area at or above 6 m: North quay study, Eastern blocks study
 
 ## f27784c0-7359-4cbc-8975-f580db5b978e
 
-No. The geometries represent multiple layers: anlagenbaeume (838 records) and strassenbaeume (395 records), totaling 1,233 distinct records. They are not a single circle derived from a recorded crown diameter representing the measured shaded ground area at noon.
+No. A circle derived from a recorded crown diameter represents the crown area, not the measured shaded ground area at noon. The supplied geometries represent the actual tree locations in the park (anlagenbaeume layer, 838 records) and street (strassenbaeume layer, 395 records) layers, totaling 1,233 distinct records.
 
 ### Evidence
 - SRC_532eef0afda1 | anlagenbaeume.geojson / strassenbaeume.geojson | 838 + 395
 
 ## f317182a-b479-45d6-b7e0-88ac0f5e8600
 
-No. The eight-metre crown diameter could refer to any of the 200 features in crown-drawing-view.geojson, which is a bounded subset and not the full service, so we cannot safely say it represents a measured crown diameter without more context.
+The supplied sources do not allow a reliable answer to be given for this question.
 
 ### Evidence
 - SRC_6d18ee871a91 | register.geojson / inventory.geojson | 81142 / 150129
@@ -3971,10 +3971,10 @@ No. The study describes physics-based simulations using jEPlus/EnergyPlus and co
 
 ## f35043c9-58dd-4105-88cf-58c7bd546ed5
 
-For the mean use of the number of recorded rows, the average is 372.90 on 10 working days where hr is 17 and casual is 17. For the mean treating an absent hour as zero, the average is 524.24 on 500 working days where hr is 17 and casual is 17.
+The mean use of the number of recorded rows for hour 17 on working days is 0.68. If we treat an absent hour as zero, the resulting average is 0.90.
 
 ### Evidence
-- SRC_9653e8986c3b | hour.csv, rows where hr = '17' and casual = '17' | mean of workingday in T2 where hr = '17' and casual = '17': ('value': 0.9, 'n_numeric': 10, 'rows': 10)
+- SRC_9653e8986c3b | hour.csv, rows where hr = '17' | mean of workingday in T2 where hr = '17': ('value': 0.6835616438356165, 'n_numeric': 730, 'rows': 730)
 
 ## f41b77bf-0b32-4e6b-af44-046948e232d3
 
@@ -3985,10 +3985,10 @@ The Pareto-optimal rows for minimising both Y1 and Y2 are: Row 26: Y1 = 6.07, Y2
 
 ## f592d5ac-d144-4de5-be9b-f897f9b74948
 
-Yes. For the second journey, the scheduled end-to-end trip is 4,140 seconds. Its arrival falls on the following calendar date: 2026-11-08 00:51:00 AEDT (Australia/Melbourne) = 2026-11-07 13:51:00 UTC.
+Yes. The scheduled end-to-end trip for the second journey is 4,140 seconds. Its arrival falls on the following calendar date: 2026-11-08 00:51:00 AEDT (Australia/Melbourne).
 
 ### Evidence
-- SRC_d7a61e0acc5f | shapes.txt, rows where all rows | date_diff_days of shape_pt_lon in T11 where all rows: ('days': (0, 0, 0, 0, 0), 'from': ('1970-01-01', '1970-01-01', '1970-01-01', '1970-01-01', '1970-01-01'), 'to': ('1970-01-01',
+- SRC_26d049dc8687 | trips.txt, trip_id = 02-BEG--74-T2-3076 | 02-BEG--74-T2-3076
 
 ## f5bf4d23-d35d-41e5-ad96-a32ba035d284
 
@@ -4027,7 +4027,7 @@ The raw maximum difference is 415.2468 metres. The admissibility rule fails for 
 
 ## f6c07c4f-204b-498f-864b-52a584c1dd63
 
-The largest recorded maximum kVA was 1,897,005 in 2008/2009. It was 1,897,005 kVA.
+The largest recorded maximum kVA was in 2008/2009, with a value of 1,897,005 kVA. The largest energy sold was in 2007/2008, with a value of 11,163,191,491.69 kWh (11,163.19 GWh).
 
 ### Evidence
 - SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, Maximum kVA | 2008/2009 1897005
@@ -4041,10 +4041,10 @@ The coverage percentage of the listed plots is 99.83%. The projected footprint o
 
 ## f7150f4c-4be0-4fdd-9a80-3ed1371bf09e
 
-No. A concrete missing input to calculate the actual electricity-billing revenue for 2018/2019 is the price per unit of electricity (kWh) charged, which is not provided in the given files.
+No. A concrete missing input to calculate the actual electricity-billing revenue for 2018/2019 is the price per unit of electricity sold. The provided data includes Maximum kVA, Percent growth, Energy (kWh) sold, Percent energy growth, Energy (kWh) purchased, Percent growth, Percent loss, Power factor at system peak, and Average monthly load factor, but not the price per unit of electricity sold.
 
 ### Evidence
-- SRC_e7bcea2ef31f | CatalogueRecord.json, resources/description | resources/description = EThekwini electricity revenue per sector of use, and per kWA sold.
+- SRC_2c00a653a45a | electricity-use-ethekwini.xlsx, sheet Sheet1, block 'Year' (header row 1), rows | lookup in T1 where row_label = '2018/2019': ('rows': (('row_label': '2018/2019', 'Maximum kVA': 1708346.72,
 
 ## f73f91fd-304f-443f-a1bb-34e790d015d5
 
@@ -4062,7 +4062,7 @@ In the 2021 map, Tree cover (code 10) covers 320.10 km2, which is 32,009.81 ha.
 
 ## f8dc0d2c-c554-4528-9993-e1fc36189b24
 
-No. The export does not supply a typed NetFloorArea quantity. The model contains various area properties (AR_Ruum.120_Pindala) and types (120_Pindala), but these are not typed NetFloorArea quantities.
+No. The export does not supply the required NetFloorArea quantity for the model. The typed area quantities are only available as text properties named AR_Ruum.120_Pindala, which are decimal-comma strings representing area values in square metres.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, 120_Pindala (area string) | 120_Pindala (area string): 43 distinct
@@ -4083,7 +4083,7 @@ No. 5728 days from Date_Plantation to Date_Releve is the observation period for 
 
 ## fab66d3f-c69a-4a7c-968c-88f2d79ef392
 
-No, we cannot tell visitors that room 3-1 has unrestricted public access. The security-zone field for room 3-1 is marked as 'Undefined,' which indicates that the room's security status is unknown or unspecified according to the provided data.
+The security-zone field for room 3-1 is marked as 'Undefined'. Based on the data, rooms with a security-zone field marked as 'Undefined' do not necessarily indicate unrestricted public access. The room 3-1 is classified as 'elutuba/kook' (public area) and falls under the category 'Residential and Recreation'.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcSpace 3-1 | 3-1 footprint 25.25
@@ -4111,10 +4111,10 @@ The nonblank postal codes appearing in the supplied address links are 59000, 591
 
 ## fd1d8d3c-851e-4ed2-8450-144f1d0ccf25
 
-No. The report shows an API count of 33 for 2024, which is higher than the PVGIS 6 (5.3) counts of 22 and 7. Additionally, the report indicates that PVGIS 5.3 was introduced in 2024 and removed access to PVGIS 5.1, suggesting the new public service had not yet launched by 2024.
+No. The report does not provide a clear link between the API and the new public service. The API counts show a decrease from 2022 to 2024 (51 in 2022, 33 in 2024), suggesting the new public service might not have been active in 2024.
 
 ### Evidence
-- SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 13 | PVGIS 5.3 22 2024 7
+- SRC_bcf6d961527d | PVGIS_Status_Report_2024.pdf, page 13 | API 81 41 35 51 22 33
 
 ## fdad4079-fa70-40d3-96af-74e2a70a3483
 
@@ -4139,17 +4139,17 @@ No. The building with identifier 0503100000004563 was built in 2023, as indicate
 
 ## fe8da8d5-69d4-4083-8393-fba82b976649
 
-The numerator is 57 records planted from 2020 through 2025 inclusive. The denominator is 1,200 records with a known planting year. This represents 4.75% of the records.
+The numerator for records planted from 2020 through 2025 inclusive is 57 (from records in both layers). The denominator is 1,200 (records with a known planting year). The percentage is 4.75%.
 
 ### Evidence
 - SRC_532eef0afda1 | pflanzjahr 2020-2025 | 57/1200
 
 ## fed2222d-b0c1-48e5-848a-475ab4457404
 
-No, an unknown planting year does not mean these are newly planted trees.
+No. Inventory entries with no planting year are 87,139 out of 150,129 records, which is 58.04%. An unknown planting year does not mean these are newly planted trees; it is a missing value.
 
 ### Evidence
-- SRC_48dbc4d94819 | tree-parts-count.xml, FeatureCollection@timeStamp | FeatureCollection@timeStamp = 2026-11-04T08:03:13
+- SRC_2af3e1e5670c | inventory.geojson, layer SRC_2af3e1e5670c__inventory, rows where all rows | count_blank of pflanzjahr in T2 where all rows: ('blank_or_null': 87139, 'null': 87139, 'rows': 150129)
 
 ## fed8e8e3-8121-471d-8eb7-3cdfbf2c979f
 
@@ -4167,7 +4167,7 @@ The mean gas use for homes up to 100 m2 in the 2024 sample is 9,634.2 kWh. This 
 
 ## ff512123-f4eb-4a1b-bd56-6c3a4d001742
 
-No. The IFC schema declared is IFC2X3, the project length unit is millimetre (mm), and the area unit is square metre (m2). All area values are already in square metre units, so they do not need to be converted from the length unit.
+No. The IFC schema declared for the building is IFC2X3. The project length and area units are millimetres and square metres, respectively. Since the areas are already in square metres, they do not need to be converted from the length unit.
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcUnitAssignment | IFC2X3 milli metre square metre
@@ -4195,7 +4195,7 @@ The supplied sources do not allow a reliable answer to be given for this questio
 
 ## ffcb628e-fb8e-4c6b-bde3-06702144b19f
 
-The model's IfcSpace inventory is divided across 5 distinct Category values: Residential and Recreation (260 spaces), Communication and Access (13 spaces), Office (5 spaces), Other Usage (4 spaces), and Technical Equipment (3 spaces). Apartment counts would exclude the Technical Equipment category. The spaces are distributed across 5 storeys: 2.korrus (60 spaces), 3.korrus (60 spaces), 4.korrus (60 spaces), 5.korrus (55 spaces), and 1.korrus (50 spaces).
+The model's IfcSpace inventory is divided across the standard Pset_SpaceCommon.Category values as follows: Residential and Recreation: 260 spaces Communication and Access: 13 spaces Office: 5 spaces Other Usage: 4 spaces Technical Equipment: 3 spaces The most frequent category values other than blank or '-' are: elutuba/kook: 80 spaces Wc: 49 spaces wc: 34 spaces Undefined: 2 spaces Liftiruum: 1 space magamistuba: 1 space The inventory is spread across 5 distinct storeys: 2.korrus, 3.korrus, 4.korrus, 5.korrus, and 1.korrus, with the most occurrences in 2.korrus (60...
 
 ### Evidence
 - SRC_9d189c949620 | 1807_EP_AR_v18.ifc, IfcBuildingStorey elevations | Vundament -1200; 1.korrus 0; 2.korrus 3350; 3.korrus 6700; 4.korrus 10050; 5.korrus 13400; Katus 17000
