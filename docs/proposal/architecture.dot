@@ -1,0 +1,50 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled"]; edge [fontname="Helvetica", fontsize=9];
+  label="Pristina Transit Route Assistant on GENIE.AI\ngrey = native GENIE.AI   blue = GENIE.AI, customised   orange = new component"; labelloc=t; fontsize=13;
+
+  subgraph cluster_src { label="Municipal sources (read-only, on-premises)"; style=dashed; color=gray50;
+    gtfs [label="Route and schedule data\n(GTFS / operator exports)", fillcolor=white];
+    gps  [label="GPS Tracking System\n(vehicle positions)", fillcolor=white];
+    trf  [label="Traffic Monitoring Platform\n+ IoT Hub", fillcolor=white];
+    cmp  [label="Resident complaints\nand service requests", fillcolor=white];
+  }
+
+  subgraph cluster_new { label="New: transit evidence layer"; style=rounded; color="#d9822b";
+    conn  [label="Connectors\nvalidate, version, timestamp", fillcolor="#fde0c5"];
+    pii   [label="PII redaction\n(complaints)", fillcolor="#fde0c5"];
+    store [label="Transit fact store\nstops/routes graph + time tables", fillcolor="#fde0c5", shape=cylinder];
+    ops   [label="Fact engine\ntyped operations: headway, coverage,\nrunning-time deviation, complaint counts", fillcolor="#fde0c5"];
+    flags [label="Route-review flag job\n(scheduled, no LLM)", fillcolor="#fde0c5"];
+    check [label="Number and citation checker\nevery figure must match a computed fact", fillcolor="#fde0c5"];
+    evalg [label="Evaluation gate\nplanner questions with expected answers", fillcolor="#fde0c5"];
+  }
+
+  subgraph cluster_genie { label="GENIE.AI"; style=rounded; color=gray40;
+    ui    [label="Vue 3 web app\n+ review-flag view", fillcolor="#cfe2f3"];
+    gw    [label="NGINX + Kong gateway\nKeycloak SSO (planner role)", fillcolor="#e6e6e6"];
+    bff   [label="Backend (BFF)", fillcolor="#e6e6e6"];
+    chat  [label="ChatQnA orchestrator\n+ fact-tool route and planner prompt", fillcolor="#cfe2f3"];
+    trans [label="Translation\nsq / sr <-> en", fillcolor="#e6e6e6"];
+    ret   [label="Retriever (dense + BM25)\nover ArangoDB", fillcolor="#e6e6e6"];
+    rr    [label="TEI reranker", fillcolor="#e6e6e6"];
+    emb   [label="TEI embedding", fillcolor="#e6e6e6"];
+    prep  [label="Dataprep + labelling\ntransit taxonomy", fillcolor="#cfe2f3"];
+    llm   [label="vLLM\nApache-2.0 LLM", fillcolor="#e6e6e6"];
+    adb   [label="ArangoDB\nchunks, vectors, graph", fillcolor="#e6e6e6", shape=cylinder];
+    obs   [label="OpenTelemetry + Grafana\nabstention, latency, accuracy", fillcolor="#e6e6e6"];
+  }
+
+  planner [label="Mobility planner", shape=ellipse, fillcolor=white];
+  planner -> ui -> gw -> bff -> chat;
+  chat -> trans [dir=both];
+  chat -> llm [label="1 plan (JSON schema)\n3 write from facts"];
+  chat -> ops [label="2 run plan"];
+  chat -> ret -> adb; chat -> rr;
+  chat -> check [label="4 verify draft"];
+  gtfs -> conn; gps -> conn; trf -> conn; cmp -> pii -> conn;
+  conn -> store; ops -> store; flags -> store; flags -> ui [label="flags with evidence links"];
+  pii -> prep [label="complaint text"]; prep -> emb -> adb; prep -> llm [style=dotted];
+  store -> adb [label="graph in ArangoDB", style=dotted];
+  evalg -> chat [style=dashed, label="CI regression"];
+  chat -> obs [style=dotted];
+}
