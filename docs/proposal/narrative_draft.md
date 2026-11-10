@@ -10,11 +10,11 @@ Diagram: `docs/proposal/architecture.png` (source `architecture.dot`): grey nati
 
 | Field | Draft |
 |---|---|
-| Project/Team name | Prishtina Route Evidence [CHECK: Alex to choose; must match what we use on Zindi if the portal asks] |
+| Project/Team name | alex_zindis (our Zindi team name; a longer project title such as "Prishtina Route Evidence" is optional [CHECK]) |
 | Primary applicant (Project Lead) | Alex Chilton, alex.chilton.berlin@gmail.com [CHECK: the email to use], country [CHECK] |
 | Zindi ID | alexchilt (https://zindi.world/users/alexchilt) |
 | Co-applicant | Tanmay Mohan (Zindi ID OrDant), email [CHECK] |
-| Additional team members | none [CHECK: who is the Zindi team member alex_zindis] |
+| Additional team members | none |
 | Countries of all members | [CHECK] |
 
 ## A. Use Case Alignment (20%)

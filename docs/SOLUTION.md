@@ -8,8 +8,8 @@ Update the commit, the submission names and the numbers when the two final submi
 
 ## 1. Team and submissions
 
-- Team members: Alex Chilton and Tanmay Mohan (Zindi ID OrDant).
-  **TO FILL (Alex)**: the team name, Alex's Zindi ID and both countries (not recorded in the repo).
+- Zindi team alex_zindis: Alex Chilton (Zindi ID alexchilt) and Tanmay Mohan (Zindi ID OrDant).
+  **TO FILL (Alex)**: both countries (not recorded in the repo).
 - Contributors to this code: Alex (`main`), the teammate (`tanmay/main-facts`, merged into `main` in 8b948ea and 5afe774; `tanmay/c4w` is their separate MiniCPM5-2B pipeline, not part of the selected submissions).
 - Selected submissions: **TO FILL (Alex)** at selection time: the two file names, their commits and public scores.
   Candidates as of 2026-11-09: v28 (public 0.4719, commit f73fcdc), v33 (commit 454d7d2), v34 (building).

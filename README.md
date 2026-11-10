@@ -5,7 +5,7 @@ Team rule: at least 2 people (IEEE: at least 2, all 18+, no companies, a one-yea
 
 ## Now
 
-- Board (2026-11-10 ~10:30 CET): v28 **0.4719**, rank 6 (team alexchilt + OrDant + alex_zindis). Brightest Sparks 0.8118 (1 submission), AryanMashalkar 0.7221 (2), Nessrine 0.6776 (4), Egy 0.6330 (2), AdamsTra 0.5303 (5). Previous read (2026-11-09 ~14:00): rank 3, Nessrine 0.6776, AryanMashalkar 0.5107, Egy 0.3973.
+- Board (2026-11-10 ~10:30 CET): v28 **0.4719**, rank 6 (team alex_zindis: alexchilt + OrDant). Brightest Sparks 0.8118 (1 submission), AryanMashalkar 0.7221 (2), Nessrine 0.6776 (4), Egy 0.6330 (2), AdamsTra 0.5303 (5). Previous read (2026-11-09 ~14:00): rank 3, Nessrine 0.6776, AryanMashalkar 0.5107, Egy 0.3973.
   v28: commit f73fcdc, all 600 rows on Fable's writer fixes L1-L4, clause trimming, OCR, superlatives, the quote-aware split; refusal-style answers 95 -> 63.
 - Before it: v11 **0.3691** (2026-11-08, commit ba38e3f); v7 0.1127 (Python-written answers, qwen3:1.7b); v1 0.0997.
 - Submissions: 4 of 20 used (v1, v7, v11, v28); deadline 2026-12-13. Next upload Friday 2026-11-13 (Alex); until then: v34 (building, 2026-11-09 evening, `logs/v34_build.out`), then fixes for the facts-missing rows of the fresh sample. Alex uploads; the agent never submits.
@@ -88,7 +88,7 @@ Owner in brackets. Ticked when done; this list is replaced, not appended, after 
 - [ ] (Alex) `docs/SOLUTION.md` TO FILL: team name, your Zindi ID, both countries; the two selected submissions at selection time.
 - [ ] (teammate) Check the paragraph drafted about your modules in `docs/SOLUTION.md` section 2, and add limits in section 8.
 - [ ] (Alex) Application: narrative proposal and GENIE.AI (`docs/competition/application_checklist.md`), due 2026-12-13; Q&A 19 Nov.
-  - Draft 1 of the narrative proposal (Pristina), 2026-11-10: `docs/proposal/narrative_draft.md` (all sections, 15,118 of 19,000 characters, each under its limit: `python docs/proposal/count.py`) and the architecture diagram `docs/proposal/architecture.png` (grey native GENIE.AI, blue customised, orange new). `[CHECK]` marks facts for Alex and the teammate: team name, emails, countries, bios, the alex_zindis account, the final LLM. The repo must be public before the portfolio link works.
+  - Draft 1 of the narrative proposal (Pristina), 2026-11-10: `docs/proposal/narrative_draft.md` (all sections, 15,118 of 19,000 characters, each under its limit: `python docs/proposal/count.py`) and the architecture diagram `docs/proposal/architecture.png` (grey native GENIE.AI, blue customised, orange new). `[CHECK]` marks facts for Alex and the teammate: emails, countries, bios, the final LLM (team name: alex_zindis). The repo must be public before the portfolio link works.
 
 ## Regenerate the submission (code review)
 
