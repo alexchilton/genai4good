@@ -76,7 +76,9 @@ Owner in brackets. Ticked when done; this list is replaced, not appended, after 
 - [x] (agent) Stray Yes/No lead on questions without a yes/no part: v35 (20 answers).
 - [ ] (agent) Refusals with the answer in the facts: 18 of 30 refusal redrafts in v34 still refuse (d05d2011 has the counties in F4); some are correct (29bf25fc).
 - [ ] (agent) Written wrong (5 misses), then Fable's writer levers L5-L6.
-- [ ] (teammate) 3 tests in `tests/test_computed_verdicts.py` fail on main with `TypeError: startswith first arg must be str ... not NoneType` (70 of 73 pass before today's change, 71 of 74 after).
+- [x] ~~(teammate) 3 failing tests~~: wrong, retracted 2026-11-10. `tools/runtests.py` does not support `@pytest.mark.parametrize` and passes None for each parameter; under `python -m pytest` they pass (main 21 of 21 in `test_computed_verdicts.py`; tanmay/main-facts 88 of 88 with `test_verdict_predicates.py`).
+- [ ] (agent) Make the gate run the parametrized tests (run pytest, or teach `tools/runtests.py` parametrize); ask the teammate which they prefer.
+- [ ] (Alex + agent) tanmay/main-facts 41b4f67 (2026-11-10 08:04 IST): one predicate vocabulary replaces the per-question verdict triggers (19 files, +513/-38; paraphrase test on 66 + 54 phrasings). Not merged; to be measured on the fresh 39 / old 35 before Friday.
 - [ ] (agent) Thursday night: full 600-row build of the best code; score it on both samples.
 - [ ] (teammate) Push your current best to `subs/` on `tanmay/main-facts` by Thursday so it is compared in the same table.
 - [ ] (Alex) Friday: upload the best candidate by the fresh 39-row sample (agent recommends one Thursday night).
