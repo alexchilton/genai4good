@@ -92,7 +92,7 @@ def utility_facts(question, context, sids, dec=2):
             if re.search(r"per (?:reported )?customer|per account|household", q) and S and r.get("Number of customers"):
                 out.append((f"{en}, {p}: energy sold per customer account = {S:,.0f} / {r['Number of customers']:,} = {S / r['Number of customers']:,.{dec}f} kWh. "
                             f"A customer account is not a household (accounts include businesses and industry), so it is not average household use.",
-                            el[0], f"{en}, {p}", f"{S / r['Number of customers']:.2f} kWh", "No" if re.search(r"household", q) else ""))
+                            el[0], f"{en}, {p}", f"{S / r['Number of customers']:.2f} kWh", "~equivalent:0@household"))
             if re.search(r"power factor", q) and re.search(r"p\s*\(kw\)|kw\)|peak-power|peak power", q) and r.get("Maximum kVA"):
                 pf = r.get("Power factor at system peak (%)")
                 if pf:

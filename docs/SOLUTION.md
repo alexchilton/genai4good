@@ -105,7 +105,9 @@ Apple M4 Pro, 24 GB, macOS; a full run of 600 questions takes about 2.5 hours (`
 
 With temperature 0 and fixed seeds, reruns on our machine give the same answers (v31 to v32 changed 5 answers, all traced to code changes).
 **HYPOTHESIS (unverified):** a different machine, GPU or Ollama version may change a few sampled tokens; we have not rerun on other hardware.
-**Check at selection time** that the selected runs used Ollama server 0.33.3.
+Ollama: server 0.33.3, client 0.32.14 (`ollama --version`, 2026-11-09).
+Alternative runtime: vLLM 0.33.0 behind an Ollama-compatible shim (`tools/vllm_serving/`). With batch-invariant kernels and prefix caching off, two runs of the same 100 Test rows gave identical answers (0 of 100 changed; 39 of 100 with vLLM's defaults). A submission built there is one full run of one commit, never a mix of rows from different runs.
+**Check at selection time** that the selected runs used the same runtime and server version (Ollama 0.33.3 for the v-series, vLLM 0.33.0 for the m-series).
 
 ## 7. Fresh cases
 

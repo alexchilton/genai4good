@@ -212,7 +212,7 @@ def header_facts(question, sid, dec=2):
         out.append((f"{name}: typed area quantities: {h.get('spaces_with_quantities', 0)} of the IfcSpace entities have an IfcElementQuantity; "
                     f"IfcQuantityArea names in the file: " + (", ".join(f"{k} {n}" for k, n in qa.items()) if qa else "none (no NetFloorArea quantity)")
                     + ". The space areas are supplied only as the text property AR_Ruum.120_Pindala (decimal-comma strings) and as geometry.",
-                    sid, f"{name}, IfcElementQuantity", f"NetFloorArea {qa.get('NetFloorArea', 0)}", "No" if not qa.get("NetFloorArea") else ""))
+                    sid, f"{name}, IfcElementQuantity", f"NetFloorArea {qa.get('NetFloorArea', 0)}", f"~exists:{int(bool(qa.get('NetFloorArea')))}@NetFloorArea|quantity"))
     st = h["storeys"]
     with_sp = [s for s in st if s[3]]
     no_sp = [s for s in st if not s[3]]

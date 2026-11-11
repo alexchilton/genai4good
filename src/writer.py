@@ -57,13 +57,65 @@ def _numbers_ok(text, facts_text, question):
     'fell by 262.93' for -262.93, '87.60%' for a ratio of 0.876), or None."""
     have = [float(x) for x in _nums(facts_text + " " + question)]
     have += [float(y) for y in re.findall(r"(?<=_)(?:19|20)\d\d(?!\d)", facts_text)]   # cape_town_2021.tif grounds "the 2021 map" (1f1d2109)
+    extra = [float(y) for y in re.findall(r"(?<=[A-Za-z])(?:1[6-9]|20)\d\d(?!\d)", facts_text)]   # OCR "July1886" grounds "July 1886" (91da2fe8)
+    for y, mo, dd in re.findall(r"(?<!\d)((?:19|20)\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)", facts_text):
+        extra += [float(y), float(mo), float(dd)]  # begdate 20210401 grounds "April 1, 2021" (b5196d31)
     for m in re.finditer(r"(?<![\w.])([+-]?)(\d[\d,]*(?:\.\d+)?)", text):
         sign, x = m.group(1), m.group(2).replace(",", "")
+        tok = re.search(r"[\w\-:/]*$", text[:m.start()]).group(0) + m.group(0) + re.match(r"[\w\-:/]*", text[m.end():]).group(0)
+        if re.search(r"[_A-Za-z]", tok) and re.search(r"(?<![\w])" + re.escape(tok) + r"(?![\w])", facts_text):
+            if tok != m.group(0):                 # an identifier copied whole from the facts: gisid 00008100_00150580 (4b3ce667,
+                print(f"  guard-exempt: identifier {tok}", flush=True)   # c13d0d1b, 585a7a0d were refused or lost it)
+            continue
         v, d = float(x), len(x.split(".")[1]) if "." in x else 0
         ok = [h for h in have if abs(abs(round(h, d)) - v) < 1e-9 or abs(abs(round(100 * h, d)) - v) < 1e-9]
+        if not ok and d == 0 and v in extra:
+            print(f"  guard-exempt: {x} from a glued year or a yyyymmdd date", flush=True)
+            continue
         if not ok or (sign == "+" and all(h < 0 for h in ok)) or (sign == "-" and all(h > 0 for h in ok)):
             return sign + x                       # a written sign must match the fact's ("+12.40%" for -12.40)
     return None
+
+
+_AN = r"\d[\d,]*(?:\.\d+)?"
+ARITH = re.compile(rf"(?<![\w.,])({_AN}%?(?:\s*(?:[+\-−×*/÷]|\bx\b)\s*{_AN}%?)+)\s*(?:=|\bequals\b)\s*(-?)({_AN})(%?)")
+LIST_DASH = re.compile(r"(?<!\d)\s+-\s+|\s+-\s+(?!\d)")   # a list dash the model wrote, never the minus of 'a - b'
+
+
+def repair_arithmetic(text, facts_text, question, log=print):
+    """-> (text, grounded): the model wrote its own sum ('0.1343 x 67 = 8.60', 1 in 3 such sentences wrong in the f3 logs;
+    the number guard then dropped right and wrong results alike). When every operand is a number of the FACTS or the
+    question and the operators leave no precedence to guess (one kind, or only + and -), Python evaluates it left to
+    right and writes its own result; the line returned grounds that result for the checks. Anything else is left to
+    the number guard as before."""
+    have = {round(float(x), 6) for x in _nums(facts_text + " " + question)}
+    grounded = []
+    def fix(m):
+        expr = m.group(1).replace("−", "-").replace("×", "*").replace("÷", "/")
+        expr = re.sub(r"\bx\b", "*", expr)
+        toks = re.findall(rf"{_AN}%?|[-+*/]", expr)
+        vals, ops_ = toks[0::2], toks[1::2]
+        if len(vals) != len(ops_) + 1 or not ops_ or any(t in "+-*/" for t in vals) or any(t not in "+-*/" for t in ops_):
+            return m.group(0)
+        if len(set(ops_)) > 1 and not set(ops_) <= {"+", "-"}:
+            return m.group(0)                    # '0.18 / 0.42 + 0.18' meant 0.18 / 0.60: do not guess the brackets
+        nums = [float(v.rstrip("%").replace(",", "")) for v in vals]
+        if not all(round(n, 6) in have for n in nums):
+            return m.group(0)
+        acc = nums[0]
+        try:
+            for o, n in zip(ops_, nums[1:]):
+                acc = acc + n if o == "+" else acc - n if o == "-" else acc * n if o == "*" else acc / n
+        except ZeroDivisionError:
+            return m.group(0)
+        shown = m.group(3)
+        d = len(shown.split(".")[1]) if "." in shown else (0 if float(acc).is_integer() else 2)
+        res = f"{acc:,.{d}f}" if "," in shown or abs(acc) >= 10000 else f"{acc:.{d}f}"
+        if res.lstrip("-") != shown or (acc < 0) != bool(m.group(2)):
+            log(f"  arithmetic: '{m.group(0)}' -> {res}")
+        grounded.append(f"{m.group(1)} = {res}{m.group(4)}")
+        return f"{m.group(1)} = {res}{m.group(4)}"
+    return ARITH.sub(fix, text), grounded
 
 
 GENERIC_STEMS = {"betwe", "there", "which", "about", "their", "these", "those", "where", "provi", "given", "based",
@@ -430,10 +482,12 @@ def sampled_drafts(msgs, row, facts, verdict, budget, log=print, n=2):
     for seed in range(1, n + 1):
         if not budget.ok():
             break
-        raw = re.sub(r"\s+-\s+", " ", " ".join(chat(msgs, budget, max_new=250, think=False, temperature=0.6, seed=seed).split()))
-        t, dropped = _prune(raw, facts, row["Question"], row["Context"])
+        raw = LIST_DASH.sub(" ", " ".join(chat(msgs, budget, max_new=250, think=False, temperature=0.6, seed=seed).split()))
+        raw, g = repair_arithmetic(raw, facts, row["Question"], log)
+        fx = facts + "".join(f"\nPython: {x}" for x in g)   # the repaired result is Python's, so it is grounded
+        t, dropped = _prune(raw, fx, row["Question"], row["Context"])
         t = " ".join(dict.fromkeys(sentences(t)[:3]))
-        ok = t and not dropped and not contradiction(t, facts) and bound_numbers(t, facts, verdict) == t and not wrong_order(t)
+        ok = t and not dropped and not contradiction(t, fx) and bound_numbers(t, fx, verdict) == t and not wrong_order(t)
         log(f"  sampled draft {seed}: {raw[:200]}" + ("" if ok else "  [failed a check]"))
         if ok:
             out.append(t)
@@ -456,7 +510,10 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
         if not budget.ok():
             break
         raw = " ".join(chat(msgs, budget, max_new=250, think=False).split())
-        raw = re.sub(r"\s+-\s+", " ", raw)               # a list the model wrote despite the rule
+        raw = LIST_DASH.sub(" ", raw)                      # a list the model wrote despite the rule
+        raw, g = repair_arithmetic(raw, facts, row["Question"], log)
+        if g:                                              # the repaired results are Python's: they ground the checks below
+            facts += "".join(f"\nPython: {x}" for x in g)
         text, dropped = _prune(raw, facts, row["Question"], row["Context"], trim=attempt == 1)
         sents = sentences(text)
         text = " ".join(dict.fromkeys(sents[:3]))         # at most three sentences, none repeated

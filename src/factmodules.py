@@ -12,10 +12,12 @@ import inventoryfacts
 import lazfacts
 import layerfacts
 import loadseries
+import grdffacts
 import needfacts
 import pairfacts
 import panelfacts
 import periodseries
+import rangefacts
 import raster
 import recordfacts
 import simtable
@@ -48,6 +50,7 @@ def computed_facts(row, sids, dec, log=print):
                      ("simtable", lambda: simtable.sim_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # simulation CSV + dictionary
                      ("featuretable", lambda: featuretable.feature_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # numeric experiment sheet
                      ("periodseries", lambda: periodseries.period_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # one row per period label
+                     ("ranges", lambda: rangefacts.range_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # period-range totals, any table
                      ("loadseries", lambda: loadseries.load_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # interval load panel
                      ("inventory", lambda: inventoryfacts.inventory_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # rule-noted inventories
                      ("cityjson", lambda: cityjsonfacts.cityjson_facts(row["Question"], row["Context"], sids)),   # 3DBAG pages
@@ -56,7 +59,8 @@ def computed_facts(row, sids, dec, log=print):
                      ("zurich", lambda: zurichtrees.zurich_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Zürich tree files
                      ("berlin", lambda: berlintrees.berlin_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Berlin tree layers
                      ("utility", lambda: utilityseries.utility_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # eThekwini workbooks
-                     ("pairs", lambda: pairfacts.pair_facts(row["Question"], sids, DECIMALS.get("n", 2)))):   # complete column pairs
+                     ("pairs", lambda: pairfacts.pair_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # complete column pairs
+                     ("grdf", lambda: grdffacts.grdf_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # GRDF monthly + annual
         try:
             lfacts += fn()
         except Exception as e:

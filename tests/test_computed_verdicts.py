@@ -31,8 +31,9 @@ def _verdicts(prefix):
     import agent
     import factmodules
     r = _row(prefix)
+    import verdict
     rf, lf = factmodules.computed_facts(r, json.loads(r["Source_IDs"]), agent.context_decimals(r["Question"] + " " + r["Context"]), log=lambda *a: None)
-    return {t[4] for t in rf + lf if len(t) > 4 and t[4]}
+    return {verdict.predicate_verdict(r["Question"], t[4]) if str(t[4]).strip().startswith("~") else t[4] for t in rf + lf if len(t) > 4 and t[4]} - {""}
 
 
 @pytest.mark.parametrize("prefix", [
@@ -46,6 +47,7 @@ def _verdicts(prefix):
     "f592d5ac",   # the arrival is past 24:00
     "90267fa9",   # gattung Prunus is filled where gattung_deutsch is blank
     "c937a180",   # Outremont: 0 Latitude/Longitude pairs but 7,679 Coord_X/Coord_Y pairs
+    "6bf68aff",   # the 07:30 N50 runs 3 min late; the 07:30 N52 still connects to the 08:25 N57 (KLIA2 08:45)
 ])
 def test_computed_yes(prefix):
     assert _verdicts(prefix) == {"Yes"}

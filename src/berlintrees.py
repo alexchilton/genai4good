@@ -166,8 +166,8 @@ def berlin_facts(question, context, sids, dec=2):
             lon, lat = Transformer.from_crs(25833, 4326, always_xy=True).transform(r["_x"], r["_y"])
             line += f"; native CRS EPSG:25833 (ETRS89 / UTM 33N), which is longitude {lon:.6f}, latitude {lat:.6f} in EPSG:4326"
         v = ""
-        if len(named) == 1 and re.search(r"\b(?:still )?identif\w* (?:its|the) (?:latin )?genus\b", q):
-            v = "Yes" if r.get("gattung") else "No"        # 90267fa9: gattung Prunus with gattung_deutsch blank, led "No."
+        if len(named) == 1:
+            v = f"~exists:{int(bool(r.get('gattung')))}@gattung|genus"
             line += f"; the Latin genus field gattung is {'filled: ' + str(r['gattung']) if r.get('gattung') else 'blank'}"
         out.append((line + ".", w["anlagenbaeume" if lay == "park" else "strassenbaeume"], f"gisid {r['gisid']}", f"{r['gisid']}") + ((v,) if v else ()))
     if len(named) >= 2:

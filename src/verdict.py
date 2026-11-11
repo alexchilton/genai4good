@@ -88,9 +88,80 @@ def first_verdict(question, check, facts, yes_no, reason):
     return verdict, reason, pv, prof
 
 
+# A fact module states what it measured as a predicate with a truth value, "~<predicate>:1" or "~<predicate>:0", and does
+# not look at the question's wording. The question's yes/no sentences decide what that means for the lead: a word for the
+# predicate keeps its value, a word for its opposite (or a negated word for it) flips it, and with neither the fact says
+# nothing about the asked yes/no part. One vocabulary for every module replaces per-question trigger phrases.
+PREDICATES = {
+    "match": (r"\bmatch(?:es|ed)?\b|\bagree(?:s|d)?\b|\bidentical to\b|\badds? up\b|\bsums? to\b|\breproduce[sd]?\b|\bequals?\b|\bconsistent\b|\btall(?:y|ies)\b|\breconcile[sd]?\b|\bthe same as\b|\bcheck(?:s)? out\b",
+              r"\bmismatch\w*|\bdisagree\w*|\binconsistent\b|\bdiffers? from\b|\bcontradict\w*"),
+    "same": (r"\bsame\b|\bidentical\b|\bequal\b|\bsingle\b|\bthe one\b|\b(?:tied|linked|mapped) to one\b|\bshared?\b|\bone and the same\b|\binterchangeable\b",
+             r"\bdifferent\b|\bdiffer(?:s|ent)?\b|\bdistinct\b|\bseparate\b|\bdisagree\w*"),
+    "complete": (r"\bevery\b|\ball\b|\beach\b|\bcomplete\b|\bfull\b|\bwhole\b|\balways\b",
+                 r"\bincomplete\b|\bpartial\b|\bsome\b.*\bmissing\b|\black(?:s|ing)?\b"),
+    "exists": (r"\bany\b|\bfind\b|\bfound\b|\bexists?\b|\bthere (?:is|are|was|were)\b|\b(?:is|are|was|were) there\b|\bcontains?\b|\bavailable\b"
+               r"|\bpresent\b|\brecorded\b|\bfilled\b|\bsuppl(?:y|ies|ied)\b|\bprovides?\b|\bgives?\b|\bincludes?\b|\bcarr(?:y|ies)\b|\bidentif(?:y|ies)\b|\breveal\w*|\bshow(?:s)? up\b|\bdetect\w*|\bknown?\b|\bdetermined\b|\bstated\b|\battached\b|\blisted\b|\bgiven\b|\bkept\b|\bpopulated\b|\bincluded\b|\bon record\b|\bcatch\w*"
+               r"|\b(?:does|do|did) (?:\w+ ){0,6}ha(?:ve|s)\b|\bcan (?:i|we|you) (?:still )?(?:use|map|locate|place|plot|read)\b|\bstill (?:have|has|holds?|gives?|says?|shows?|lists?)\b",
+               r"\babsent\b|\bnone\b|\bdrop(?:ped|s)?\b|\blost\b|\bremoved\b|\bno longer\b"),
+    "joinable": (r"\bjoin\w*|\blink\w*|\bmerge\w*|\bmatch (?:up|rows)\b|\bas a (?:shared |common )?key\b",
+                 r"\bcannot be joined\b"),
+    "equivalent": (r"\bthe same (?:thing|measure|quantity) as\b|\b(?:present|describe|label|call|treat|report|use|read|quote|publish|write)\w* (?:\w+ ){0,5}as\b|\bmeans?\b|\brepresents?\b"
+                   r"|\bequivalent\b|\bstands? for\b|\bcount(?:s|ed)? as\b",
+                   r"\bnot the same (?:thing )?as\b"),
+    "active": (r"\bactive\b|\bon the timetable\b|\bin the schedule\b|\bruns?\b|\brunning\b|\boperat(?:es?|ing|ion)\b|\bin service\b|\bscheduled to run\b|\bserved\b",
+               r"\binactive\b|\bcancell?ed\b|\bsuspended\b|\bremoved from service\b"),
+    "next_day": (r"\bnext (?:calendar |service )?(?:date|day)\b|\bfollowing (?:calendar |service )?(?:date|day)\b|\bafter midnight\b|\bpast 24:00\b|\bday after\b",
+                 r"\bsame (?:calendar )?(?:date|day)\b|\bbefore midnight\b"),
+    "unique": (r"\bunique(?:ly)?\b|\bidentif(?:y|ies) (?:one|a single|exactly one|each)\b|\bone row\b|\bno duplicates?\b",
+               r"\bduplicat\w*|\brepeat(?:s|ed)?\b"),
+    "changed": (r"\bchange[sd]?\b|\bupdated?\b|\brevised?\b|\bshift(?:ed|s)?\b|\bmoved?\b",
+                r"\bunchanged\b|\bstay(?:s|ed)? the same\b|\bremain(?:s|ed)? the same\b"),
+    "reachable": (r"\breach\b|\bmake it\b|\bcatch\b|\bin time\b|\bfeasible\b|\bpossible\b|\bget to\b|\barrive by\b",
+                  r"\bimpossible\b|\bmiss(?:es|ed)?\b|\btoo late\b"),
+}
+NEGATED = re.compile(r"\b(?:not|n't|never|no)\s+(?:\w+\s+){0,2}$", re.I)
+
+
+def predicate_verdict(question, token):
+    """'~match:1@Energy_Use_Intensity|EUI' -> 'Yes' / 'No' / '' for this question (see PREDICATES). The part after @ names
+    what was measured (column or field names from the data, never question wording): the predicate speaks only to a
+    yes/no sentence that mentions it. Several space-separated tokens: the first that speaks wins."""
+    for tok in re.split(r"\s+(?=~)", str(token or "").strip()):   # a subject may hold spaces ("leap day")
+        v = _one_predicate(question, tok)
+        if v:
+            return v
+    return ""
+
+
+def _one_predicate(question, token):
+    m = re.fullmatch(r"~(\w+):([01])(?:@(.+))?", token)
+    if not m or m.group(1) not in PREDICATES:
+        return ""
+    pos, neg = PREDICATES[m.group(1)]
+    value = m.group(2) == "1"
+    subj = [x for x in (m.group(3) or "").split("|") if x]
+    asks = [s for s in re.split(r"(?<=[.?!])\s+", question.strip()) if YES_NO.search(s) or ABILITY_Q.search(s)] or [question]
+    if subj:
+        asks = [s for s in asks if any(re.search(r"(?<![A-Za-z0-9])" + re.escape(x).replace("_", "[_ ]?").replace(r"\ ", r"[\s_-]?") + r"(?![A-Za-z0-9])", s, re.I)
+                                       or (len(x) >= 4 and re.search(r"(?<![A-Za-z])" + re.escape(x[:-1] if len(x) > 4 else x), s, re.I)) for x in subj)]
+    for s in asks:
+        n = re.search(neg, s, re.I)
+        p = re.search(pos, s, re.I)
+        hit = n if n and not (p and p.start() < n.start()) else p
+        if not hit:
+            continue
+        say = (not value) if hit is n else value  # "do they retain different numbers?" with same:0 -> Yes
+        if hit is p and (NEGATED.search(s[:p.start()]) or re.match(r"\s*(?:no|not)\b", s[p.end():], re.I)):
+            say = not say                        # "there is no Outremont file" with exists:1 -> No; "does it not match"
+        if re.search(r",?\s+or\b", s[:hit.start()]) and re.match(r"^\s*(?:is|are|can|could|does|do|should|will|would)\b", s, re.I):
+            say = not say                        # "Can I take this trip, or is it not operating?": the alternative states the
+        return "Yes" if say else "No"            # opposite of the question's own clause
+    return ""
+
+
 def final_verdict(question, verdict, reason, yes_no, pv, computed, log=print):
     """-> (verdict, reason) once the fact modules ran: a module's own Yes/No, then the sufficiency rule."""
-    cv = {t[4] for t in computed if len(t) > 4 and t[4]}
+    cv = {predicate_verdict(question, t[4]) if str(t[4]).strip().startswith("~") else t[4] for t in computed if len(t) > 4 and t[4]} - {""}
     cv_yes = cv == {"Yes"}
     if yes_no and len(cv) == 1 and not pv:      # Python's own check ("the budget of 800 covers it", "no route under
         verdict, reason = cv.pop(), ""           # step-free modes") settles it; the guide said cannot_determine (01258147)

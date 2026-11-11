@@ -192,8 +192,7 @@ def feature_facts(question, sids, dec=2):
         allv = d[k].nunique()
         add(f"Holding every feature except {k} fixed: {len(g)} matched groups; groups with all {allv} {k} values: {int((g['nunique'] == allv).sum())}; group sizes "
             + ", ".join(f"{s} x {n}" for s, n in g['size'].value_counts().sort_index().items()) + ".", wsid, f"{wn}, {sheet}", len(g),
-            ("Yes" if (g['nunique'] == allv).all() else "No") if re.search(r"\bevery group (?:include|contain|ha)|\ball groups? (?:include|contain|ha)", q, re.I) else "")
-        # "does every group include all four recorded orientations?" was led "No." with 192 of 192 complete (5681338e)
+            f"~complete:{int((g['nunique'] == allv).all())}@{k}|group")   # every group holds every value of k
     if re.search(r"which .*codes? .*occur|codes actually occur|distinct pairs|pairs (?:are )?present|how many different", q, re.I):
         for c in named:
             if c in feats and not re.search(rf"{c}\s*=", q):

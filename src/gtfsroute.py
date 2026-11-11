@@ -256,6 +256,48 @@ def timetable_facts(question, context, f):
                     None, "stop_times.txt", f"{m.group(3)} -> {m.group(5)}", "" if ok is None else ("Yes" if ok else "No")))
     times = [_secs(x) for x in re.findall(r"\b(\d{1,2}:\d{2})\b", question)]
     keys = list(places)
+    # a stated delay: "only the 07:30 N50 reaches Nilai Sentral three minutes late ... Can I still reach KLIA2 by 08:45?"
+    # (6bf68aff: read as a journey from Nilai Sentral at 07:30, "no itinerary", led "No." where the 07:30 N52 still makes it)
+    dl = re.search(r"\b(\d{1,2}:\d{2}) ([A-Z]\d{2,3}[A-Z]?) (?:reaches|arrives at|gets to) (.+?) (\w+) minutes? late\b", question)
+    by = re.search(r"\bby (\d{1,2}:\d{2})\b", question)
+    if dl and groups and len(keys) >= 2 and not m:
+        t_d, rt_d, n_d = _secs(dl.group(1)), dl.group(2), _num(dl.group(4))
+        at = next((k for k in keys if _stops_named(st, dl.group(3)) & places[k]), None)
+        origin, dest = keys[0], keys[-1]
+        late = {}
+        for t, rows in by_trip.items():
+            if route(t) != rt_d or not any(r[0] in places[origin] and r[2] == t_d for r in rows):
+                continue
+            hit = False
+            late[t] = []
+            for r in rows:
+                hit = hit or (at is not None and r[0] in places[at])
+                late[t].append([r[0], r[1] + 60 * n_d * hit, r[2] + 60 * n_d * hit, r[3], r[4]])
+        if late and n_d:
+            sched = earliest(by_trip, places[origin], places[dest], t_d, legs, gap * 60, group_of, route)
+            delayed = earliest({**by_trip, **late}, places[origin], places[dest], t_d, legs, gap * 60, group_of, route)
+            def show(best):
+                arr, plan = best
+                return f"{_hms(arr)}: " + "; then ".join(f"{label(t)} departs {name.get(a, a)} {_hms(d)}, arrives {name.get(b, b)} {_hms(x)}" for t, a, d, b, x in plan)
+            line = (f"With the {dl.group(1)} {rt_d} arriving {at or dl.group(3)} {n_d} minutes late (only that trip delayed; at most {legs} legs, "
+                    f"at least {gap} min transfer), leaving {origin} from {dl.group(1)}: ")
+            if sched:
+                line += f"on schedule the earliest arrival at {dest} is {show(sched[0])}. "
+            v = ""
+            if delayed:
+                ok = [b for b in delayed if not by or b[0] <= _secs(by.group(1))]
+                line += f"With the delay the earliest arrival is {show(delayed[0])}"
+                if by:
+                    line += f" ({'by' if ok else 'after'} {by.group(1)})"
+                    v = f"~reachable:{int(bool(ok))}@{dest.split(' / ')[0]}|{dest}"
+                own = [b for b in delayed if b[1][0][0] in late]
+                if own and own[0] is not delayed[0]:
+                    line += f"; staying with the delayed {rt_d} arrives {show(own[0])}"
+            else:
+                line += f"with the delay no itinerary reaches {dest}"
+                v = f"~reachable:0@{dest.split(' / ')[0]}|{dest}" if by else ""
+            out.append((line + ".", None, "stop_times.txt", "delay", v) if v else (line + ".", None, "stop_times.txt", "delay"))
+            m = dl                                   # the generic search below would start from the delayed stop
     if len(keys) >= 2 and times and not m:
         origin, dest = _ends(question, keys, places, st)
         t0 = times[0]
