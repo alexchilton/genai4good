@@ -73,3 +73,115 @@ def test_this_percentage_sentence_keeps_its_subject(monkeypatch):
     monkeypatch.setattr(textfacts, "pages", lambda s: [("burgos.pdf, page 9", page)])
     f = textfacts.text_facts("Can we say almost 69% of bus stops were fully accessible, from the critical-access percentage?", ["b"], 2, "")
     assert any("68.91%" in x[0] and "73.33%" in x[0] for x in f)
+
+
+# --- sentence retrieval on reports: synthetic twins of four Test misses (2026-11-13) ---
+
+def fake_doc(monkeypatch, name, texts):
+    monkeypatch.setattr(textfacts.tools, "name", lambda s: name)
+    monkeypatch.setattr(textfacts, "pages", lambda s: [(f"{name}, page {i + 1}", t) for i, t in enumerate(texts)])
+
+
+def test_plural_of_a_short_word_matches_its_singular(monkeypatch):
+    # Words were compared by their first 6 letters, so 'theft' never met 'thefts': the one sentence with the counts
+    # shared a single word with the question and was dropped; the answer was a refusal (twin of 29606bcf, crash/crashes).
+    fake_doc(monkeypatch, "harbour.pdf", ["The port authority opened a new office in 2030. Staff numbers rose to 48 that year.\n"
+                                           "Of the 52,000 harbour posts, 4,100 were reports of thefts at the quay."])
+    f = textfacts.sentence_facts("Roughly what share of the posts were theft reports?", ["h"])
+    assert any("4,100 were reports of thefts" in x[0] for x in f)
+    assert textfacts._key("crashes") == textfacts._key("crash") and textfacts._key("houses") == textfacts._key("house")
+    assert textfacts._key("glass") != textfacts._key("gas")
+
+
+def test_running_header_and_page_number_leave_the_page_text():
+    # Every page of a journal PDF opened with 'Journal | doi | March 3, 2031 4 / 6', so each page's first sentence held
+    # '2031' and outranked the real answer when the question quoted that year (twin of a7e846be).
+    pg = [f"Harbour Review | https://doi.org/10.99/hr.77 March 3, 2031 {i} / 6\nBody of page {i} stays here.\n{i}" for i in range(1, 7)]
+    out = textfacts._strip_running(pg)
+    assert all("2031" not in t and "Harbour Review" not in t for t in out)
+    assert out[2] == "Body of page 3 stays here."
+    plain = ["Annual audit of quays\nIt covers 12 quays.", "Method\nEach quay was walked twice.", "Results\nNine quays passed."]
+    assert textfacts._strip_running(plain) == plain          # first lines that differ are headings, not a running line
+
+
+def test_sentence_cut_by_a_page_break_is_one_sentence(monkeypatch):
+    # Sentences were built page by page: '... 52,000 harbour posts, of which' ended page 1 and '4,100 were theft reports'
+    # began page 2, so no sentence held both counts and the share could not be given (twin of 29606bcf).
+    fake_doc(monkeypatch, "harbour.pdf", ["The office opened in 2030. The crew logged 52,000 harbour posts, of which",
+                                           "4,100 were theft reports, covering 2,900 separate thefts. The crew then mapped each quay."])
+    f = textfacts.sentence_facts("How many harbour posts were theft reports?", ["h"])
+    hit = [x for x in f if "52,000" in x[0] and "4,100" in x[0]]
+    assert hit and hit[0][2] == "harbour.pdf, page 1 to page 2"
+    assert not any(x[0].endswith('of which"') for x in f)    # the half sentence is not offered on its own
+
+
+def test_when_question_finds_the_stated_period(monkeypatch):
+    # 'What period was the fieldwork carried out in?' shares no word with 'Measured between March and August 2028', so
+    # only the 2031 citation reached the writer and it gave the publication year as the fieldwork year (twin of a7e846be).
+    fake_doc(monkeypatch, "veldt.html", ["Citation: Brandt K (2031) Kerb heights at tram halts in Veldt. Journal of Kerbs 4(2).",
+                                          "Measured between March and August 2028, the audit covered every platform edge.",
+                                          "Veldt has 212 tram halts on four lines.", "The halts in Veldt were surveyed by two teams of 3 people."])
+    f = textfacts.sentence_facts("Is this a 2031 survey of the Veldt halts? What period was the fieldwork actually carried out in?", ["v"])
+    assert any("between March and August 2028" in x[0] for x in f)
+    g = textfacts.sentence_facts("How many people were in each survey team in Veldt?", ["v"])
+    assert not any("between March and August 2028" in x[0] for x in g)   # a period sentence enters only for a 'when' question
+
+
+def test_when_as_a_conjunction_is_not_a_date_question():
+    # 'Which counties join the list when the paper moves to its pragmatic scenario?' was read as a date question, so
+    # dated sentences pushed the sentence naming the counties out of the four the writer sees (d05d2011).
+    assert not textfacts.WHEN_Q.search("Which wards join the list when the review moves to its second scenario?")
+    assert not textfacts.WHEN_Q.search("What period labels qualify under the screen?")
+    assert textfacts.WHEN_Q.search("I am dating a briefing. When did release 5.3 come out?")
+    assert textfacts.WHEN_Q.search("What period was the fieldwork actually carried out in?")
+
+
+def test_sentence_naming_the_questions_places_beats_shared_common_words(monkeypatch):
+    # With plurals matching, 'ownership of transport assets across the wards' outranked the sentences about the two
+    # wards the question compares, and the 3B then reversed a comparison its table facts stated (twin of 076e61fe).
+    fake_doc(monkeypatch, "wards.html", ["Transport modes are likely influenced by ownership of transport assets across all 14 wards.",
+                                          "The pragmatic scenario combines walking and transport assets for 3 modes.",
+                                          "In the pragmatic scenario only Brenholt and Tarne had over 50% of residents outside the threshold.",
+                                          "Asset ownership surveys covered 900 households in 2030."])
+    f = textfacts.sentence_facts("Between Brenholt and Tarne, which has lower transport-asset ownership, and which the lower pragmatic access share?", ["w"], limit=1)
+    assert "Brenholt and Tarne" in f[0][0]
+
+
+# --- arithmetic on a quoted sentence's figures: the 3B cannot divide (2026-11-13) ---
+
+def test_share_and_ratio_come_from_the_sentences_own_counts():
+    # The facts held '52,000 harbour posts, of which 4,100 were reports of thefts, which cover 2,900 separate thefts';
+    # the 3B's drafts for the share read 30%, 50% and 3.5%, and Python then dropped the sentence (twin of 29606bcf).
+    sents = [('Quoted from harbour.pdf, page 1 to page 2: "The crew logged 52,000 harbour-related posts, of which 4,100 were reports of thefts, which cover 2,900 separate thefts."',
+              "h", "harbour.pdf, page 1 to page 2", "")]
+    f = textfacts.figure_arithmetic("Roughly what percentage of the harbour posts were theft reports? And how many reports did that amount to per separate theft?", sents)
+    text = " ".join(x[0] for x in f)
+    assert "7.88%" in text and "1.41 reports per theft" in text and f[0][2] == "harbour.pdf, page 1 to page 2"
+
+
+def test_no_arithmetic_when_two_figures_fit_the_noun_equally():
+    # A wrong pairing would be a confident wrong fact: with two counts of 'posts' in one sentence Python must not guess.
+    sents = [('Quoted from a.pdf, page 1: "The crew logged 52,000 posts in 2030 and 61,000 posts a year later, with 4,100 reports."', "h", "a.pdf, page 1", "")]
+    assert textfacts.figure_arithmetic("What percentage of the posts were reports?", sents) == []
+
+
+def test_part_of_a_whole_in_the_question_gets_its_percentage_and_remainder():
+    # 'calls 125 of its 255 firms half': the 3B wrote 47.62%, 46% and 29.10% for 49.02% (twin of c68a97aa).
+    f = textfacts.question_arithmetic("The audit calls 212 of its 431 depots 'half'. What percentage is that to two decimals, and how many depots were outside that group?")
+    assert "49.19%" in f[0][0] and "leaves 219" in f[0][0]
+    assert textfacts.question_arithmetic("Table 3 lists 12 of the 47 wards.") == []          # no percentage asked: no fact
+
+
+def test_two_percentages_in_the_question_get_their_gap_in_points():
+    # '46% in one place and 45.7% in another: how far apart?' was answered without the 0.3 (twin of 39ebdbbd).
+    f = textfacts.question_arithmetic("I see 38% in one table and 37.4% in another for the ward share. How far apart are those figures in percentage points?")
+    assert "0.60 percentage points" in f[0][0]
+
+
+def test_report_share_is_applied_to_the_questions_hypothetical_counts():
+    # 'imagine 1,000 deaths and 2,000 injuries; if the report's shares applied, how many of each?' got the two shares
+    # repeated and no product (twin of 10005598).
+    sents = [('Quoted from p.pdf, page 3: "The 40 worst junctions account for 35 percent of collisions and 28 percent of closures."', "p", "p.pdf, page 3", "")]
+    f = textfacts.figure_arithmetic("For a hypothetical exercise, imagine the town had 2,000 collisions and 500 closures. If the report's shares applied, how many of each would fall at those junctions?", sents)
+    text = " ".join(x[0] for x in f)
+    assert "is 700 collisions" in text and "is 140 closures" in text
