@@ -2,6 +2,7 @@
 
 The plan and todos up to the next upload (owners: agent, teammate, Alex) are in the root `README.md`, section "Plan to the next upload".
 
+- `docs/m10_misses_2026-11-12.md` — `m10_final.md` (board 0.5508) graded by hand on the fresh 39: strict 0.74; about 70% of the loss is missing or wrong information, 30% writing; transport by family (report text 36 rows, 0.375 on the sample).
 - `docs/test_sample_2026-11-09.md` — 40 fresh Test rows labelled by hand: v33 0.746 there vs 0.943 on the old 35; failures by class (facts missing 10, facts wrong 1, written wrong 5) and by cause.
 - `docs/SOLUTION.md` — draft documentation for the Zindi code review (model, limits, Train/Test separation, how to reproduce); TO FILL slots for Alex and the teammate.
 - `docs/competition/README.md` — the prize path: Zindi top 100 -> panel (20 semi-finalists) -> 9 finalists ($10k prototype grant each) -> 3 winners (up to $30k pilot through 2027); a narrative proposal is also required by 13 Dec. Saved rules, use cases and pages beside it.
