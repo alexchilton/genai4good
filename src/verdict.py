@@ -37,7 +37,7 @@ def profile_verdict(question, profiles):
 
 
 ALT_Q = re.compile(r"^(?:is|are|was|were|should|does|do|did|would|will|can|could)\b[^?]*?, or (?:look|in|on|at|that|is it|are they|does the|do the)\b[^?]*\?$"
-                   r"|^(?:is|are|was|were)\b[^?]*?, or (?!not\b|(?:would|is|are|was|were|can|could|should|does|do|did|will|has|have|may|must|am)\b)[^?]*\?$", re.I)
+                   r"|^(?:is|are|was|were)\b[^?]*?, or (?!not\b|(?:would|is|are|was|were|can|could|should|does|do|did|will|has|have|may|must|am|what|which|how|when|where|who|why)\b)[^?]*\?$", re.I)
 # "Is that everyone in a collision involving a bus, or everyone linked to the bus vehicle itself?" names its two answers
 # in full noun phrases (2b40448a was led "No." before two right counts)
 # "Should I label it inaccessible, or look at its parent?", "..., or is it shared?": the second clause is the other answer.

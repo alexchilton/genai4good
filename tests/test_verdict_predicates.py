@@ -198,3 +198,4 @@ def test_is_that_a_or_b_names_its_answers_and_gets_no_yes_no_lead():
     assert verdict.has_yes_no("Can I put 41 in the summary, or would that be misleading?")
     assert verdict.has_yes_no("Is 41 the count for the ward, or is that the wrong date?")
     assert verdict.has_yes_no("Is the count for the ward right, or not?")
+    assert verdict.has_yes_no("Was it built then, or what construction year should we use?")   # the second clause asks on (fe1de9b3)
