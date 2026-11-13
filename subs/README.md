@@ -27,3 +27,11 @@ One file lives here: the current candidate from `tanmay/main-facts`. It is repla
 ## Earlier files: diagnostic only
 
 m6, m7s, m8s and m9s (in this branch's history) were v31 or v35 with re-answered rows spliced in and hand-picked one by one. They are not reproducible by the code and must not be uploaded or selected.
+
+## 2026-11-13: full600_branch and full600_main (Alex, alex/report-retrieval)
+
+One full 600-row Test run each, same model (qwen2.5-3b-trim via Ollama), same day, unedited, then `tools/finalize_sub.py`.
+`full600_main.md` = code of main (m10 code); `full600_branch.md` = alex/report-retrieval (report-text joins, planner column rule, verdict leads; 6 commits over main).
+On labelled rows the branch scores fresh 39 0.784 vs 0.759, no row right-to-wrong (`b181f20`).
+Mechanical comparison on Test (counts only, `logs/full600_diff_2026-11-13.log`): 0 errors in both; refusals 28 vs 34 (7 stop refusing, 1 starts); 119 of 600 answers change (transport 49/148, buildings 39/261, greenery 31/191); rows with a junk filter op 5 vs 22; 234,429 vs 236,162 bytes.
+Note: main's run here is a rerun of the m10 code, not the m10_final file; the comparison is like for like.
