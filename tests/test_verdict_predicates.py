@@ -189,3 +189,12 @@ def test_a_denial_or_another_fact_is_kept():
     assert verdict.drop_restated_claim(q, b) == b                      # a 'Yes' lead agrees with the sentence
     c = "No. The count is 4."
     assert verdict.drop_restated_claim("How many trips run? Does that mean the table is small?", c) == c
+
+
+def test_is_that_a_or_b_names_its_answers_and_gets_no_yes_no_lead():
+    # 'Is that everyone in a crash involving a tram, or everyone linked to the tram itself? Give both counts.' was led
+    # 'No.' before two right counts (twin of 2b40448a); a second clause that asks again still wants Yes or No.
+    assert not verdict.has_yes_no("Our slide says 41 casualties. Is that everyone in a crash involving a tram, or everyone linked to the tram itself? Give both counts.")
+    assert verdict.has_yes_no("Can I put 41 in the summary, or would that be misleading?")
+    assert verdict.has_yes_no("Is 41 the count for the ward, or is that the wrong date?")
+    assert verdict.has_yes_no("Is the count for the ward right, or not?")

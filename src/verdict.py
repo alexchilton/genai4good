@@ -36,7 +36,10 @@ def profile_verdict(question, profiles):
     return ""
 
 
-ALT_Q = re.compile(r"^(?:is|are|was|were|should|does|do|did|would|will|can|could)\b[^?]*?, or (?:look|in|on|at|that|is it|are they|does the|do the)\b[^?]*\?$", re.I)
+ALT_Q = re.compile(r"^(?:is|are|was|were|should|does|do|did|would|will|can|could)\b[^?]*?, or (?:look|in|on|at|that|is it|are they|does the|do the)\b[^?]*\?$"
+                   r"|^(?:is|are|was|were)\b[^?]*?, or (?!not\b|(?:would|is|are|was|were|can|could|should|does|do|did|will|has|have|may|must|am)\b)[^?]*\?$", re.I)
+# "Is that everyone in a collision involving a bus, or everyone linked to the bus vehicle itself?" names its two answers
+# in full noun phrases (2b40448a was led "No." before two right counts)
 # "Should I label it inaccessible, or look at its parent?", "..., or is it shared?": the second clause is the other answer.
 # "..., or would that be misleading?" / "..., or is that the wrong date?" / "..., or can I put zero?" still ask yes or no
 
