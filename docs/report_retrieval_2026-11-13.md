@@ -1,9 +1,27 @@
 # Report-text retrieval and figure arithmetic (branch `alex/report-retrieval`, 2026-11-13)
 
-Status: **not gated.**
-The full regression (Dev, Dev no-file, synthetic, labelled Test, Train) has not been run on this change.
-It was checked on 36 Test rows only (below).
-Do not merge into main or build a candidate from it before the regression.
+Status: **the regression passes (2026-11-13 02:08, below); not merged.**
+The branch also holds the two fixes of `docs/struct80_2026-11-13.md` (groups 2 and 3, commit 712ea67).
+No Test submission has been built from it.
+
+## Regression: main (3810dbf) against this branch (712ea67)
+
+Both arms from frozen copies of `src`, `qwen2.5-3b-trim` Q4_K_M on Ollama, temperature 0, one after the other (`logs/regression_2026-11-13.log`, not in git).
+
+| set | rows | main | branch | gate |
+|---|---|---|---|---|
+| Dev named | 12 | 1.000 | 1.000 | 1.000 |
+| Dev no-file | 12 | 1.000 | 1.000 | 1.000 |
+| synthetic | 29 | 0.983 | 0.983 | 0.983 |
+| labelled Test, old 35 | 35 | 0.971 | 0.971 | 0.900 |
+| labelled Test, fresh 39 | 39 | 0.759 | 0.784 | none |
+| Train | 8 | | 1 answer reworded, same figure (41108499: 6.07 km) | |
+
+No row went from right to wrong.
+One row went from wrong to right (a7e846be), and 29606bcf now has one of its two figures (5.17%).
+12 of the 127 answer texts changed.
+Read one by one: aa6b4cf0 lost its restated claim ('This means every route ... runs on every date'); 7357a6a2 is shorter and right; 39bbd4e0 gained a false 'the report does not provide information about ...' before the right figure; d28c224c is wrong on both arms in different words; the others are rewordings.
+`run_answers.found` is loose, so a contradiction inside an answer does not show in these scores.
 
 ## Why
 
@@ -70,7 +88,6 @@ The first four were run against the old code and fail there.
 
 ## Open
 
-- The full regression on this branch.
 - The 61 other changed rows have not been read.
 - d05d2011's rank; the `pick_draft` fault on ac0f2f90.
 - Next: label about 15 rows across STATS19 (24 rows), Capital Bikeshare (24) and the metropolitan GTFS snapshot (32), which hold 20 of the 41 transport cases and have about 8 labelled rows between them.
