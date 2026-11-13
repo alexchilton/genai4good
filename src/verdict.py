@@ -65,6 +65,35 @@ def drop_stray_lead(question, text):
     return STRAY_LEAD.sub("", text, count=1)
 
 
+CLAIM_Q = re.compile(r"(?:^|[.?!]\s+|,\s*(?:and|but|so)?\s*)(?:does|do|did)\s+(?:that|this|it|they)\s+(?:also\s+|then\s+|really\s+)?mean\s+(?:that\s+)?([^?]+)\?", re.I)
+DENIAL = re.compile(r"\b(?:not|no|never|neither|nor|cannot|without|none)\b|n't\b|\bdo(?:es)? not\b", re.I)
+RESTATES = re.compile(r"\b(?:this|that|it|which)\s+means\b|\bmeans?\s+that\b|\bmeaning\b", re.I)
+
+
+def drop_restated_claim(question, text, log=lambda *_: None):
+    """'Does that mean every route in the snapshot runs on every date up to then?' answered 'No. The latest end date is
+    20261231. This means every route in the snapshot runs on every date up to and including 20261231.': the 3B denies
+    the claim and then writes it out as a conclusion (Test aa6b4cf0, 30fe1345). After a 'No' lead, a later sentence that
+    says '... means ...', holds no denial and repeats at least three quarters of the claim's words is dropped; the
+    answer keeps its lead and its other sentences."""
+    m = CLAIM_Q.search(question)
+    if not m or not re.match(r"No\b", text):
+        return text
+    stop = {"the", "and", "for", "that", "this", "then", "also", "all", "its", "our", "has", "have", "are", "was", "were"}
+    claim = {w for w in re.findall(r"[a-z0-9]+", m.group(1).lower()) if len(w) >= 3 and w not in stop}
+    if len(claim) < 3:
+        return text
+    sents = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
+    keep = [sents[0]]
+    for x in sents[1:]:
+        ws = set(re.findall(r"[a-z0-9]+", x.lower()))
+        if RESTATES.search(x) and not DENIAL.search(x) and len(claim & ws) >= 0.75 * len(claim):
+            log(f"  restated claim dropped: {x[:120]}")
+            continue
+        keep.append(x)
+    return " ".join(keep) if len(keep) > 1 or len(sents) == 1 else text
+
+
 def settle_guide(question, check, log=print):
     if check.get("verdict") == "yes" and not _content(str(check.get("reason", ""))) & _content(question):
         log("  guide: a yes whose reason shares no word with the question is no settlement")   # "Use the frozen Zürich

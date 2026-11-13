@@ -228,6 +228,7 @@ def answer(row, m, log=print):
             evidence.insert(0, f"{sid} | {loc} | {quote}")
     log("  facts:\n    " + "\n    ".join(lines))
     text_ = clean_refs(write_answer(row, lines, verdict, budget, fallback, log))
+    text_ = verdicts.drop_restated_claim(row["Question"], text_, log)
     evidence = order_evidence(evidence, text_)
     check.pop("passage_obj", None)
     return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=0, code_failed=failed,

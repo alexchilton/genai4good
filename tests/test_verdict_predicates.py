@@ -169,3 +169,23 @@ LATER += [
 @pytest.mark.parametrize("token,want,s", LATER)
 def test_later_phrasings_are_right_or_silent(token, want, s):
     assert verdict.predicate_verdict(s, token) in (want, "")
+
+
+# --- a 'No.' answer must not restate the claim it denies (2026-11-13) ---
+
+def test_restated_claim_after_a_no_lead_is_dropped():
+    # 'No. The latest end date is 20311231. This means every line in the feed runs on every date up to 20311231.': the
+    # verdict is denied by the answer's own last sentence (twin of aa6b4cf0 and 30fe1345).
+    q = "What is the latest end date in the calendar? Does that mean every line in the feed runs on every date up to then?"
+    a = "No. The latest end date in the calendar is 20311231. This means every line in the feed runs on every date up to and including 20311231."
+    assert verdict.drop_restated_claim(q, a) == "No. The latest end date in the calendar is 20311231."
+
+
+def test_a_denial_or_another_fact_is_kept():
+    q = "What is the latest end date in the calendar? Does that mean every line in the feed runs on every date up to then?"
+    a = "No. The latest end date is 20311231. That does not mean every line in the feed runs on every date up to then."
+    assert verdict.drop_restated_claim(q, a) == a                      # the sentence denies the claim: it stays
+    b = "Yes. This means every line in the feed runs on every date up to then."
+    assert verdict.drop_restated_claim(q, b) == b                      # a 'Yes' lead agrees with the sentence
+    c = "No. The count is 4."
+    assert verdict.drop_restated_claim("How many trips run? Does that mean the table is small?", c) == c

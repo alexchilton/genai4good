@@ -368,9 +368,41 @@ def candidate_predicates(tables, question, limit=40):
             for v in t.df["row_label"].astype(str).unique()[:40]:
                 if v.strip():
                     cands.append((0, f"{t.tid}.row_label == {v.strip()!r}"))
+    cands = _one_column_per_number(cands, question)
     cands = sorted(set(cands), key=lambda x: (-x[0], x[1]))     # ties by text: a set's order changes per process
     keep = [c for n, c in cands if n > 0][:limit]
     return keep, keep + [c for n, c in cands if n == 0 and c not in keep][:120]
+
+
+def _column_named(col, question):
+    """The question names the column: its name as written, with spaces, or every word of it ('casualty_type 23',
+    'tree code 607')."""
+    q, name = question.lower(), str(col).lower().split(".")[-1]
+    parts = [w for w in re.split(r"[\W_]+", name) if len(w) >= 3]
+    return (re.search(r"(?<![\w])" + re.escape(name) + r"(?![\w])", q) is not None or name.replace("_", " ") in q
+            or bool(parts) and all(re.search(r"(?<![a-z])" + re.escape(w), q) for w in parts))
+
+
+def _one_column_per_number(cands, question):
+    """A number of the question that occurs in two or more columns is a filter only on a column the question names.
+    '308 pedestrian casualties' was offered as first_road_number == '308' and second_road_number == '308', 'casualty_type
+    23' also as police_force == '23' and age_of_casualty == '23', '29 February' as casual == '29' and cnt == '29'; the 3B
+    took them all, and the 0 rows they select became the answer (Test e8578025 '0 collisions', ae4f7601) or a useless
+    evidence line (about 11 of 80 structured transport rows). A year is a filter on a year or date column."""
+    by = {}
+    for n, c in cands:
+        pp = _parse_pred(c)
+        if n > 0 and pp and re.fullmatch(r"\d+(?:\.\d+)?", pp[2]) and pp[1] != "row_label":
+            by.setdefault(pp[2], []).append((n, c, pp[1]))
+    drop = set()
+    for v, group in by.items():
+        if len({col for _, _, col in group}) < 2:
+            continue
+        year = re.fullmatch(r"(?:19|20)\d\d", v) is not None
+        for n, c, col in group:
+            if not (_column_named(col, question) or year and re.search(r"year|date|yr", str(col), re.I)):
+                drop.add((n, c))
+    return [x for x in cands if x not in drop]
 
 
 def numbers(question):

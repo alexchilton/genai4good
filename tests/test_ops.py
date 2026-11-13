@@ -133,3 +133,40 @@ def test_distinct_count_of_a_filtered_column_counts_records():
     r = ops.execute({"op": "count_distinct", "table": "T1", "field": "species",
                      "where": ["T1.species == 'Tilia'", "T1.ward == 'A1'"]}, [ops.Table("T1", "SRC_w", "", d)])
     assert r["value"] == 2 and r["op"] == "count"
+
+
+# --- a question number is a filter only on a column the question names (2026-11-13) ---
+
+def _incidents():
+    return pd.DataFrame({"incident_ref": [f"R{i:03d}" for i in range(60)],
+                         "district_code": [41] * 5 + [7] * 55, "road_no": [41] * 3 + [9] * 57, "second_road_no": [41] * 2 + [0] * 58,
+                         "victim_kind": [41] * 12 + [3] * 48, "victim_age": [41] * 4 + [30] * 56,
+                         "event_year": [2031] * 60, "plot_ref": [2031] * 2 + [5] * 58})
+
+
+def test_number_in_several_columns_filters_only_the_named_column():
+    # 'victim_kind 41' was offered as district_code == '41', road_no == '41' and victim_age == '41' too; the 3B filtered on
+    # all of them, 0 rows matched, and '0' became the answer to 'how many rows did that select?' (twin of ae4f7601).
+    shown, _ = ops.candidate_predicates([ops.Table("T1", "SRC_w", "", _incidents())],
+                                        "Someone filtered all incidents to victim_kind 41 and called it a total. How many rows did that select?")
+    assert "T1.victim_kind == '41'" in shown
+    assert not any("district_code" in p or "road_no" in p or "victim_age" in p for p in shown)
+
+
+def test_number_no_column_is_named_for_is_no_filter():
+    # 'Our slide says 41 pedestrian casualties' was offered as road_no == '41' and second_road_no == '41'; the lookup's
+    # 16 rows went into the evidence and the facts (twin of 2b40448a, '308 pedestrian casualties').
+    shown, _ = ops.candidate_predicates([ops.Table("T1", "SRC_w", "", _incidents())], "Our slide says 41 pedestrian casualties. Is that everyone?")
+    assert not any("'41'" in p for p in shown)
+
+
+def test_year_stays_a_filter_on_the_year_column_only():
+    shown, _ = ops.candidate_predicates([ops.Table("T1", "SRC_w", "", _incidents())], "How many 2031 incidents are there?")
+    assert "T1.event_year == '2031'" in shown and not any("plot_ref" in p for p in shown)
+
+
+def test_number_in_one_column_is_still_offered():
+    # the guard must not remove the ordinary case: a value that occurs in one column only
+    d = pd.DataFrame({"ref": [f"R{i}" for i in range(30)], "ward_no": [12] * 10 + [3] * 20})
+    shown, _ = ops.candidate_predicates([ops.Table("T1", "SRC_w", "", d)], "How many records are in 12?")
+    assert "T1.ward_no == '12'" in shown
