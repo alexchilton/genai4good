@@ -49,3 +49,19 @@ Same fact lists as the full600_branch run, only the writer rerun.
 
 The 3B's size is a real limit: a 7B on the same facts completes 28 of 62. Rows with 1 / 2 / 3 / 4+ expected elements are fully right 88 / 64 / 48 / 44%.
 Kept: the append rule (`writer.write_answer`, 2026-11-14). Gate: Dev named 1.000, Dev no-file 1.000, synthetic 0.983 (unchanged). Split-every-ask: dropped (net -6).
+
+## Blind judge on all 600 (`tools/score_judge.py`, grades in dev/labels/judge/, gitignored)
+
+Ten Sonnet judges graded four files blind (A-D shuffled per row) against the 600 labels with the published rubric (`dev/labels/judge/RUBRIC.md`): c and e in {0, 0.5, 1} per element, element 0.8c + 0.2ce, case -> domain -> mean.
+
+| file | runtime | judge | buildings | transport | greenery | mean c | mean e | label score | board |
+|---|---|---|---|---|---|---|---|---|---|
+| full600_vllm (f195c40) | Colab bf16 vLLM 0.33.0 | **0.631** | 0.671 | 0.568 | 0.654 | 0.699 | 0.451 | 0.785 | - |
+| m10_final | bf16 vLLM | 0.623 | 0.672 | 0.553 | 0.645 | 0.684 | 0.434 | 0.771 | 0.551 |
+| full600_branch | Ollama Q4 | 0.621 | 0.649 | 0.566 | 0.647 | 0.689 | 0.458 | 0.780 | 0.516 |
+| full600_append (f195c40) | Ollama Q4 | 0.618 | 0.647 | 0.566 | 0.640 | 0.686 | 0.455 | 0.782 | - |
+
+Against m10_final (row means, case bootstrap 90%): vllm +0.008 (+0.001 .. +0.034), branch -0.003, append -0.006.
+The judge puts m10_final above branch, as the board does, but by 0.002, not the board's 0.035; its level (0.62) is much nearer the board's (0.52-0.55) than the label score (0.77-0.79).
+The same code on vLLM beats it on Ollama by 0.013 on the judge; 22 of 600 answers are identical across the two runtimes.
+The Colab trim has 2,990,364,672 parameters, m10_final's 2,992,216,064 (904 vocabulary rows differ; cause not checked).
