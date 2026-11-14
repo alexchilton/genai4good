@@ -9,8 +9,8 @@ found() is src/run_answers.py's rule (numbers at the expected decimals, strings 
 import collections, glob, json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
-src = (ROOT / "src/run_answers.py").read_text(); exec("import re\n" + src[src.index("def found("):src.index("m = catalog.manifest()")])
-run = sys.argv[1]; labs = sys.argv[2:] or sorted(glob.glob(str(ROOT / "dev/test_expected*.jsonl"))) + sorted(glob.glob(str(ROOT / "dev/labels/part_*.jsonl")))
+sys.path.insert(0, str(ROOT / "tools")); from match import found2 as found      # format-tolerant, same for every file
+run = sys.argv[1]; labs = sys.argv[2:] or [str(ROOT / "dev/labels/all.jsonl")]
 R = {}
 for l in open(run):
     d = json.loads(l); tr = d.get("trace") or []
