@@ -35,3 +35,4 @@ One full 600-row Test run each, same model (qwen2.5-3b-trim via Ollama), same da
 On labelled rows the branch scores fresh 39 0.784 vs 0.759, no row right-to-wrong (`b181f20`).
 Mechanical comparison on Test (counts only, `logs/full600_diff_2026-11-13.log`): 0 errors in both; refusals 28 vs 34 (7 stop refusing, 1 starts); 119 of 600 answers change (transport 49/148, buildings 39/261, greenery 31/191); rows with a junk filter op 5 vs 22; 234,429 vs 236,162 bytes.
 Note: main's run here is a rerun of the m10 code, not the m10_final file; the comparison is like for like.
+**Board 2026-11-14: full600_branch 0.516206597**, below m10_final 0.55081983 (-0.0346). Not like for like: m10_final ran on the bf16 vLLM runtime (`tools/vllm_serving/`), full600_branch on Ollama Q4_K_M. The drop mixes runtime and code; the branch's labelled gain (+0.025 on the fresh 39, same runtime) points at the runtime (HYPOTHESIS).
