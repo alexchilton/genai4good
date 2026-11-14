@@ -35,3 +35,17 @@ Yes/no verdicts (299 questions carry one): branch right 262, wrong 16, no lead 2
 - **Rejected hypothesis:** the planner repeating one literal on several columns (`Rue == 'OUTREMONT'`, `Rue_a == 'OUTREMONT'`). 47 rows do it; 34% of them miss vs 40% of the others. Not a cause.
 - **Two-number arithmetic:** in 55 of 115 rows a missing number equals a+b, a-b, a*b, a/b or a percentage of two numbers in the facts or question; with labels shuffled across rows, 36-41 match by chance. So about 15-19 rows need one derived figure.
 - No single cause covers more than about 20 rows. The Test set is built to find many different weaknesses; fixes must be general and checked on unread rows, never one question.
+
+## Writer: prompt or model? (`tools/writer_ab.py`, `tools/writer_split_ab.py`, `logs/writer_ab.log`, `logs/writer_split.log`)
+
+Same fact lists as the full600_branch run, only the writer rerun.
+
+| arm | 62 WRITER rows complete | elements | 364 OK rows kept |
+|---|---|---|---|
+| qwen2.5-3b-trim, as built | 0 | 50.0% | 364 (base rerun) |
+| qwen2.5:7b (diagnosis only) | 28 | 73.7% | - |
+| 3B, every ask written separately | 11 | 58.6% | 347 (17 broken: all split questions) |
+| **3B, whole answer + a short write for an ask whose relevant fact's numbers are missing** | **4** | 54.3% | **364** |
+
+The 3B's size is a real limit: a 7B on the same facts completes 28 of 62. Rows with 1 / 2 / 3 / 4+ expected elements are fully right 88 / 64 / 48 / 44%.
+Kept: the append rule (`writer.write_answer`, 2026-11-14). Gate: Dev named 1.000, Dev no-file 1.000, synthetic 0.983 (unchanged). Split-every-ask: dropped (net -6).

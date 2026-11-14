@@ -494,7 +494,36 @@ def sampled_drafts(msgs, row, facts, verdict, budget, log=print, n=2):
     return out
 
 
+_ASK_VERB = re.compile(r"^(Give|Show|Say|List|Name|State|Explain|Report|Tell|Identify|Compute|Calculate|Provide|Include)\b")
+
+
+def asks(question):
+    """The separate asks of a question: its sentences that end in '?' or start with an instruction verb."""
+    s = [x.strip() for x in sentences(question)]
+    a = [x for x in s if x.endswith("?") or _ASK_VERB.match(x)]
+    return a if len(a) > 1 else [question]
+
+
 def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
+    """The whole answer, then one short write for each ask whose relevant fact's numbers the answer lacks.
+    Labelled Test, same facts (tools/writer_split_ab.py, 2026-11-14): 4 of 62 writer-miss rows complete (0 before),
+    364 of 364 correct rows unchanged. Writing every ask separately instead fixed 11 but broke 17 correct rows."""
+    text = _write_whole(row, fact_lines, verdict, budget, fallback, log)
+    A = asks(row["Question"])
+    if len(A) == 1:
+        return text
+    facts = "\n".join(fact_lines)
+    for q in A:
+        hit = relevant_fact(facts, q); nums = _nums(hit or "")
+        if hit and nums and not set(nums) & set(_nums(text)) and budget.ok():
+            add = _write_whole(dict(row, Question=q), fact_lines, "", budget, "", log)
+            if add:
+                log(f"  ask added: {q[:100]} -> {add[:150]}")
+                text = f"{text} {add}"
+    return text
+
+
+def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
     """The model writes the final text from Python's numbered facts, shown the answer style by invented examples.
     A sentence with a number outside the facts is dropped; if nothing is left, one retry, then Python's text."""
     facts = "\n".join(fact_lines)
