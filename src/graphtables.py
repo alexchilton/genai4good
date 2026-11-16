@@ -215,6 +215,125 @@ def surface_facts(question, context, sids, dec=2):
     return out
 
 
+SKIP_PROP = re.compile(r"^(?:node_id|labels|location|bbox_wkt|_gen_attrs_map)$|_xml$")
+FAR_Q = re.compile(r"how far|distance|straight[- ]line|\bapart\b", re.I)
+PIN_Q = re.compile(r"longitude|latitude|\blon\b|\blat\b|\bpin\b|WGS ?84|geographic", re.I)
+
+
+def _named_records(text, tabs):
+    """[(label, row)]: records the text names by their original_id or id ('BID_...', 'osm:relation/14189463'), as
+    '<node|way|relation> <number>', or by the whole value of one short text property that at most 3 records hold
+    ('the Lautatarhankatu 10 office' -> katuosoite)."""
+    ids = set(re.findall(r"\b(?:BID|UUID|GML)_[0-9A-Za-z-]{8,}|\bosm:(?:node|way|relation)/\d+", text))
+    ids |= {f"osm:{k.lower()}/{n}" for k, n in re.findall(r"\b(node|way|relation)s? (\d{3,})\b", text, re.I)}
+    ids |= {f"osm:relation/{n}" for a, n in re.findall(r"\b(relations) \d{3,} and (\d{3,})\b", text, re.I)}
+    hits, seen = [], set()
+    low = text.lower()
+    for nm, d in tabs:
+        if " nodes" not in nm or "original_id" not in d.columns:
+            continue
+        label = nm.split(" nodes")[0]
+        for _, r in d[d.original_id.astype(str).isin(ids) | d.get("id", d.original_id).astype(str).isin(ids)].iterrows():
+            if r.node_id not in seen:
+                seen.add(r.node_id); hits.append((label, r))
+        for c in d.columns:
+            if d[c].dtype.kind != "O" or c in ("original_id", "id", "labels", "node_id"):
+                continue
+            s = d[c].dropna().astype(str).str.strip()
+            s = s[(s.str.len() >= 8) & (s.str.len() <= 60) & s.str.contains(" ") & s.str.contains(r"\d") & s.str.contains(r"[A-Za-z]")]
+            for v in set(s) & {v for v in set(s) if v.lower() in low}:
+                if not re.search(r"(?<![\w])" + re.escape(v.lower()) + r"(?![\w])", low):
+                    continue
+                rows = d.loc[s.index[s == v]]
+                if len(rows) <= 3:
+                    for _, r in rows.iterrows():
+                        if r.node_id not in seen:
+                            seen.add(r.node_id); hits.append((label, r))
+    return hits
+
+
+def _card(r):
+    parts = []
+    for k, v in r.items():
+        if SKIP_PROP.search(str(k)) or v is None or (isinstance(v, float) and v != v):
+            continue
+        s = str(v)
+        if s.startswith("{") and len(s) <= 600:
+            try:
+                parts += [f"{k}.{a} = {b}" for a, b in json.loads(s).items() if len(str(b)) <= 60]
+                continue
+            except Exception:
+                pass
+        if len(s) <= 80:
+            parts.append(f"{k} = {s}")
+    return "; ".join(parts)
+
+
+def record_facts(question, context, sids, dec=2):
+    """-> [(fact line, sid, locator, quote)]: every short property of each record the Question or Context names (at
+    most 4), so a field the planner never looked up is in the facts (measured_height 24.13 beside highestroof 27.52,
+    2a8b8787; valmistunut 2002-05-23 beside creation_date 2016-05-23, d04f0ac0). With a projected centre: its WGS84
+    longitude/latitude when the Context names the EPSG code and the question asks for a pin (500b8f3b), and the
+    straight-line distance between two named records' centres when it asks how far (539.3 m, 76114296)."""
+    out = []
+    text = question + " " + context
+    for sid in sids:
+        if not tools.name(sid).lower().endswith((".sqlite", ".db")):
+            continue
+        try:
+            if not is_graph(sqlite3.connect(tools.path(sid))):
+                continue
+            tabs = graph_tables(sid)
+        except Exception:
+            continue
+        hits = _named_records(text, tabs)
+        if not 1 <= len(hits) <= 4:
+            continue
+        oid = {}
+        for nm, d in tabs:
+            if " nodes" in nm and "original_id" in d.columns:
+                oid.update(zip(d.node_id, d.original_id.astype(str)))
+        for label, r in hits:
+            out.append((f"{label} record {r.original_id} (all stored properties): {_card(r)}.", sid,
+                        f"{tools.name(sid)}, {label} {r.original_id}", f"{label} {r.original_id}"))
+            links = []          # its links, and how many records of its own label share each partner ('exclusive or shared', bf4885d2)
+            for nm, e in tabs:
+                if not nm.endswith(" edges") or not {"start_node_id", "end_node_id"} <= set(e.columns):
+                    continue
+                rel = nm[:-6]
+                for mine, other in (("start_node_id", "end_node_id"), ("end_node_id", "start_node_id")):
+                    part = e[e[mine] == r.node_id]
+                    if not 1 <= len(part) <= 10:
+                        continue
+                    for p in part[other].unique():
+                        share = e.loc[e[other] == p, mine].nunique()
+                        if share > 50:          # a hub (the dataset every record is PART_OF), not a link worth reading
+                            continue
+                        links.append(f"{rel} {'->' if mine == 'start_node_id' else '<-'} {oid.get(p, p)} "
+                                     f"({share} record{'s' if share != 1 else ''} link to it through {rel})")
+            if links:
+                out.append((f"{label} {r.original_id} links: " + "; ".join(links[:12]) + ".", sid,
+                            f"{tools.name(sid)}, edges of {r.original_id}", f"{len(links)} links"))
+        cen = [(lab, r, float(r.center_x), float(r.center_y)) for lab, r in hits
+               if pd.notna(r.get("center_x")) and pd.notna(r.get("center_y"))]
+        epsg = re.search(r"EPSG:?\s*(\d{4,5})", text)
+        if epsg and cen and PIN_Q.search(question):
+            from pyproj import Transformer
+            t = Transformer.from_crs(f"EPSG:{epsg.group(1)}", "EPSG:4326", always_xy=True)
+            for lab, r, x, y in cen:
+                lon, lat = t.transform(x, y)
+                out.append((f"{lab} {r.original_id}: stored centre ({x:.3f}, {y:.3f}) in EPSG:{epsg.group(1)} = WGS84 longitude {lon:.6f}, "
+                            f"latitude {lat:.6f}.", sid, f"{tools.name(sid)}, {r.original_id} center_x/center_y", f"lon {lon:.6f} lat {lat:.6f}"))
+        if len(cen) >= 2 and FAR_Q.search(question):
+            import itertools, math
+            for (la, a, xa, ya), (lb, b, xb, yb) in itertools.combinations(cen, 2):
+                dist = math.hypot(xa - xb, ya - yb)
+                out.append((f"Straight-line distance between the stored centres of {la} {a.original_id} ({xa:.3f}, {ya:.3f}) and {lb} "
+                            f"{b.original_id} ({xb:.3f}, {yb:.3f}): {dist:,.3f} m in the projected coordinates (not a walking distance).",
+                            sid, f"{tools.name(sid)}, {a.original_id} and {b.original_id} centres", f"{dist:.3f} m"))
+    return out
+
+
 def bbox_facts(question, sids, dec=2):
     """-> [(fact line, sid, locator, quote)]: the stored bounding rectangle of each record the question names by an
     OSM id ("relations 64489 and 76186"), its area in m2 and hectares (efd50e33)."""

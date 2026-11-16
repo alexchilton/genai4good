@@ -44,6 +44,7 @@ def computed_facts(row, sids, dec, log=print):
                      ("graphfacts", lambda: graphtables.graph_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # links, breakdowns
                      ("surfaces", lambda: graphtables.surface_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # 3D roofs
                      ("bboxes", lambda: graphtables.bbox_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # named records' rectangles
+                     ("graphrecords", lambda: graphtables.record_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # named records' cards
                      ("editions", lambda: xmltables.edition_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # two XML editions
                      ("budget", lambda: budgetfacts.budget_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # named costs
                      ("panel", lambda: panelfacts.panel_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # daily + hourly series
