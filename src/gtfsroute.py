@@ -466,6 +466,58 @@ def earliest(by_trip, origin, dest, t0, legs, gap_s, group_of, route, only=froze
     return found
 
 
+RADIUS_Q = re.compile(r"within\s+(\d+(?:\.\d+)?)\s*(?:m|metres|meters)\b", re.I)
+NEAREST_Q = re.compile(r"\b(?:closest|nearest)\b[^?]*\bentrances?\b|\bentrances?\b[^?]*\b(?:closest|nearest)\b", re.I)
+
+
+def spatial_facts(question, context, f):
+    """Straight-line facts on stops.txt, WGS84 ellipsoidal (pyproj Geod), boundary included, blank location_type = 0:
+    the entrances (location_type 2) of the centre stop's parent station by distance ('Which entrance is closest to platform
+    9 in a straight line', 983581ce: sEN4 119.62 m), and the records within a radius in all roles, the stop/platform ones,
+    and their station keys (parent_station, else the stop's own id) ('Within 100 metres of Flagstaff platform 1', cdfaa432:
+    13 / 5 / 1). The planner had no distance operation for either."""
+    st = f.get("stops.txt")
+    near, rad = NEAREST_Q.search(question), RADIUS_Q.search(question)
+    if re.search(r"(?:rather than|not|instead of) (?:the )?(?:closest|nearest)", question, re.I):
+        near = None                              # 'the fastest route ... rather than the closest entrance on a map' (a7b050e8)
+    if st is None or not (near or rad):
+        return []
+    m = (re.search(r"radius centre:\s*stop\s*([\w:]+)", context, re.I) or re.search(r"platform\s*\d+,\s*stop\s*([\w:]+)", context, re.I))
+    if not m:
+        return []
+    from pyproj import Geod
+    st = st.copy(); st["stop_id"] = st["stop_id"].astype(str)
+    c = st[st.stop_id == m.group(1)]
+    if len(c) != 1:
+        return []
+    c = c.iloc[0]
+    lat, lon = pd.to_numeric(st.stop_lat, errors="coerce"), pd.to_numeric(st.stop_lon, errors="coerce")
+    ok = lat.notna() & lon.notna()
+    g = Geod(ellps="WGS84")
+    d = pd.Series(float("nan"), index=st.index)
+    d[ok] = g.inv([float(c.stop_lon)] * int(ok.sum()), [float(c.stop_lat)] * int(ok.sum()), lon[ok].tolist(), lat[ok].tolist())[2]
+    lt = pd.to_numeric(st.get("location_type"), errors="coerce").fillna(0).astype(int)
+    par = st.get("parent_station").astype("string").str.strip()
+    nm = st.stop_name.astype(str)
+    out = []
+    if near:
+        ps = str(c.parent_station) if pd.notna(c.parent_station) else None
+        e = st[(lt == 2) & (par == ps)].assign(dist_m=d).sort_values("dist_m") if ps else st.iloc[0:0]
+        if len(e):
+            out.append((f"Entrances (location_type 2) of {ps} by straight-line WGS84 distance to stop {c.stop_id} ({c.stop_name}): "
+                        + "; ".join(f"{r.stop_id} {r.stop_name} {r.dist_m:.2f} m" for r in e.head(4).itertuples()) + f" ({len(e)} entrances).",
+                        None, "stops.txt", f"{e.iloc[0].stop_id} {e.iloc[0].dist_m:.2f} m"))
+    if rad:
+        R = float(rad.group(1)); w = d <= R + 1e-9
+        sp = w & (lt == 0)
+        keys = set(par[sp].where(par[sp].notna() & (par[sp] != ""), st.stop_id[sp]))
+        out.append((f"Within {R:g} m of stop {c.stop_id} (WGS84, boundary included): {int(w.sum())} stops.txt records in all roles; "
+                    f"stop/platform records (location_type 0 or blank) {int(sp.sum())} ({', '.join(st.stop_id[sp].tolist()[:12])}); "
+                    f"station keys after collapsing those by parent_station: {len(keys)} ({', '.join(sorted(map(str, keys))[:6])}).",
+                    None, "stops.txt", f"{int(w.sum())} / {int(sp.sum())} / {len(keys)}"))
+    return out
+
+
 def route_facts(question, context, sids):
     """-> [(fact line, sid, locator, quote[, verdict])]: a verdict "Yes"/"No" when the line settles the question's check."""
     if not any(tools.name(s).lower().endswith(".zip") or tools.name(s).lower() in ("stop_times.txt", "pathways.txt") for s in sids):
@@ -481,6 +533,10 @@ def route_facts(question, context, sids):
             out += pathway_facts(question, context, f, allowed)
         if re.search(r"\b(?:every|all) pathways? (?:made |set )?bidirectional|made every pathway bidirectional", question, re.I):
             out += pathway_facts(question, context, f, _modes(question, context), all_bidirectional=True)   # e0f35594
+    except Exception:
+        pass
+    try:
+        out += spatial_facts(question, context, f)
     except Exception:
         pass
     try:
