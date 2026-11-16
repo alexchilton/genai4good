@@ -52,6 +52,13 @@ F2. Days from made_date (2019-03-04 (4 March 2019)) to confirmed_date (2019-04-1
 ]
 
 
+def half_up(x, d):
+    """x rounded to d decimals half away from zero, on its shortest repr: 2999.745 -> 2999.75 (f"{x:.2f}" gives 2999.74,
+    the float below it; 125fe809, whose Context says HALF_UP)."""
+    from decimal import Decimal, ROUND_HALF_UP
+    return float(Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
+
+
 def _numbers_ok(text, facts_text, question):
     """The first number the model wrote that is not one of the FACTS' or the question's (at that or fewer decimals;
     'fell by 262.93' for -262.93, '87.60%' for a ratio of 0.876), or None."""
@@ -68,7 +75,7 @@ def _numbers_ok(text, facts_text, question):
                 print(f"  guard-exempt: identifier {tok}", flush=True)   # c13d0d1b, 585a7a0d were refused or lost it)
             continue
         v, d = float(x), len(x.split(".")[1]) if "." in x else 0
-        ok = [h for h in have if abs(abs(round(h, d)) - v) < 1e-9 or abs(abs(round(100 * h, d)) - v) < 1e-9]
+        ok = [h for h in have if any(abs(abs(r) - v) < 1e-9 for r in (round(h, d), half_up(h, d), round(100 * h, d), half_up(100 * h, d)))]
         if not ok and d == 0 and v in extra:
             print(f"  guard-exempt: {x} from a glued year or a yyyymmdd date", flush=True)
             continue
@@ -110,6 +117,7 @@ def repair_arithmetic(text, facts_text, question, log=print):
             return m.group(0)
         shown = m.group(3)
         d = len(shown.split(".")[1]) if "." in shown else (0 if float(acc).is_integer() else 2)
+        acc = half_up(acc, d)
         res = f"{acc:,.{d}f}" if "," in shown or abs(acc) >= 10000 else f"{acc:.{d}f}"
         if res.lstrip("-") != shown or (acc < 0) != bool(m.group(2)):
             log(f"  arithmetic: '{m.group(0)}' -> {res}")
