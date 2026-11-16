@@ -56,18 +56,38 @@ def _feeds(sids, want):
 
 # ---------------------------------------------------------------- station pathways
 
+def _step_free(context):
+    m = re.search(r"step-free model permits modes? ([\d,\s and]+)", context, re.I)
+    return {int(x) for x in re.findall(r"\d+", m.group(1))} if m else {1, 3, 5, 6, 7}
+
+
+UNRESTRICTED_Q = re.compile(r"without (?:any )?mode restrictions?|unrestricted|all modes|any mode|stairs allowed|including stairs", re.I)
+STEPFREE_Q = re.compile(r"without stairs|step-?free|no stairs|stair-?free", re.I)
+
+
+def _models(question, context):
+    """[(None or allowed modes)] the question asks for, in its order. The Context's 'Use the step-free model unless stated
+    otherwise' makes step-free the default (Bonbeach: the return over the stairs gave 36 s for the step-free 162 s,
+    f0432119); 'first without mode restrictions and then using our model without stairs' asks for both (efe36c44)."""
+    q = question
+    hits = [(m.start(), None) for m in UNRESTRICTED_Q.finditer(q)] + [(m.start(), "sf") for m in STEPFREE_Q.finditer(q)]
+    kinds = list(dict.fromkeys(k for _, k in sorted(hits)))
+    if not kinds:
+        kinds = ["sf"] if re.search(r"step-free model unless stated otherwise", context, re.I) else [None]
+    out = []
+    for k in kinds:
+        allowed = _step_free(context) if k == "sf" else None
+        if re.search(r"exclud\w* (?:all )?lift|without (?:the )?lifts?|no lifts?", q, re.I):
+            allowed = (allowed or set(MODE)) - {5}
+        out.append(allowed)
+    return out
+
+
 def _modes(question, context):
-    q, c = question.lower(), context
-    allowed = None
-    if re.search(r"without stairs|step-?free|no stairs|stair-?free", q):
-        m = re.search(r"step-free model permits modes? ([\d,\s and]+)", c, re.I)
-        allowed = {int(x) for x in re.findall(r"\d+", m.group(1))} if m else {1, 3, 4, 5, 6, 7} - {4}
-    if re.search(r"exclud\w* (?:all )?lift|without (?:the )?lifts?|no lifts?", q):
-        allowed = (allowed or set(MODE)) - {5}
-    return allowed
+    return _models(question, context)[0]
 
 
-def pathway_facts(question, context, f):
+def pathway_facts(question, context, f, allowed="auto", all_bidirectional=False):
     pw, st = f.get("pathways.txt"), f.get("stops.txt")
     if pw is None or st is None:
         return []
@@ -75,7 +95,8 @@ def pathway_facts(question, context, f):
     st["stop_id"] = st["stop_id"].astype(str)
     lt = pd.to_numeric(st.get("location_type"), errors="coerce").fillna(0).astype(int)
     name = dict(zip(st.stop_id, st.stop_name.astype(str)))
-    allowed = _modes(question, context)
+    if allowed == "auto":
+        allowed = _modes(question, context)
     edges = {}
     for r in pw.itertuples():
         m = int(r.pathway_mode)
@@ -85,7 +106,7 @@ def pathway_facts(question, context, f):
         if t is None:
             continue
         edges.setdefault(a, []).append((b, t, m, r.pathway_id))
-        if int(r.is_bidirectional) == 1:
+        if int(r.is_bidirectional) == 1 or all_bidirectional:
             edges.setdefault(b, []).append((a, t, m, r.pathway_id))
 
     def dijkstra(src, dst):
@@ -115,8 +136,16 @@ def pathway_facts(question, context, f):
     if not plat and pair and len(re.findall(r"platform\s*\d+,\s*stop", context, re.I)) == 1:
         targets = {pair.group(3)}                # the Context's one entrance -> platform pair when the question names
                                                  # no platform ("the latest start at the Williams St entrance", b97306eb)
+    ctx_pl = re.findall(r"platform\s*\d+,\s*stop\s*([\w:]+)", context, re.I)
+    if not targets and not plat and len(ctx_pl) == 1:    # 'the correct modelled return' names no platform; the Context's one
+        targets = {ctx_pl[0]}                            # 'Bonbeach: platform 2, stop 11229' does (e0f35594, 235dcbfa)
     ent_named = [sid for sid, nm in name.items() if lt[st.stop_id == sid].iloc[0] == 2 and re.search(r"(?<![\w])" + re.escape(nm) + r"(?![\w])", q)] \
         if len(name) < 20000 else []
+    ctx_ent = [x for x in re.findall(r"\bentrance\s+([\w:]+)", context, re.I) if x in name]
+    if not ent_named:                                    # 'Station St entrance vic:rail:BON_EN3' in the Context
+        ent_named = ctx_ent[:1]
+    elif len(ent_named) > 1 and set(ctx_ent) & set(ent_named):   # four Bonbeach entrances are all 'Station St'; the Context
+        ent_named = [x for x in ent_named if x in ctx_ent]       # names BON_EN3 (f0432119 took the lift entrance LI2)
     station = None
     if targets:
         par = st.loc[st.stop_id.isin(targets), "parent_station"].dropna().astype(str)
@@ -136,7 +165,8 @@ def pathway_facts(question, context, f):
     if pair and pair.group(1) in ent_named and pair.group(3) in targets:
         ent_named = [pair.group(1)]              # two stops are called "Williams St"; the Context names the entrance id
     sources = ent_named or list(st[(st.parent_station.astype(str) == station) & (lt == 2)].stop_id)
-    rules = "step-free modes " + ",".join(map(str, sorted(allowed))) if allowed is not None else "all modes"
+    rules = ("step-free modes " + ",".join(map(str, sorted(allowed))) if allowed is not None else "all modes") + (
+        ", every pathway made bidirectional (hypothetical)" if all_bidirectional else "")
     out, res, backs = [], [], []
     back = bool(re.search(r"coming back|return|each direction|both directions|out to .* and back", q, re.I))
     for s in sources:
@@ -447,7 +477,10 @@ def route_facts(question, context, sids):
     src = next((s for s in sids if tools.name(s).lower() in ("pathways.txt", "stop_times.txt") or tools.name(s).lower().endswith(".zip")), None)
     out = []
     try:
-        out += pathway_facts(question, context, f)
+        for allowed in _models(question, context):          # each model the question asks for
+            out += pathway_facts(question, context, f, allowed)
+        if re.search(r"\b(?:every|all) pathways? (?:made |set )?bidirectional|made every pathway bidirectional", question, re.I):
+            out += pathway_facts(question, context, f, _modes(question, context), all_bidirectional=True)   # e0f35594
     except Exception:
         pass
     try:
