@@ -9,6 +9,7 @@ import gtfsroute
 import gtfsservice
 import ifctables
 import inventoryfacts
+import keyfacts
 import lazfacts
 import layerfacts
 import loadseries
@@ -60,6 +61,7 @@ def computed_facts(row, sids, dec, log=print):
                      ("berlin", lambda: berlintrees.berlin_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Berlin tree layers
                      ("utility", lambda: utilityseries.utility_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # eThekwini workbooks
                      ("pairs", lambda: pairfacts.pair_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # complete column pairs
+                     ("keys", lambda: keyfacts.key_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # multi-column keys, blank vs zero
                      ("grdf", lambda: grdffacts.grdf_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # GRDF monthly + annual
         try:
             lfacts += fn()
