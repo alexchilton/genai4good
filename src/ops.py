@@ -516,7 +516,16 @@ def execute(op, tables):
         elif kind == "lookup":
             val = {"rows": rows.head(5).replace({np.nan: None}).to_dict("records"), "matching_rows": int(len(rows))}
         elif kind == "count_blank":
-            val = {"blank_or_null": int(_blank(col).sum()), "null": int(col.isna().sum()), "rows": int(len(rows))}
+            b = _blank(col)
+            val = {"blank_or_null": int(b.sum()), "null": int(col.isna().sum()), "rows": int(len(rows))}
+            lab = next((c for c in rows.columns if c != fld and rows[c].dtype.kind not in "biufcmM"
+                        and not _blank(rows[c]).all()), None)   # which rows: 'Which 2025 entry has no Previous Rating?' is
+            if lab is not None and 0 < b.sum() <= 15:            # Swan Leisure, not '1 record' (6676a336); 'which months are
+                labs = rows.loc[b, lab].astype(str).str.strip().tolist()                  # blank' (e19d4f2f)
+                tot = [x for x in labs if re.match(r"(?i)^(grand )?totals?\b|^sum\b|^yhteens|^gesamt|^summe", x)]
+                val["blank_labels"] = [x for x in labs if x not in tot]; val["label_field"] = lab
+                if tot:                                  # 'Totals' blank too: 8 blank months, not 9 (e19d4f2f)
+                    val["blank_total_rows"] = tot
         elif kind == "column_profile":          # a named column: populated rows, sum, total row, extremes (totals apart)
             lab = next((c for c in rows.columns if c != fld and rows[c].dtype.kind not in "biufcmM"), None)
             xs = pd.to_numeric(col, errors="coerce")
@@ -777,7 +786,6 @@ def retarget(op, tables):
             continue
         where = []
         for p in op.get("where", []):
-            pp = _parse_pred(p)
             if pp and pp[1] in t.df.columns and (t.df[pp[1]].astype(str).str.strip() == pp[2]).any():
                 where.append(f"{t.tid}.{pp[1]} == {pp[2]!r}")
         if len(where) == len(op.get("where", [])):
@@ -896,7 +904,6 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     for o in ops:                                # row_label '2007/2008' AND '2018/2019'): one op per value instead
         by_col = {}
         for p in o["where"]:
-            pp = _parse_pred(p)
             by_col.setdefault(pp[:2] if pp else p, []).append(p)
         multi = [ps for ps in by_col.values() if len(ps) > 1]
         if not multi:
@@ -1015,7 +1022,6 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     for o in ops:                                # 'Woodland'): the same operation again with it, so the facts carry both
         have = {(_parse_pred(p) or ("", "", ""))[1] for p in o.get("where", [])}
         for p in shown:
-            pp = _parse_pred(p)
             if pp and pp[0] == o.get("table") and pp[1] not in have and pp[1] != "row_label":
                 extra.append(dict(o, where=o.get("where", []) + [p]))
     rank = {"mean": 1, "sum": 1, "count": 1, "share": 1, "median": 1, "min": 1, "max": 1}   # the 4 slots go to Python's
@@ -1060,7 +1066,8 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
                  if lab.endswith(TOTAL_TAG) or set(re.findall(r"[a-z]+", w.lower())) - MEASURE_WORDS}
         # a sector row picked for "energy consumption" or "percentage growth" is the model mapping the measure, not a
         # sector the question names (4abd19dd: Sähkölämmitys, Liikenne); those words mean the total row
-    derived = {**auto_changes(tables, row["Question"], extra), **derive_changes(ops, tables, row["Question"])}
+    derived = {**auto_changes(tables, row["Question"], extra), **derive_changes(ops, tables, row["Question"]),
+               **cross_file_changes(ops, tables, row["Question"])}
     if derived:
         facts["changes_between_the_cells_read"] = derived
         loc = {t.locator: t for t in tables}
@@ -1249,6 +1256,54 @@ def _block(t):
 
 
 PERIOD = re.compile(r"^\s*(?:19|20)\d\d(?:\s*[/\u2013-]\s*\d{2,4})?(?:\s*\(\d+\))?\s*$")
+
+
+def cross_file_changes(ops, tables, question=""):
+    """The plan looked one record up by the same key in two year snapshots (certificates-2023.csv, certificates-2025.csv):
+    Python adds the change of each measure the question names between the earliest and latest year the question names.
+    derive_changes pairs cells within one table only, so 'the change in electricity intensity' at Central Library
+    (158.34 -> 259.07, +100.73) was never computed and the writer left it out (labelled Test f6242c9d; e1ade73c)."""
+    years = sorted(set(re.findall(r"(?<!\d)(?:19|20)\d\d(?!\d)", question)))
+    if len(years) < 2:
+        return {}
+    by = {t.tid: t for t in tables}
+    tyear = {}
+    for t in tables:
+        y = re.findall(r"(?<!\d)((?:19|20)\d\d)(?!\d)", tools.name(t.sid))
+        if len(y) == 1 and y[0] in years:
+            tyear[t.tid] = y[0]
+    hits = {}                                    # (key column, value) -> {year: (table, row index)}
+    for o in ops:
+        for p in o.get("where", []):
+            m = re.match(r"^\s*(\w+)\.(.+?)\s*==\s*(['\"])(.+)\3\s*$", p)
+            if not m or m.group(1) not in by:
+                continue
+            col, val = m.group(2).strip(), m.group(4)
+            for t in tables:                     # the same key in every snapshot, not only the one the plan named
+                if t.tid in tyear and col in t.df.columns:
+                    ix = t.df.index[t.df[col].astype(str).str.strip() == val.strip()]
+                    if len(ix) == 1:
+                        hits.setdefault((col, val), {})[tyear[t.tid]] = (t, ix[0])
+    qs = _stems(question)
+    out = {}
+    for (col, val), ys in hits.items():
+        if len(ys) < 2:
+            continue
+        ya, yb = min(ys), max(ys)
+        (ta, ia), (tb, ib) = ys[ya], ys[yb]
+        for c in ta.df.columns:
+            if c == col or c not in tb.df.columns or not (_stems(str(c)) & qs - {"numbe", "perce", "total", "chang"}):
+                continue
+            x = pd.to_numeric(pd.Series([ta.df.loc[ia, c]]).astype(str).str.replace(",", ""), errors="coerce").iloc[0]
+            y = pd.to_numeric(pd.Series([tb.df.loc[ib, c]]).astype(str).str.replace(",", ""), errors="coerce").iloc[0]
+            if pd.isna(x) or pd.isna(y):
+                continue
+            v = {"from": float(x), "to": float(y), "difference": float(y - x),
+                 "percent_change": float(100 * (y - x) / x) if x else None, "ratio": float(y / x) if x else None}
+            out[f"{tools.name(ta.sid)} -> {tools.name(tb.sid)} | {val}: {c} {ya} -> {yb}"] = dict(
+                stored=v, entity=val, measure=str(c), total=False, sheet=f"{tools.name(ta.sid)} and {tools.name(tb.sid)}",
+                periods=[ya, yb])
+    return out
 
 
 def derive_changes(ops, tables, question=""):

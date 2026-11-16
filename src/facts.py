@@ -89,7 +89,12 @@ def result_line(r, dec):
         return human_dates(f"The record{w}: " + "; ".join(f"{k} {fmt(x, dec)}" for k, x in list(row.items())[:8]) + f"{_file(r)}.")
     if op == "count_blank":
         pct = f" ({fmt(100 * v['blank_or_null'] / v['rows'], dec)}% of {fmt(v['rows'], dec)} records)" if v.get("rows") else ""
-        return f"Records{w} with a blank {fld}: {fmt(v['blank_or_null'], dec)}{pct}{_file(r)}."
+        named = not str(v.get("label_field", "")).startswith("_")
+        lf = "rows" if str(v.get("label_field", "")).startswith("Unnamed") else f"{v.get('label_field')} of those records"
+        who = (f"; {lf}: {', '.join(v['blank_labels'])}" if v.get("blank_labels") and named else "")
+        if v.get("blank_total_rows") and named:
+            who += (f" ({len(v['blank_labels'])} data rows; the total row {', '.join(v['blank_total_rows'])} is blank too)")
+        return f"Records{w} with a blank {fld}: {fmt(v['blank_or_null'], dec)}{pct}{who}{_file(r)}."
     if op == "column_profile":
         tl = v.get("total_label") or "total"
         tot = (f"; its {tl} row: {fmt(v['total_row'], dec)} ({'agrees' if abs(v['total_row'] - v['sum']) < 0.5 else 'differs by ' + signed(v['total_row'] - v['sum'], dec)})"
