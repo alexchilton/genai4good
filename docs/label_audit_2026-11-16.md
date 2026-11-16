@@ -7,7 +7,7 @@ Question (Alex): the labels said full600_vllm would beat m10_final; the board sa
 12 labels drawn from `dev/labels/all.jsonl` with `random.seed(20261116)`.
 Each value recomputed from the raw files in `data/raw/sources/` with fresh pandas, written from the question text, not from `dev/labels/scripts/`.
 
-## Result: 11 of 12 labels confirmed, 0 wrong, 1 ambiguous
+## Result: 9 of 12 recomputed and confirmed, 2 verdicts checked by reading, 0 wrong, 1 not checked
 
 | # | ID | question (short) | label | recomputed |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ Each value recomputed from the raw files in `data/raw/sources/` with fresh panda
 | 11 | 241eb132 | 69% -> 54% in pp and relative | 15, 21.74 | same arithmetic |
 
 So the label values are not the problem, on this sample.
-With 0 errors in 11, the label error rate is below about 24% at 95% confidence (one-sided, 11 trials): the sample is small.
+With 0 errors in 11, the label error rate is below about 24% at 95% confidence (one-sided, 11 trials; 9 of them recomputed): the sample is small.
 
 ## What the label score does not measure
 
