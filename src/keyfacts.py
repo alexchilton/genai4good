@@ -19,6 +19,10 @@ KEY_Q = re.compile(r"\bcombinations?\b|\bpairs?\b|\bidentif(?:y|ies)\b|\bunique\
 BLANK_Q = re.compile(r"\bblank|\bmissing\b|\bempty\b|\bnull\b", re.I)
 NONPOS_Q = re.compile(r"\bzero\b|\bnegative\b|(?:at or )?below zero|<=\s*0|\bnon-?positive\b", re.I)
 TABLE_EXT = (".csv", ".xlsx", ".xls", ".ods", ".tsv")
+FEED_KEYS = {"stop_id": "stops.txt", "route_id": "routes.txt", "trip_id": "trips.txt", "service_id": "calendar.txt", "agency_id": "agency.txt"}
+FEED_WORD = {"stop_id": r"stop", "route_id": r"route", "trip_id": r"trip", "service_id": r"service", "agency_id": r"agenc|operator"}
+UNION_Q = re.compile(r"concatenat|combin|together|both (?:feeds|files|operators|packages)|additional|contribut|union|overlap|"
+                     r"complete set|in (?:the )?(?:whole|supplied) package|different \w+ ids?", re.I)
 
 
 def named_columns(question, cols):
@@ -56,8 +60,42 @@ def sign_counts(s):
             "negative": int((x < 0).sum()), "positive": int((x > 0).sum()), "non_numeric": int(x.isna().sum())}
 
 
-def key_facts(question, sids, dec=2):
+def feed_union(question, sids):
+    """Two or more GTFS zips with the same member: per-feed rows and distinct ids, their union and overlap, for the id the
+    question names ('My stop count is 2,389 after concatenating ... how many different stop IDs': 2,265, 121f2e2d;
+    'how many additional route IDs does B contribute': 11, union 22, 35bf771d). The plan counted one zip only."""
+    import zipfile
+    zips = [s for s in sids if tools.name(s).lower().endswith(".zip")]
+    if len(zips) < 2 or not UNION_Q.search(question):
+        return []
     out = []
+    for key, member in FEED_KEYS.items():
+        if not re.search(r"\b(?:" + FEED_WORD[key] + r")\w*\b", question, re.I) and key not in question:
+            continue
+        per = []
+        for z in zips:
+            try:
+                m = next((x for x in zipfile.ZipFile(tools.path(z)).namelist() if x.split("/")[-1].lower() == member), None)
+                if m is None:
+                    break
+                ids = _text(tools.zip_table(z, m)[key]).dropna()
+                per.append((tools.name(z), len(ids), set(ids)))
+            except Exception:
+                per = []
+                break
+        if len(per) < 2:
+            continue
+        union = set().union(*(x[2] for x in per)); inter = set.intersection(*(x[2] for x in per))
+        parts = "; ".join(f"{n} {r:,} rows, {len(i):,} distinct {key}" for n, r, i in per)
+        extra = "; ".join(f"only in {n}: {len(i - set().union(*(y[2] for y in per if y[0] != n))):,}" for n, _, i in per)
+        out.append((f"{member} across the {len(per)} feeds: {parts}; rows together {sum(r for _, r, _ in per):,}; distinct {key} in all feeds "
+                    f"together {len(union):,}; in every feed {len(inter):,}; {extra}.", zips[0], f"{member} in {', '.join(n for n, _, _ in per)}",
+                    f"{key} union {len(union)}"))
+    return out
+
+
+def key_facts(question, sids, dec=2):
+    out = feed_union(question, sids)
     for s in sids:
         name = tools.name(s)
         if not name.lower().endswith(TABLE_EXT):

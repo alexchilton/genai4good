@@ -32,3 +32,10 @@ def test_named_columns_follow_the_question_order_and_need_whole_words():
     q = "How many distinct Arrond/Invent/No_empl combinations are in the Inventory?"
     assert keyfacts.named_columns(q, ["No_empl", "Invent", "Arrond", "Inventory_date"]) == ["Arrond", "Invent", "No_empl"]
     assert keyfacts.named_columns("the Inventory sheet", ["Invent"]) == []
+
+
+def test_feed_union_needs_two_feeds_and_a_union_question():
+    # One zip, or a question that never combines feeds, must not get an 'all feeds together' line it did not ask for.
+    assert keyfacts.feed_union("How many stops does the feed have?", []) == []
+    assert keyfacts.UNION_Q.search("My stop count is 2,389 after concatenating the files")
+    assert not keyfacts.UNION_Q.search("Which route serves Mill Lane?")
