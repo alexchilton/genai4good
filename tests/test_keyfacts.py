@@ -39,3 +39,9 @@ def test_feed_union_needs_two_feeds_and_a_union_question():
     assert keyfacts.feed_union("How many stops does the feed have?", []) == []
     assert keyfacts.UNION_Q.search("My stop count is 2,389 after concatenating the files")
     assert not keyfacts.UNION_Q.search("Which route serves Mill Lane?")
+
+
+def test_proxy_needs_the_methods_definition():
+    # Without a note defining the proxy, area x intensity would be an invented quantity.
+    import proxyfacts
+    assert proxyfacts.proxy_facts("What is the annualised proxy?", "", []) == []
