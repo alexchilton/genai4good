@@ -49,3 +49,12 @@ def test_distance_pin_and_hub_links(monkeypatch):
     assert "osm:relation/777 (2 records" in links and "PART_OF" not in links
     pin = graphtables.record_facts("Give me a longitude/latitude pin for BID_aaaaaaaa-1111.", "EPSG:3879 metres.", ["S"])
     assert any("longitude 24.97" in x[0] and "latitude 60.18" in x[0] for x in pin)
+
+
+def test_question_numbers_named_by_the_field_that_holds_them():
+    # 'six-storey or seven-storey?': the card held kerroksia 6 and osm_building_levels 7 and the writer kept only 7
+    # (ded0a7ba). Each number the question names gets its field; the 10 of the address 'Mill Lane 10' is not a value.
+    r = dict(_tabs())["Building nodes (Entity, Building)"].iloc[0].copy()
+    r["kerroksia"], r["osm_building_levels"], r["area_diff_filter"] = 6.0, "7", 10
+    held = graphtables._numbers_held("Is the Mill Lane 10 office six-storey or seven-storey, and is 27.5 its height?", r)
+    assert held == [(27.5, ["highestroof"]), (6.0, ["kerroksia"]), (7.0, ["osm_building_levels"])]

@@ -269,6 +269,29 @@ def _card(r):
     return "; ".join(parts)
 
 
+WORD_NUM = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+
+
+def _numbers_held(question, r):
+    """[(number, [fields])]: which stored properties hold each number the question names ('six-storey or seven-storey'
+    -> 6 is kerroksia, 7 is osm_building_levels; '27.52 by the roof' -> highestroof). The card lists both, and the
+    writer kept only one of two disagreeing sources (ded0a7ba answered 'seven')."""
+    q = re.sub(r"\b(?:BID|UUID|GML)_[0-9A-Za-z-]+|\bosm:\w+/\d+|\b(?:node|way|relation)s? \d+(?: and \d+)?", " ", question, flags=re.I)
+    for v in r.values:                           # the record's own text values name it: the 10 of 'Lautatarhankatu 10'
+        s = str(v).strip()                       # is the address, not area_diff_filter = 10 (bf4885d2)
+        if 3 <= len(s) <= 60 and re.search(r"[A-Za-z]", s) and s.lower() in q.lower():
+            q = re.sub(re.escape(s), " ", q, flags=re.I)
+    nums = [float(x.replace(",", "")) for x in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w])", q)]
+    nums += [float(WORD_NUM[w]) for w in re.findall(r"\b(" + "|".join(WORD_NUM) + r")\b", q.lower())]
+    out = []
+    for n in dict.fromkeys(nums):
+        ks = [str(k) for k, v in r.items() if not SKIP_PROP.search(str(k)) and not isinstance(v, bool)
+              and re.fullmatch(r"-?\d+(?:\.\d+)?", str(v).strip()) and abs(float(v) - n) < 1e-9]
+        if ks:
+            out.append((n, ks))
+    return out
+
+
 def record_facts(question, context, sids, dec=2):
     """-> [(fact line, sid, locator, quote)]: every short property of each record the Question or Context names (at
     most 4), so a field the planner never looked up is in the facts (measured_height 24.13 beside highestroof 27.52,
@@ -296,6 +319,11 @@ def record_facts(question, context, sids, dec=2):
         for label, r in hits:
             out.append((f"{label} record {r.original_id} (all stored properties): {_card(r)}.", sid,
                         f"{tools.name(sid)}, {label} {r.original_id}", f"{label} {r.original_id}"))
+            held = _numbers_held(question, r)
+            if held:
+                out.append((f"The question's numbers on {label} {r.original_id}: " + "; ".join(
+                    f"{n:g} is {', '.join(ks)}" for n, ks in held) + ".", sid, f"{tools.name(sid)}, {label} {r.original_id}",
+                    "; ".join(f"{n:g} = {ks[0]}" for n, ks in held)))
             links = []          # its links, and how many records of its own label share each partner ('exclusive or shared', bf4885d2)
             for nm, e in tabs:
                 if not nm.endswith(" edges") or not {"start_node_id", "end_node_id"} <= set(e.columns):

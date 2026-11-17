@@ -123,8 +123,12 @@ def pathway_facts(question, context, f, allowed="auto", all_bidirectional=False)
                 continue
             for v, t, m, pid in edges.get(u, []):
                 if d + t < dist.get(v, 1e18):
-                    dist[v] = d + t; prev[v] = (u, (m, t)); heapq.heappush(h, (d + t, v))
+                    dist[v] = d + t; prev[v] = (u, (m, t, u, v)); heapq.heappush(h, (d + t, v))
         return None
+
+    def legs(path):                              # each leg with its two stops: 'which leg is the lift' has one leg to
+        return "; ".join(f"leg {i} {MODE.get(m, m)} {name.get(u, u)} ({u}) to {name.get(v, v)} ({v}) {t:g} s"   # cite, not
+                         for i, (m, t, u, v) in enumerate(path, 1))   # a 162 s total (235dcbfa answered the total)
 
     q = question
     plat = re.search(r"platform\s*(\d+)", q, re.I)
@@ -182,11 +186,11 @@ def pathway_facts(question, context, f, allowed="auto", all_bidirectional=False)
             if rb:
                 backs.append((rb[0], s))
                 out.append((f"From {name.get(next(iter(targets)), 'the platform')} ({next(iter(targets))}) to entrance {name[s]} ({s}), {rules}: {rb[0]:g} s "
-                            f"({' + '.join(f'{MODE.get(m, m)} {t:g}s' for m, t in rb[2])}).", None, "pathways.txt", f"{s} {rb[0]:g}s"))
+                            f"({legs(rb[2])}).", None, "pathways.txt", f"{s} {rb[0]:g}s"))
     res.sort()
     for d, s, r in res[:6]:
         out.append((f"From entrance {name[s]} ({s}) to {name.get(r[1], r[1])} ({r[1]}), {rules}: {d:g} s "
-                    f"({' + '.join(f'{MODE.get(m, m)} {t:g}s' for m, t in r[2])}).", None, "pathways.txt", f"{s} -> {r[1]} {d:g}s"))
+                    f"({legs(r[2])}).", None, "pathways.txt", f"{s} -> {r[1]} {d:g}s"))
     if len(res) >= 2:
         out.insert(0, (f"Fastest entrance under {rules}: {name[res[0][1]]} ({res[0][1]}), {res[0][0]:g} s; next {name[res[1][1]]} "
                        f"({res[1][1]}), {res[1][0]:g} s.", None, "pathways.txt", ""))

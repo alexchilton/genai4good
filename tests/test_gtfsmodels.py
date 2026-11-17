@@ -31,3 +31,16 @@ def test_excluding_lifts_drops_mode_5():
 def test_nearest_entrance_not_given_when_the_question_rejects_it():
     # 'fastest ... rather than the closest entrance on a map': a nearest-entrance line would pull the writer to sEN4 (a7b050e8).
     assert gtfsroute.spatial_facts("the fastest route rather than the closest entrance on a map?", "platform 9, stop 1", {}) == []
+
+
+def test_each_leg_names_its_two_stops():
+    # 'Which leg disproves a walking-only route?' was answered with the 162 s total; the lift leg (BR1's neighbour LI2 to
+    # the platform, 60 s) must be a leg of its own with both stop ids (Test 235dcbfa).
+    import pandas as pd
+    st = pd.DataFrame({"stop_id": ["EN3", "BR1", "LI2", "P2"], "stop_name": ["Station St", "Bike & Ride", "Station St", "Bonbeach"],
+                       "location_type": [2, 3, 3, 0], "parent_station": ["B", "B", "B", "B"], "platform_code": ["", "", "", "2"]})
+    pw = pd.DataFrame({"pathway_id": [1, 2, 3], "from_stop_id": ["EN3", "BR1", "LI2"], "to_stop_id": ["BR1", "LI2", "P2"],
+                       "pathway_mode": [1, 1, 5], "traversal_time": [36, 66, 60], "is_bidirectional": [0, 0, 0]})
+    out = [x[0] for x in gtfsroute.pathway_facts("From the Station St entrance to platform 2?", "Bonbeach: platform 2, stop P2; "
+                                                 "Station St entrance EN3.", {"pathways.txt": pw, "stops.txt": st}, allowed=None)]
+    assert any("leg 3 lift Station St (LI2) to Bonbeach (P2) 60 s" in x for x in out)
