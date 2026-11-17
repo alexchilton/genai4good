@@ -786,6 +786,7 @@ def retarget(op, tables):
             continue
         where = []
         for p in op.get("where", []):
+            pp = _parse_pred(p)
             if pp and pp[1] in t.df.columns and (t.df[pp[1]].astype(str).str.strip() == pp[2]).any():
                 where.append(f"{t.tid}.{pp[1]} == {pp[2]!r}")
         if len(where) == len(op.get("where", [])):
@@ -904,6 +905,7 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     for o in ops:                                # row_label '2007/2008' AND '2018/2019'): one op per value instead
         by_col = {}
         for p in o["where"]:
+            pp = _parse_pred(p)
             by_col.setdefault(pp[:2] if pp else p, []).append(p)
         multi = [ps for ps in by_col.values() if len(ps) > 1]
         if not multi:
@@ -1022,6 +1024,7 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
     for o in ops:                                # 'Woodland'): the same operation again with it, so the facts carry both
         have = {(_parse_pred(p) or ("", "", ""))[1] for p in o.get("where", [])}
         for p in shown:
+            pp = _parse_pred(p)
             if pp and pp[0] == o.get("table") and pp[1] not in have and pp[1] != "row_label":
                 extra.append(dict(o, where=o.get("where", []) + [p]))
     rank = {"mean": 1, "sum": 1, "count": 1, "share": 1, "median": 1, "min": 1, "max": 1}   # the 4 slots go to Python's

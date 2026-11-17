@@ -170,3 +170,20 @@ def test_number_in_one_column_is_still_offered():
     d = pd.DataFrame({"ref": [f"R{i}" for i in range(30)], "ward_no": [12] * 10 + [3] * 20})
     shown, _ = ops.candidate_predicates([ops.Table("T1", "SRC_w", "", d)], "How many records are in 12?")
     assert "T1.ward_no == '12'" in shown
+
+
+def test_plan_splits_two_values_of_one_column_and_retargets(monkeypatch):
+    # a6baced deleted the three `pp = _parse_pred(p)` lines: 162 of 600 Test rows answered ERROR NameError/UnboundLocalError,
+    # and the box-vs-box label score fell from 0.758 to 0.551. 'Tilia' AND 'Acer' on one column match 0 rows; the plan
+    # must become one count per genus, and the same count must run on the other file that has the column.
+    import ground, retrieve
+    e = pd.DataFrame({"ref": ["Q1", "Q2", "Q3"], "genus": ["Tilia", "Acer", "Acer"]})
+    tabs = tables() + [ops.Table("T3", "SRC_z", "", e)]
+    monkeypatch.setattr(ops, "case_tables", lambda *a, **k: tabs)
+    monkeypatch.setattr(retrieve, "named_files", lambda *a, **k: [])
+    plan = {"ops": [{"op": "count", "table": "T1", "field": "ref", "where": ["T1.genus == 'Tilia'", "T1.genus == 'Acer'"]}]}
+    monkeypatch.setattr(ground, "json_call", lambda *a, **k: plan)
+    facts, ev, done = ops.plan_and_run({"Question": "How many Tilia and Acer trees are there?", "Context": ""}, ["SRC_x"],
+                                       None, None, log=lambda *_: None)
+    assert sorted(tuple(o["where"]) for o in done if o["op"] == "count")[:2] == [("T1.genus == 'Acer'",), ("T1.genus == 'Tilia'",)]
+    assert any("same operation on other files" in v for v in facts.values() if isinstance(v, dict))
