@@ -1,0 +1,52 @@
+# HANDOFF (state on 2026-11-17 08:55 CET)
+
+This file holds the current state, not a log.
+It is replaced after each upload or run.
+
+## Board
+
+- Best public file: `subs/archive/m10_final.md`, board 0.5508 (code 9c23a30, vLLM bf16 on Colab).
+- Last upload: `subs/archive/full600_vllm.md`, board 0.5369 (14 Nov, code f195c40, vLLM bf16 on Colab L4).
+- Final selection on Zindi (2 of 2): m10_final + full600_vllm.
+
+## New candidate: `subs/full600_box.md`
+
+- Code: e5be785 (gtfsroute leg naming + graph-card field naming), on branch `alex/report-retrieval`.
+- Runtime: the box (RTX 3080), vLLM with `VLLM_BATCH_INVARIANT=1`, no prefix cache, `models/q25_3b_vt` (bf16 vocab-trim), behind `tools/vllm_serving/ollama_shim.py`.
+  The pipeline ran on the Mac in 8 shards (`tools/box_run/full600_shard.py`, launched by `tools/box_run/run_shards.sh`) through an ssh tunnel to the box shim.
+- The run started 06:01 and stopped at 431 of 600 rows (no traceback in the shard logs).
+  I resumed it at 08:24 on the same server process; it finished 08:51 with 600 rows and 0 ERROR answers.
+  The server is batch-invariant, so a resume gives the same answers as an unbroken run (measured on 100 rows on 10 Nov; not re-measured on this box).
+- File: 236,317 bytes, `tools/finalize_sub.py` validation OK, answers cut 3, sha256 `8518cf9a674190d9be3544a66ae37cf47ee07197098880e9bed1a08401912bec`.
+- Logs: `logs/box_run1/legs_s*.log`, `logs/box_run1/legs_resume.log`, answers `logs/test_box_legs.jsonl` (gitignored).
+
+## Labelled score against the board file (same 600 rows, `dev/labels/all.jsonl`)
+
+Command: `.venv/bin/python tools/score_sub_labelled.py <file>`.
+
+| file | code | runtime | rows | Zindi-shaped | board |
+|---|---|---|---|---|---|
+| `subs/full600_box.md` | e5be785 | box vLLM bf16 | **0.797** | **0.795** | not uploaded |
+| box run of 4660127 (not kept) | 4660127 | box vLLM bf16 | 0.794 | 0.792 | not uploaded |
+| `subs/archive/full600_vllm.md` | f195c40 | Colab vLLM bf16 | 0.779 | 0.785 | 0.5369 |
+| `subs/archive/m10_final.md` | 9c23a30 | Colab vLLM bf16 | 0.759 | 0.771 | **0.5508** |
+
+- Against m10_final: 388 of 600 answers differ; 62 rows gain label score and 22 lose it.
+- Against the 4660127 box run: 11 answers differ; 3 rows gain and 0 lose.
+- Caveat: the label score did not rank the last upload correctly.
+  full600_vllm was +0.019 rows above m10_final on labels and 0.014 below it on the board.
+  The labels hold only the key values; the board judge also grades completeness, explanation and evidence.
+  So the +0.038 rows margin here is evidence, not a forecast of the board.
+
+## What runs where
+
+- Box GPU: free. I stopped the g4g vLLM server and its shim at 08:52 CET and touched `/home/alex/GPU_FREE_FOR_TELCO` (another project waits on that file).
+- Mac: nothing of this project is running.
+- `scratch/wt_run` is a detached worktree at e5be785 that the shard runner uses; remove it with `git worktree remove scratch/wt_run` when no box rerun is planned.
+
+## Next steps
+
+1. (Alex) Upload `subs/full600_box.md` on a free daily slot if you want its board number; it beats both selected files on every labelled measure.
+2. (agent) If its board score beats 0.5508, swap it into the final selection in place of full600_vllm.
+3. (agent) The open item from the struct80 and m10 miss reads stays: missing facts are about 70% of the loss (`docs/m10_misses_2026-11-12.md`).
+4. To rerun on the box: start `tools/vllm_serving/serve.sh` in tmux `g4g` on the box, put a worktree of the commit at `scratch/wt_run`, then `tools/box_run/run_shards.sh <arm>` and `tools/box_run/build_sub.sh <arm>` on the Mac (shard -> merge -> `make_submission.py --write` -> `finalize_sub.py` -> score against m10_final).
