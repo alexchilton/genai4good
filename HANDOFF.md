@@ -26,7 +26,7 @@ Command: `.venv/bin/python tools/score_sub_labelled.py <file>`.
 
 | file | code | runtime | rows | Zindi-shaped | board |
 |---|---|---|---|---|---|
-| `subs/full600_box.md` | e5be785 | box vLLM bf16 | **0.797** | **0.795** | not uploaded |
+| `subs/full600_box.md` | e5be785 | box vLLM bf16 | **0.797** | **0.795** | not uploaded (Alex, 2026-11-18: held back; the labels do not rank uploads) |
 | box run of 4660127 (not kept) | 4660127 | box vLLM bf16 | 0.794 | 0.792 | not uploaded |
 | `subs/archive/full600_vllm.md` | f195c40 | Colab vLLM bf16 | 0.779 | 0.785 | 0.5369 |
 | `subs/archive/m10_final.md` | 9c23a30 | Colab vLLM bf16 | 0.759 | 0.771 | **0.5508** |
