@@ -1,0 +1,2 @@
+# Mechanisms from prior competitions (one line each)
+- SemEval-2025 Task 8 DataBench, AILS-NTUA (read 2026-11-22, docs/prior_comps_2026-11-22.md): Python executes, the LLM only names columns and answer type; an error-fed retry loop (up to 3, +2.4%) and a two-step prompt (columns + answer type, then answer, with five sample rows). Could we have derived it? Yes: our split already keeps the 3B out of code; the new part is a Python-side two-step check (answer type declared before the write) - untested.
