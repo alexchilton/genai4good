@@ -4,6 +4,7 @@ Added forms (each a wording difference, not a different answer):
     '3 Apr 2025', '2025-04-03', '03/04/2025' in the answer
   - a whole number 0-20 also matches its English word ('six')
   - a string label also matches with '.', '-' and '_' removed on both sides ('CA.4' ~ 'CA4')
+  - a number label also matches a figure written with an ASCII minus ('-21.74' ~ 21.74), as the typographic minus already does
 """
 import datetime as _dt, re
 from pathlib import Path
@@ -48,6 +49,7 @@ def found2(expected, text):
         if d and d in _dates_in(text): return True
         sq = _squash(expected)
         return len(sq) >= 3 and re.search(r"(?<![a-z0-9])" + re.escape(sq) + r"(?![a-z0-9])", _squash(text)) is not None
+    if isinstance(expected, (int, float)) and found(expected, re.sub(r"-(?=\d)", " ", text)): return True
     if isinstance(expected, int) and 0 <= expected <= 20:
         return re.search(r"\b" + WORDS[expected] + r"\b", text, re.I) is not None
     return False
