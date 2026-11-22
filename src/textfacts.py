@@ -626,6 +626,7 @@ def cell_table_facts(question, sids, limit=4):
     PVGIS 5.3 ...: ... Time frame: 2005-2023". A table the question names ('Table 2') is always read; otherwise a table must
     share at least 3 content words with the question. A year range gets its count of calendar years counting both ends."""
     qw = _words(question); named = set(re.findall(r"\bTable\s*(\d+)", question, re.I)); out = []
+    qn = {x.replace(",", "") for x in re.findall(r"\d[\d,]*\.\d+|\d{2,}[\d,]*", question)}   # numbers the question quotes (as sentence_facts)
     # the question's names ('Garissa', 'Wajir', 'SARAH-3'): capitalised words that do not open a sentence
     names = {w.lower() for w in re.findall(r"(?<![.?!]\s)(?<!^)\b([A-Z][\w\-]{2,})", question)} - {"table", "the", "for", "can", "does", "did"}
     outside = bool(re.search(r"\boutside\b|\bnot within\b|\bbeyond\b|\bremaining\b", question, re.I))
@@ -666,10 +667,14 @@ def cell_table_facts(question, sids, limit=4):
             best = row_score(ranked[0])
             # a table counts when the question names it, or when a row carries the question's names / several of its words
             # and the caption or header shares a word: reference lists and glossaries rarely do both
-            if not is_named and (best < 4 or cap_score < 1):
+            # or when a row carries its own anchor whatever the caption says: a number the question quotes, or one of the
+            # question's names plus a shared word (Fable review 2026-11-22b: 19 of 20 missed table values had such an anchor)
+            anchored = lambda r: (any(x in {c.replace(",", "") for c in re.findall(r"\d[\d,]*\.?\d*", " ".join(r))} for x in qn)
+                                  or (named_row(r) and len(qw & _words(" ".join(r).lower())) >= 1))
+            if not is_named and (best < 4 or cap_score < 1) and not any(anchored(r) for r in ranked[:limit]):
                 continue
             keep = ranked if is_named and len(body) <= limit else \
-                [r for r in ranked[:limit] if named_row(r) or row_score(r) >= max(2, best // 2)]
+                [r for r in ranked[:limit] if named_row(r) or anchored(r) or row_score(r) >= max(2, best // 2)]
             # a column the question names ('scenario 7'): keep it and the identifying columns (headers without a number)
             ql = re.sub(r"(?<=[a-z])-(?=\d)", " ", question.lower())   # 'scenario-7' names the 'Scenario 7' column
             named_cols = [j for j, h in enumerate(head) if j and h and re.search(r"\d", h) and re.search(r"(?<![\w])" + re.escape(h.lower()) + r"(?![\w])", ql)]

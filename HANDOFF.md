@@ -9,7 +9,7 @@ It is replaced after each upload or run.
 - Previous best: `subs/archive/m10_final.md`, board 0.5508 (code 9c23a30, vLLM bf16 on Colab).
 - Last upload: `subs/archive/full600_vllm.md`, board 0.5369 (14 Nov, code f195c40, vLLM bf16 on Colab L4).
 - Uploads: 9 of 22 used (Alex, board page 2026-11-22), 13 left, 1 a day; closes 2026-12-13 04:59 UTC.
-- Final selection on Zindi (2 of 2): m10_final + full600_vllm. TO DO (Alex, on Zindi): select full600_box (0.5866) in place of full600_vllm (0.5369).
+- Final selection on Zindi (2 of 2): m10_final + full600_vllm. At the end (Alex 2026-11-22): select full600_box in place of full600_vllm, and make the repo public, once we are in the top 100.
 
 ## New candidate: `subs/full600_box.md`
 
