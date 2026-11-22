@@ -91,7 +91,7 @@ Owner in brackets. Ticked when done; this list is replaced, not appended, after 
 - [x] (agent) `--questions <csv>` in `src/make_submission.py` for fresh cases (smoke-tested on 2 Test rows); documented in `docs/SOLUTION.md` section 7.
 - [ ] (Alex) `docs/SOLUTION.md` TO FILL: team name, your Zindi ID, both countries; the two selected submissions at selection time.
 - [ ] (teammate) Check the paragraph drafted about your modules in `docs/SOLUTION.md` section 2, and add limits in section 8.
-- [ ] (Alex) Application: narrative proposal and GENIE.AI (`docs/competition/application_checklist.md`), due 2026-12-13; Q&A 19 Nov.
+- [x] (Alex) Application: narrative proposal and GENIE.AI (Alex 2026-11-22: the use case is added on GitHub already) (`docs/competition/application_checklist.md`), due 2026-12-13; Q&A 19 Nov.
   - Draft 1 of the narrative proposal (Pristina), 2026-11-10: `docs/proposal/narrative_draft.md` (all sections, 15,118 of 19,000 characters, each under its limit: `python docs/proposal/count.py`) and the architecture diagram `docs/proposal/architecture.png` (grey native GENIE.AI, blue customised, orange new). `[CHECK]` marks facts for Alex and the teammate: emails, countries, bios, the final LLM (team name: alex_zindis). The repo must be public before the portfolio link works.
 
 ## Regenerate the submission (code review)

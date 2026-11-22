@@ -10,7 +10,7 @@ The plan and todos up to the next upload (owners: agent, teammate, Alex) are in 
 - `docs/test_sample_2026-11-09.md` — 40 fresh Test rows labelled by hand: v33 0.746 there vs 0.943 on the old 35; failures by class (facts missing 10, facts wrong 1, written wrong 5) and by cause.
 - `docs/SOLUTION.md` — draft documentation for the Zindi code review (model, limits, Train/Test separation, how to reproduce); TO FILL slots for Alex and the teammate.
 - `docs/competition/README.md` — the prize path: Zindi top 100 -> panel (20 semi-finalists) -> 9 finalists ($10k prototype grant each) -> 3 winners (up to $30k pilot through 2027); a narrative proposal is also required by 13 Dec. Saved rules, use cases and pages beside it.
-- `docs/competition/application_checklist.md` — what the application still needs: the narrative proposal (not started; questions only in the portal's Preview), GENIE.AI (required), licences (qwen2.5:3b is research-licensed), team details, the 19 Nov Q&A.
+- `docs/competition/application_checklist.md` — what the application still needs: the narrative proposal (done per Alex 2026-11-22: the use case is added on GitHub; draft in docs/proposal/), GENIE.AI (required), licences (qwen2.5:3b is research-licensed), team details, the 19 Nov Q&A.
 - `docs/proposal/narrative_draft.md` — draft 1 of the narrative proposal (Pristina), every portal section with its character count (`count.py`); `architecture.png` / `.pdf` / `.dot` the required diagram.
 - `docs/competition/use_cases.md` — the three city use cases side by side and how each fits our pipeline (Rivne energy first, Pristina transit second).
 - `README.md` (repo root) — the board, the model decision, how it works, what failed and why.
