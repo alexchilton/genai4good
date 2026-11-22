@@ -670,7 +670,8 @@ def cell_table_facts(question, sids, limit=4):
             # or when a row carries its own anchor whatever the caption says: a number the question quotes, or one of the
             # question's names plus a shared word (Fable review 2026-11-22b: 19 of 20 missed table values had such an anchor)
             anchored = lambda r: (any(x in {c.replace(",", "") for c in re.findall(r"\d[\d,]*\.?\d*", " ".join(r))} for x in qn)
-                                  or (named_row(r) and len(qw & _words(" ".join(r).lower())) >= 1))
+                                  or (named_row(r) and len(qw & _words(" ".join(r).lower())) >= 1)
+                                  or len(qw & _words(" ".join(r).lower())) >= 2)
             if not is_named and (best < 4 or cap_score < 1) and not any(anchored(r) for r in ranked[:limit]):
                 continue
             keep = ranked if is_named and len(body) <= limit else \
