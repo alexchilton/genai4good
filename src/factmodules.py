@@ -24,6 +24,7 @@ import raster
 import recordfacts
 import simtable
 import stats19facts
+import techfacts
 import utilityseries
 import xmltables
 import zurichtrees
@@ -65,6 +66,7 @@ def computed_facts(row, sids, dec, log=print):
                      ("pairs", lambda: pairfacts.pair_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # complete column pairs
                      ("keys", lambda: keyfacts.key_facts(row["Question"], sids, DECIMALS.get("n", 2))),
                      ("keyoverlap", lambda: keyfacts.key_overlap(row["Question"], sids)),   # key sets of two or three tables
+                     ("tech", lambda: techfacts.tech_facts(row["Question"], sids)),   # encoding and decimal mark
                      ("proxy", lambda: proxyfacts.proxy_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # area x intensity proxies   # multi-column keys, blank vs zero
                      ("grdf", lambda: grdffacts.grdf_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # GRDF monthly + annual
         try:
