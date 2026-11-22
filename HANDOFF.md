@@ -5,7 +5,7 @@ It is replaced after each upload or run.
 
 ## Board
 
-- Best public file: `subs/full600_box.md`, board **0.5866** (Alex upload 2026-11-22 ~14:20 CET; code e5be785, box vLLM bf16 batch-invariant; sha256 8518cf9a...1bec). Predicted 0.552 +- 0.018 from the label fit; it landed +0.035 over the prediction (about 2 sd), so the fit under-predicts this run.
+- Best public file: `subs/full600_box.md`, board **0.5866** (Alex upload 2026-11-22 ~13:40 CET; code e5be785, box vLLM bf16 batch-invariant; sha256 8518cf9a...1bec). Predicted 0.552 +- 0.018 from the label fit; it landed +0.035 over the prediction (about 2 sd), so the fit under-predicts this run.
 - Previous best: `subs/archive/m10_final.md`, board 0.5508 (code 9c23a30, vLLM bf16 on Colab).
 - Last upload: `subs/archive/full600_vllm.md`, board 0.5369 (14 Nov, code f195c40, vLLM bf16 on Colab L4).
 - Uploads: 9 of 22 used (Alex, board page 2026-11-22), 13 left, 1 a day; closes 2026-12-13 04:59 UTC.
