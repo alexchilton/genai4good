@@ -64,6 +64,7 @@ def computed_facts(row, sids, dec, log=print):
                      ("utility", lambda: utilityseries.utility_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # eThekwini workbooks
                      ("pairs", lambda: pairfacts.pair_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # complete column pairs
                      ("keys", lambda: keyfacts.key_facts(row["Question"], sids, DECIMALS.get("n", 2))),
+                     ("keyoverlap", lambda: keyfacts.key_overlap(row["Question"], sids)),   # key sets of two or three tables
                      ("proxy", lambda: proxyfacts.proxy_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # area x intensity proxies   # multi-column keys, blank vs zero
                      ("grdf", lambda: grdffacts.grdf_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # GRDF monthly + annual
         try:

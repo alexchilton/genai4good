@@ -45,3 +45,22 @@ def test_proxy_needs_the_methods_definition():
     # Without a note defining the proxy, area x intensity would be an invented quantity.
     import proxyfacts
     assert proxyfacts.proxy_facts("What is the annualised proxy?", "", []) == []
+
+
+def test_guid_inside_a_netex_id_matches_the_bare_guid():
+    # 11d58094: 'FR:39173:LMO:<guid>:LOC' against the CSV's bare Id_Gare GUID was written as '0 shared'.
+    g = ["0d6aac4b-554d-41e1-ad08-06b510678ea8", "0258f2bb-139b-4108-9539-2a15fdae4ffb"]
+    netex = pd.Series([f"FR:39173:LMO:{x}:LOC" for x in g]); bare = pd.Series([x.upper() for x in g])
+    assert set(keyfacts._keys(netex)) == set(keyfacts._keys(bare))
+
+
+def test_overlap_keys_on_an_id_not_a_species(monkeypatch):
+    # d649ef35: two tree layers share 19 species names; species is no key, so the overlap must use the id column.
+    import ops
+    a = pd.DataFrame({"pitid": [f"a{i}" for i in range(10)], "art": ["Tilia", "Acer", "Quercus", "Pinus", "Betula"] * 2})
+    b = pd.DataFrame({"pitid": [f"a{i}" for i in range(4, 14)], "art": ["Tilia", "Acer", "Quercus", "Pinus", "Betula"] * 2})
+    tabs = [ops.Table("T1", "S1", "", a), ops.Table("T2", "S2", "", b)]
+    monkeypatch.setattr(ops, "case_tables", lambda *x, **k: tabs)
+    monkeypatch.setattr(keyfacts.tools, "name", lambda s: s + ".csv")
+    line = keyfacts.key_overlap("How many trees are present in both files?", ["S1", "S2"])[0][0]
+    assert "column pitid" in line and "shared 6; only in the first 4; only in the second 4" in line

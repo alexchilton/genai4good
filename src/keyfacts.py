@@ -122,3 +122,83 @@ def key_facts(question, sids, dec=2):
                         f"zero {v['zero']:,}, negative {v['negative']:,}, positive {v['positive']:,}, not a number {v['non_numeric']:,}.",
                         s, f"{name}, column {c0}", f"{c0}: blank {v['blank']}, zero {v['zero']}, negative {v['negative']}"))
     return out
+
+
+OVERLAP_Q = re.compile(r"\bmatch(?:ed|ing)? by\b|\bare shared\b|\bshared (?:between|by)\b|only (?:on |in )?one (?:side|file)|\bpresent in\b|\bmissing from\b|"
+                       r"\bone-to-one\b|appears? in (?:all|both|each)\b|in (?:both|all three|all) (?:files|years|editions)\b", re.I)
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+
+
+def _keys(s):
+    """A column's values as comparable keys: stripped lower-case text; a GUID inside a longer id ('FR:39173:LMO:<guid>:LOC')
+    stands for the id when 9 in 10 values hold one."""
+    t = s.dropna().astype(str).str.strip().str.lower()
+    t = t[t != ""]
+    g = t.str.extract("(" + UUID.pattern + ")", flags=re.I)[0]
+    if len(t) and g.notna().mean() >= 0.9:
+        t = g.dropna().str.lower()
+    return t.str.replace(r"\.0$", "", regex=True)
+
+
+def key_overlap(question, sids, cap=60):
+    """Two (or three) tables of the question compared on the id-like column pair that shares the most values: shared keys,
+    keys only in each, keys in every table, and whether the key of each row the question names is in the other table.
+    The planner looked up one record per file and the writer wrote '0 shared' (11d58094), 'both codes included' from the
+    coverage table without opening the consolidated file (d9a580f4), 'cannot determine' for buildings across three years
+    (be4f604e): three cases, Fable review 2026-11-22b fix 7."""
+    if not OVERLAP_Q.search(question):
+        return []
+    import ops
+    tabs = [t for t in ops.case_tables(sids, question=question) if len(t.df) >= 2][:4]
+    if len(tabs) < 2:
+        return []
+    ql = question.lower()
+    K, named, idlike = [], [], []
+    for t in tabs:
+        cols, nm, ids = {}, set(), set()
+        for c in list(t.df.columns)[:cap]:
+            if t.df[c].dtype.kind == "f" or c == "row_label":      # a measure ('Total m²') is not a key
+                continue
+            k = _keys(t.df[c])
+            if len(k) < 2 or k.nunique() < 3 or k.str.len().median() < 2 or k.str.fullmatch(r"-?\d+\.\d+").mean() > 0.5:
+                continue
+            cols[c] = set(k)
+            if k.nunique() >= 0.9 * len(k):
+                ids.add(c)                                # id-like: nearly one value per row
+            words = [w for w in re.findall(r"[a-zà-ÿ]{3,}", str(c).lower()) if w not in ("the", "and", "nom", "name")]
+            if any(re.search(r"\b" + re.escape(w), ql) for w in words) or (re.search(r"\bguids?\b|\buuids?\b", ql) and _keys(t.df[c]).str.fullmatch(UUID.pattern).mean() > 0.9):
+                nm.add(c)                                 # the question names the column, or asks for GUIDs and it holds them
+        K.append(cols); named.append(nm); idlike.append(ids)
+    out, chosen = [], []
+    for i in range(len(tabs)):
+        for j in range(i + 1, len(tabs)):
+            if tabs[i].sid == tabs[j].sid:             # two element types of one XML are not two editions
+                continue
+            best = max(((len(a & b) / len(a | b) + (ca in named[i]) + (cb in named[j]), len(a & b), ca, cb)   # Jaccard: a 245,205-value
+                        for ca, a in K[i].items() for cb, b in K[j].items()
+                        if len(a & b) >= 3 and (ca in idlike[i] or cb in idlike[j])), default=None)   # a species name is no key (d649ef35)   # tree id holds every borough number
+            if not best:
+                continue
+            _, n, ca, cb = best; a, b = K[i][ca], K[j][cb]; ti, tj = tabs[i], tabs[j]
+            li, lj = f"{tools.name(ti.sid)} {ti.where}".strip(), f"{tools.name(tj.sid)} {tj.where}".strip()
+            out.append((f"Keys compared as text, {li} column {ca} against {lj} column {cb}: {len(a):,} distinct in the first, {len(b):,} in the second; "
+                        f"shared {n:,}; only in the first {len(a - b):,}; only in the second {len(b - a):,}.",
+                        ti.sid, f"{li} / {lj}", f"{ca}~{cb}: shared {n}, only first {len(a - b)}, only second {len(b - a)}"))
+            chosen.append(ca)
+            for c in ti.df.columns[:cap]:                 # rows the question names by a value (a borough name)
+                vals = ti.df[c].dropna().astype(str).str.strip()
+                hits = [v for v in vals.unique()[:5000] if len(v) >= 4 and re.search(r"(?<![\w-])" + re.escape(v) + r"(?![\w-])", question, re.I)]
+                for v in hits[:4]:
+                    key = _keys(ti.df.loc[vals[vals == v].index, ca]).tolist()
+                    if key:
+                        cnt = int((_keys(tj.df[cb]) == key[0]).sum())
+                        held = f"{lj} column {cb} {'holds it in ' + format(cnt, ',') + ' rows' if cnt else 'does not hold it'}"
+                        out.append((f"{v} ({li} column {ca}): {held}." if c == ca else f"{v} ({li} column {c}) has {ca} {key[0]}; {held}.",
+                                    ti.sid, f"{li} / {lj}", f"{v}: {ca} {key[0]} in second {cnt}"))
+    if len(tabs) >= 3:                                  # one column name shared by every table: keys in all of them
+        common = set(K[0]).intersection(*K[1:])
+        for c in [c for c in chosen[:1] if c in common]:   # the pairwise key, when every table has that column
+            sets = [K[t][c] for t in range(len(tabs))]
+            out.append((f"Column {c} in all {len(tabs)} tables: distinct per table " + ", ".join(f"{tools.name(t.sid)} {len(s):,}" for t, s in zip(tabs, sets))
+                        + f"; in every table {len(set.intersection(*sets)):,}.", tabs[0].sid, "all tables", f"{c} in all {len(set.intersection(*sets))}"))
+    return out[:8]
