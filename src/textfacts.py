@@ -300,7 +300,7 @@ def sentence_facts(question, sids, limit=4):
         for x in w & qw:
             df[x] = df.get(x, 0) + 1
     n = max(len(sents), 1)
-    cands = []
+    cands, anchors = [], []
     when = bool(WHEN_Q.search(question))
     names = {w for w in re.findall(r"(?<![.?!]\s)(?<!^)\b[A-Z][a-zà-ÿ]{3,}\b", question) if w.lower() not in STOP and not re.fullmatch(MONTH, w)}
     # the places and bodies the question names: a sentence about Garissa and Wajir must beat one that only shares
@@ -309,6 +309,10 @@ def sentence_facts(question, sids, limit=4):
         shared = w & qw
         quoted = len({x.replace(",", "") for x in re.findall(r"\d[\d,.]*\d|\d", sent)} & qn) + sum(1 for x in ids if x in sent)
         period = when and (2 if PERIOD.search(sent) else 1 if DATE.search(sent) else 0)
+        anchor = bool(quoted) or (any(x in sent for x in names) and re.search(r"\d", sent) is not None)
+        if anchor and len(shared) < 2:                    # a sentence with the question's own number or name + a figure:
+            anchors.append((10 * quoted + 3 * sum(1 for x in names if x in sent) + len(shared), loc, sent, s))   # at most 2
+            continue                                      # go in before the ranking (Fable review 2026-11-22b fix 3)
         if len(shared) < 2 and not (quoted and shared) and period < 2:   # a number the question quotes is enough with one
             continue                                      # word (380ee610: "7.4 million unique visitors" shares only "million")
         if not re.search(r"\d", sent) and len(shared) < 3:   # a sentence without a figure answers 'why' and 'how did the
@@ -318,8 +322,9 @@ def sentence_facts(question, sids, limit=4):
             score *= 0.6                          # appendix line outranked '68.91% of the bus stops meet ...' (39bbd4e0)
         cands.append((score, loc, sent, s))
     cands.sort(key=lambda c: -c[0])
+    anchors.sort(key=lambda c: -c[0])
     out, seen = [], set()
-    for score, loc, sent, s in cands:
+    for score, loc, sent, s in anchors[:2] + cands:
         if sent in seen:
             continue
         seen.add(sent)
