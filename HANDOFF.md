@@ -47,6 +47,7 @@ Command: `.venv/bin/python tools/score_sub_labelled.py <file>`.
 - `scratch/wt_run` is a detached worktree at e5be785 that the shard runner uses; remove it with `git worktree remove scratch/wt_run` when no box rerun is planned.
 
 ## Next steps
+0. (agent, 2026-11-22) Measured on full600_box (scratch/loss_by_family.py, tools/blame_labelled.py on scratch/full600_box.jsonl): elements OK 1,144, PIPELINE 186 (full600_vllm 240), WRITER 135 (110), DROPPED 38 (41). Draft choice is not the lever: offline re-selection by fact-number coverage (scratch/draft_select.py) 0.7198 -> 0.7247 on drafts (19 up / 13 down), oracle draft 0.7635, final answer 0.7834. Next: the post-write Python check (every asked part present, lead agrees with the computed verdict, else redraft); WAITS for the second Mac (Alex 2026-11-22), runs on Ollama there.
 
 1. (Alex) Upload `subs/full600_box.md` on a free daily slot if you want its board number; it beats both selected files on every labelled measure.
 2. (agent) If its board score beats 0.5508, swap it into the final selection in place of full600_vllm.
