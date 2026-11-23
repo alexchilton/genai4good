@@ -1,4 +1,4 @@
-# HANDOFF (state on 2026-11-22 19:30 CET)
+# HANDOFF (state on 2026-11-23 01:20 CET)
 
 This file holds the current state, not a log.
 It is replaced after each upload or run.
@@ -6,10 +6,11 @@ It is replaced after each upload or run.
 ## Board
 
 - Best public file: `subs/full600_box.md`, board **0.5866** (Alex upload 2026-11-22 ~13:40 CET; code e5be785, box vLLM bf16 batch-invariant; sha256 8518cf9a...1bec). Predicted 0.552 +- 0.018 from the label fit; it landed +0.035 over the prediction (about 2 sd), so the fit under-predicts this run.
-- Evidence-share candidates (2026-11-22 evening, Fable review 2026-11-22c idea 1; answers byte-identical to full600_box, docs/queue.md G0): `subs/box_ev1loc_final.md` (one line, locator names all cited locators of its source; 423 rows changed; upload first) and `subs/box_ev2_final.md` (2 lines on 572 rows; tests the multi-line format). Not uploaded.
+- NULL on the board 2026-11-23 ~01:10 CET: `subs/archive/box_ev1loc_final.md` (answers byte-identical to full600_box; one evidence line whose locator lists every locator the run cited for that source, claim shortened to cap 60 on those 423 rows) = **0.582781** vs 0.5866 (-0.0038). Two things changed (locator detail AND shorter claims), so the loss is not attributed to one of them.
+- `subs/box_ev2_final.md` (2 evidence lines on 572 rows) also shortens claims (585 of 1,172), the change that rides with the loss above. Not a candidate as built; a version that keeps the claims and changes only the line count needs bytes (file cap 256 KiB).
 - Previous best: `subs/archive/m10_final.md`, board 0.5508 (code 9c23a30, vLLM bf16 on Colab).
 - Last upload: `subs/archive/full600_vllm.md`, board 0.5369 (14 Nov, code f195c40, vLLM bf16 on Colab L4).
-- Uploads: 9 of 22 used (Alex, board page 2026-11-22), 13 left, 1 a day; closes 2026-12-13 04:59 UTC.
+- Uploads: 10 of 22 used (ev1loc 2026-11-23), 12 left, 1 a day; closes 2026-12-13 04:59 UTC.
 - Final selection on Zindi (2 of 2): m10_final + full600_vllm. At the end (Alex 2026-11-22): select full600_box in place of full600_vllm, and make the repo public, once we are in the top 100.
 
 ## New candidate: `subs/full600_box.md`
