@@ -258,14 +258,8 @@ WHEN_Q = re.compile(r"(?:^|[.?!,;]\s+|\band\s+)when\s+(?:did|was|were|is|are|doe
 # range enters the ranking on its own, a single date counts as a bonus beside the usual word overlap.
 
 
-def sentence_facts(question, sids, limit=4):
-    """Sentences ranked by the rarity of the question's words in them (idf over the cited text), a number the
-    question quotes ('7.4 million', 'section 3.1') counting most."""
-    import math
-    qw = _words(question)
-    qn = {x.replace(",", "") for x in re.findall(r"\d[\d,]*\.\d+|\d{2,}[\d,]*", question)}
-    ids = {x for x in re.findall(r"\b[A-Za-z]+(?:_[A-Za-z0-9]+)+\b|\b[A-Z][A-Za-z]*-\d+\b|\b[A-Z]{2,}\d*[a-z]*[A-Z]\w*\b", question)}
-    # a name the question quotes ('Coord_X', 'SARAH-3', 'ERA5LandPlus') counts like a quoted number (25902f49)
+def report_sentences(sids):
+    """-> [(locator, sentence, sid, word keys)] of the cited reports (PDF, HTML, OCR'd images)."""
     sents = []
     for s in sids:                               # reports only: a guide note (.md/.txt) is the guide check's, and its
         if not tools.name(s).lower().endswith(DOC_EXT):   # quote beside table facts made the 3B drop
@@ -295,6 +289,56 @@ def sentence_facts(question, sids, limit=4):
                 sents.append((carry[0], carry[1], s, _words(carry[1])))
         except Exception:
             continue
+    return sents
+
+
+# A reference-list entry or citation line ('Heal Place 2014;29:95-103. pmid:25024120 View Article PubMed/NCBI Google
+# Scholar', 'Transp Policy. 2006;13(3):177-90.') shares the topic words of its paper's title and topped the word ranking on
+# the Kenya and Burgos rows (rerank probe 2026-11-23: 748e2730, d8a4bdae); it never answers a question.
+CITATION = re.compile(r"\bpmid\b|\bdoi\s*[:.]|View Article|Google Scholar|PubMed|\b(?:19|20)\d\d\s*;\s*\d+\s*(?:\(\d+\))?\s*:\s*\d+"
+                      r"|^\s*\[?\d{1,3}[\].]\s+[A-Z][a-z]+\s+[A-Z]{1,3}[,.]|^\s*Citation\s*:|\bet al\.\s*\((?:19|20)\d\d\)\.?\s*$", re.I)
+
+
+def _fuse(question, sents, cands, k=10, pool=12, floor=-3.0):
+    """The word ranking fused with a cross-encoder's (src/rerank.py) by reciprocal rank: a sentence either ranker puts
+    high gets in, so a paraphrase that shares no word with the question ('Which counties join the more-than-two-hour list
+    ...' -> 'the most marginalised counties with an average travel time of more than 2-hours included ...', d05d2011)
+    reaches the facts, and a sentence the word ranker found by a stated period stays (a7e846be). The cross-encoder adds
+    its top `pool` sentences scoring above `floor` (logits; the probe's answering sentences scored above -2). Without the
+    reranker the word ranking stands, citation lines aside."""
+    cands = [c for c in cands if not CITATION.search(c[2])]
+    import rerank
+    uniq = list(dict.fromkeys(s for _, s, _, _ in sents if not CITATION.search(s)))
+    sc = rerank.scores(question, uniq) if len(uniq) <= 4000 else None
+    if not sc:
+        return cands
+    by = dict(zip(uniq, sc))
+    ce_rank = {s: i for i, s in enumerate(sorted(uniq, key=lambda s: -by[s]))}
+    first = {}
+    for loc, sent, s, _ in sents:
+        first.setdefault(sent, (loc, s))
+    pool_ = [(0, first[s][0], s, first[s][1]) for s in sorted(uniq, key=lambda s: -by[s])[:pool] if by[s] > floor]
+    lex_rank = {}
+    for i, c in enumerate(cands):
+        lex_rank.setdefault(c[2], i)
+    union = {c[2]: c for c in cands + pool_}
+    fused = lambda s: (1 / (k + lex_rank[s]) if s in lex_rank else 0) + (1 / (k + ce_rank[s]) if by.get(s, floor) > floor else 0)
+    # the word ranker's first two keep their places: fused alone dropped '270.4 minutes ... 62.8 minutes' (36603af3) and
+    # the stated fieldwork period (a7e846be), both ranked low by the cross-encoder; fusion fills the slots after them
+    head = cands[:2]
+    rest = sorted((c for c in union.values() if c[2] not in {h[2] for h in head}), key=lambda c: (-fused(c[2]), lex_rank.get(c[2], 10 ** 6)))
+    return head + rest
+
+
+def sentence_facts(question, sids, limit=4):
+    """Sentences ranked by the rarity of the question's words in them (idf over the cited text), a number the
+    question quotes ('7.4 million', 'section 3.1') counting most."""
+    import math
+    qw = _words(question)
+    qn = {x.replace(",", "") for x in re.findall(r"\d[\d,]*\.\d+|\d{2,}[\d,]*", question)}
+    ids = {x for x in re.findall(r"\b[A-Za-z]+(?:_[A-Za-z0-9]+)+\b|\b[A-Z][A-Za-z]*-\d+\b|\b[A-Z]{2,}\d*[a-z]*[A-Z]\w*\b", question)}
+    # a name the question quotes ('Coord_X', 'SARAH-3', 'ERA5LandPlus') counts like a quoted number (25902f49)
+    sents = report_sentences(sids)
     df = {}
     for _, _, _, w in sents:
         for x in w & qw:
@@ -306,6 +350,8 @@ def sentence_facts(question, sids, limit=4):
     # the places and bodies the question names: a sentence about Garissa and Wajir must beat one that only shares
     # 'transport', 'asset' and 'scenario' with a question comparing those two counties (076e61fe)
     for loc, sent, s, w in sents:
+        if CITATION.search(sent):                # a reference line is never an anchor either: a7e846be's '(2025)' citation
+            continue                             # took an anchor slot through the year the question quotes
         shared = w & qw
         quoted = len({x.replace(",", "") for x in re.findall(r"\d[\d,.]*\d|\d", sent)} & qn) + sum(1 for x in ids if x in sent)
         period = when and (2 if PERIOD.search(sent) else 1 if DATE.search(sent) else 0)
@@ -323,6 +369,7 @@ def sentence_facts(question, sids, limit=4):
         cands.append((score, loc, sent, s))
     cands.sort(key=lambda c: -c[0])
     anchors.sort(key=lambda c: -c[0])
+    cands = _fuse(question, sents, cands)
     out, seen = [], set()
     for score, loc, sent, s in anchors[:2] + cands:
         if sent in seen:

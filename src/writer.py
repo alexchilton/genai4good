@@ -139,6 +139,22 @@ FACT_REF = re.compile(r",?\s*(?:as\s+|which is\s+|this is\s+)?(?:stated|shown|su
                       r"|\s+(?:in|by|from)\s+(?:Fact\s+)?F\d+\b")
 
 
+_FREFS = r"(?:Facts?\s+)?F\d+(?:\s*(?:,|and|&)\s*(?:Facts?\s+)?F\d+)*"
+_FVERB = {"states": "state", "shows": "show", "indicates": "indicate", "says": "say", "notes": "note", "reports": "report",
+          "gives": "give", "confirms": "confirm", "lists": "list", "specifies": "specify", "mentions": "mention"}
+
+
+def _records_ref(s):
+    """'F4 shows that ...' -> 'the records show that ...'; 'from F2' / 'in F9' / 'according to F3' -> '... the records';
+    a bracketed '(F3)' or a leftover bare 'F3' is cut."""
+    s = re.sub(r"\b" + _FREFS + r"\s+(" + "|".join(_FVERB) + r")\b", lambda m: "the records " + _FVERB[m.group(1).lower()], s)
+    s = re.sub(r"\b(according to|in|from|by|to|with|under|on)\s+(?:the\s+)?" + _FREFS + r"\b", r"\1 the records", s)
+    s = re.sub(r"\s*\(\s*" + _FREFS + r"\s*\)", "", s)
+    s = re.sub(r"\s*(?:,|and)?\s*\b" + _FREFS + r"\b", "", s)
+    s = re.sub(r"^the records", "The records", s.strip())
+    return re.sub(r"\s+([.,;])", r"\1", s)
+
+
 def clean_refs(text):
     """The answer never cites the fact list: "This is supported by FACTS F4 and F5, which show ..." is dropped when
     another sentence remains, "as stated in the FACTS" and "(F3)" are cut (Test 06ac27b3, 094b1a00, 0a6abad0)."""
@@ -147,8 +163,10 @@ def clean_refs(text):
     only_cite = re.compile(r"(?:This|These|That|It|As)\s+(?:is|are|was|were)\s+(?:supported|shown|stated|established|confirmed|indicated|given)\b")
     keep = [x for x in sents if not (cite.search(x) and only_cite.match(x))] or sents   # "This is because ..., as stated
     # in Fact F1" keeps its reason, only the citation goes (Train 0840316b lost the note's reason)
-    keep = [FACT_REF.sub("", x) for x in keep]  # the citation phrase first, then a bare F-number left in a sentence
-    keep = [x for x in keep if not re.search(r"\bF\d+\b", x)] or [re.sub(r"\s*(?:,|and)?\s*\bF\d+\b", "", x) for x in keep]
+    # a fact number becomes 'the records' and the sentence stays: dropping every sentence that still named one left a bare
+    # 'No.' where the draft said '... because F3 states that only 4 of 2,746 active trips prohibit bicycles' (run h1:
+    # 1ed6a738; 16 of 600 rows had such a draft), and cutting 'from F2' left 'This comes, which states ...' (6a453029)
+    keep = [FACT_REF.sub("", _records_ref(x)) for x in keep]
     out = " ".join(keep)
     out = re.sub(r"\b[Tt]he verdict (?:states|says|shows|indicates|is)(?: that)?\s+", "", out)   # the fact line's label "Verdict on
     # the yes/no part" copied as a source: "..., but the verdict states they are not invalid" (v25 0296d851, 19c14448)
@@ -519,16 +537,64 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     text = _write_whole(row, fact_lines, verdict, budget, fallback, log)
     A = asks(row["Question"])
     if len(A) == 1:
-        return text
+        return tidy_answer(text, verdict, log)
     facts = "\n".join(fact_lines)
     for q in A:
         hit = relevant_fact(facts, q); nums = _nums(hit or "")
         if hit and nums and not set(nums) & set(_nums(text)) and budget.ok():
             add = _write_whole(dict(row, Question=q), fact_lines, "", budget, "", log)
+            add = " ".join(s for s in sentences(LEAD_TOKEN.sub("", add, count=1).strip()) if not _repeats(s, text))
             if add:
                 log(f"  ask added: {q[:100]} -> {add[:150]}")
-                text = f"{text} {add}"
-    return text
+                text = f"{text} {add[0].upper() + add[1:]}"
+    return tidy_answer(text, verdict, log)
+
+
+BARE_LEAD = re.compile(r"\s*(?:Yes|No)\s*[.!]?\s*", re.I)
+LEAD_TOKEN = re.compile(r"^\s*(?:Yes|No)\s*[.,;:]\s*", re.I)
+
+
+def _repeats(sent, text):
+    """A sentence that says again what the text already says: its numbers are all there already and most of its content
+    words too. The added-ask write restated the main answer on 9 of 128 rows of run h1 ('No. The mapped part of eThekwini
+    contains 40.68 ha ...' twice, 0c8afc53; '... is 240 seconds' twice, 1d545a2a)."""
+    n = set(_nums(sent)); c = _content(sent)
+    if not c:
+        return False
+    return n <= set(_nums(text)) and len(c & _content(text)) >= (0.6 if n else 0.8) * len(c)   # a figure-free reason reuses
+                                                           # the question's words: it must repeat nearly all of them
+
+
+def tidy_answer(text, verdict="", log=print):
+    """Python's last pass over the answer: (1) a sentence repeated, or restating an earlier one, goes; (2) a later
+    'No, ...' / 'Yes, ...' agreeing with the opening Yes/No loses the token ('No. The total is 125,851. No, it would not
+    pass' -> '... It would not pass'); (3) when Python settled the verdict, a later sentence opening with the opposite
+    word goes ('No. ... Yes, an Age of 0 does establish that the tree was newly planted', 1f776d8e). In run h1, 13 of 128
+    answers had a second Yes/No lead (10%), 8 a repeated sentence."""
+    ss = sentences(text)
+    if len(ss) < 2:
+        return text
+    m = re.match(r"\s*(Yes|No)\b", ss[0], re.I)
+    lead = m.group(1).lower() if m else ""
+    out = [ss[0]]
+    for s in ss[1:]:
+        body = LEAD_TOKEN.sub("", s, count=1)
+        w = re.match(r"\s*(Yes|No)\s*[.,;:]", s, re.I)
+        if w and lead:
+            if w.group(1).lower() == lead:
+                if not body.strip():
+                    continue                     # a bare second 'No.'
+                s = body[0].upper() + body[1:]
+            elif verdict:
+                log(f"  tidy: dropped a sentence against the verdict: {s[:120]}")
+                continue
+        if _repeats(s, " ".join(out)) or s.strip().lower() in {x.strip().lower() for x in out}:
+            continue
+        out.append(s)
+    new = " ".join(out)
+    if new != text:
+        log(f"  tidy: {text[:160]} -> {new[:160]}")
+    return new
 
 
 def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
@@ -555,6 +621,9 @@ def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
         sents = sentences(text)
         text = " ".join(dict.fromkeys(sents[:3]))         # at most three sentences, none repeated
         log(f"  write: {raw[:300]}" + (f"  [{dropped} sentence(s) with a number outside the facts dropped]" if dropped else ""))
+        if BARE_LEAD.fullmatch(text or "") and dropped:  # the guard took every sentence but the lead: that is no answer, so
+            text = ""                                    # the retry names the invented number (run h1: 1f485499 ended 'No.'
+            sents = []                                   # after '... fewer than the required 70 features: 22 and 42' lost its 70)
         bad_sent = contradiction(text, facts) if text else None
         if bad_sent and budget.ok():                     # Fable change 2: the clashing sentence alone is rewritten against
             log(f"  contradiction: '{bad_sent[0][:120]}' vs '{bad_sent[1][:120]}'")   # its fact; a whole-answer
@@ -575,14 +644,17 @@ def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
             gone = [x for x in sentences(text) if x not in bound]
             log(f"  bound: dropped {gone}")
             if attempt == 0 and budget.ok():         # one more draft, told which sentence put a number under the wrong label
-                if bound:
+                if bound and not BARE_LEAD.fullmatch(bound):
                     cands.append(bound)
                 msgs += [{"role": "assistant", "content": raw},
                          {"role": "user", "content": f"This sentence attaches a number to the wrong year, label or condition, or "
                           f"contradicts the verdict: \"{gone[0]}\". Rewrite the answer; copy each number together with the "
                           f"year, place and condition written next to it in the FACTS."}]
                 continue
-            text = bound or text
+            if BARE_LEAD.fullmatch(bound or ""):     # the last draft would keep only its lead: the guard misread a label
+                log("  bound: only the lead would remain; the checked draft stands")   # ('98.00% of the buildings ...,
+            else:                                    # leaving out 2 records' dropped as wrong-label, 5d428a4f ended 'No.')
+                text = bound or text
         wo = wrong_order(text) if text else None
         if wo and attempt == 0 and budget.ok():      # "a higher mean (8.72) compared to ... 9.24" (289a8f13): one more draft,
             log(f"  wrong order: '{wo[0][:120]}' ({wo[2]:g} vs {wo[3]:g}, '{wo[1]}')")   # told which way its numbers point

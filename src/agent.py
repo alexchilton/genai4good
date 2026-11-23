@@ -201,14 +201,15 @@ def answer(row, m, log=print):
                                reason if verdict else "", ents, sheet)
     if check.get("passage_obj") is not None and not verdict:
         lines.append(f"F{len(lines) + 1}. Guide: \"{guide_quote(check['passage_obj'].text, row['Question'])}\"")
+    full = {}                                    # evidence line -> the whole fact it stands for (its claim is cut at 120)
     for x, sid, loc, quote, *_ in rfacts:
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
-        evidence.insert(0, f"{sid} | {tools.name(sid)}, {loc} | {quote}")
+        evidence.insert(0, f"{sid} | {tools.name(sid)}, {loc} | {quote}"); full[evidence[0]] = x
     for x, sid, loc, quote, *_ in lfacts:
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
-        evidence.insert(0, f"{sid} | {loc} | {quote}")
+        evidence.insert(0, f"{sid} | {loc} | {quote}"); full[evidence[0]] = x
     try:
         tfacts = textfacts.text_facts(row["Question"], sids, DECIMALS.get("n", 2), row["Context"])   # PDF / HTML / note figures
     except Exception as e:
@@ -220,16 +221,16 @@ def answer(row, m, log=print):
         lines = [l for l in lines if "No computed value answers" not in l]
         lines.append(f"F{len(lines) + 1}. {x}")
         if sid:
-            tev.append(f"{sid} | {loc} | {quote}")
+            tev.append(f"{sid} | {loc} | {quote}"); full[tev[-1]] = x
     evidence[:0] = tev
     for x, sid, loc, quote in guides.code_facts(row["Question"], row["Context"], sids):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")
-            evidence.insert(0, f"{sid} | {loc} | {quote}")
+            evidence.insert(0, f"{sid} | {loc} | {quote}"); full[evidence[0]] = x
     log("  facts:\n    " + "\n    ".join(lines))
     text_ = clean_refs(write_answer(row, lines, verdict, budget, fallback, log))
     text_ = verdicts.drop_restated_claim(row["Question"], text_, log)
-    evidence = order_evidence(evidence, text_)
+    evidence = order_evidence(evidence, text_, full)
     check.pop("passage_obj", None)
     return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=0, code_failed=failed,
                 guide=check, calls=budget.calls, tokens=budget.tokens)
@@ -239,20 +240,54 @@ def answer(row, m, log=print):
 
 
 
-def order_evidence(evidence, answer):
+def order_evidence(evidence, answer, full=None):
     """The evidence line that reaches Zindi is the first one: put first the line holding most of the answer's numbers
-    (each compared at the answer's own decimals); ties keep the operation order."""
+    (each compared at the answer's own decimals); ties keep the operation order. A line is judged on the whole fact it
+    stands for (`full`), not its 120-character claim, and the first line's claim is then re-cut around the answer's
+    number: in run h1 the first line held none of the answer's numbers on 25 of 128 rows, mostly because the claim stopped
+    before them ('ethekwini_north_2021.tif inside eThekwini: 204,420.86 ha of valid cells ...' for 'Mangroves 40.68 ha',
+    0c8afc53)."""
+    full = full or {}
     want = [(float(x), len(x.split(".")[1]) if "." in x else 0) for x in _nums(answer)
             if not re.fullmatch(r"(19|20)\d{2}", x)]       # years name the period, not the cell (2e0fb2b9 cited BUS01d)
     evidence = [e for e in evidence if not ("rows where all rows" in e and "| lookup in" in e)]   # an unfiltered lookup
                                                            # shows an arbitrary first row (1bbb3964 cited tpo-groups.csv)
+    def match(h, v, d):
+        return round(h, d) == round(v, d) or round(100 * h, d) == round(v, d)
+
+    def body(line):
+        return full.get(line) or line.split(" | ", 1)[-1]
+
     def hits(line):
-        have = [float(x) for x in _nums(line.split(" | ", 1)[-1])]
-        return sum(any(round(h, d) == round(v, d) or round(100 * h, d) == round(v, d) for h in have) for v, d in want)
+        have = [float(x) for x in _nums(body(line))]
+        return sum(any(match(h, v, d) for h in have) for v, d in want)
     if want:
-        return sorted(evidence, key=lambda e: -hits(e))
+        out = sorted(evidence, key=lambda e: -hits(e))
+        if out and out[0] in full and hits(out[0]) > len([1 for v, d in want if any(match(float(h), v, d) for h in _nums(out[0].split(" | ", 2)[-1]))]):
+            out[0] = recut(out[0], full[out[0]], want, match)
+        return out
     aw = _content(answer)                        # an answer without figures (87 Test rows): the line that shares most of its
     return sorted(evidence, key=lambda e: -len(_content(e.split(" | ", 1)[-1]) & aw))   # words; ties keep the order
+
+
+def recut(line, fact, want, match, width=120):
+    """The evidence line with its claim re-cut from the whole fact: a window of `width` characters that starts a little
+    before the first figure matching the answer, on word boundaries ('...Mangroves (code 95) 40.68 ha ...')."""
+    sid_loc = line.rsplit(" | ", 1)[0]
+    text = " ".join(re.sub(r"^Quoted from [^:]*:\s*", "", fact).split())
+    for m in re.finditer(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?", text):
+        try:
+            h = float(m.group(0).replace(",", ""))
+        except ValueError:
+            continue
+        if any(match(h, v, d) for v, d in want):
+            a = max(0, m.start() - 40)
+            a = text.rfind(" ", 0, a) + 1 if a else 0
+            win = text[a:a + width]
+            if a + width < len(text) and " " in win:
+                win = win[:win.rfind(" ")]
+            return f"{sid_loc} | {'...' if a else ''}{win.strip()}"
+    return line
 
 
 def facts_text(facts):
