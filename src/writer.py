@@ -687,12 +687,12 @@ FAMILY_HINT = {
 }
 
 
-REFUSE = re.compile(r"does not (?:give|provide|contain|include|specify|state|report|mention|cover)"
-                    r"|do not (?:give|provide|contain|include|specify|state|report|mention|cover)"
-                    r"|cannot (?:be determined|provide|give|say|tell|establish|confirm)"
-                    r"|can't (?:provide|give|say|tell|determine)"
-                    r"|no information"
-                    r"|(?:is|are|was|were) not (?:provided|available|specified|stated|given|recorded)", re.I)
+REFUSE = re.compile(r"does not (?:give|provide|contain|include|specify|state|report|mention)"
+                    r"|do not (?:give|provide|contain|include|specify|state|report|mention)"
+                    r"|cannot be determined|no information"
+                    r"|(?:is|are|was|were) not (?:provided|available|specified|stated|given)", re.I)
+# not 'cannot establish / confirm / say', 'does not cover': a right No answer reasons that way ('does not establish council
+# ownership'), and a refusal match sends the retry after a fact and makes pick_draft prefer another draft
 
 
 def relevant_fact(facts, question, said=""):
@@ -824,12 +824,6 @@ ABSENT = re.compile(
 ABSENT_TAIL = re.compile(r"\b(?:does not|do not|did not|doesn't|don't)\s+(?:give|provide|specify|state|report|mention|cover|list|record|offer|hold|show)\s*(?:the\s+|a\s+|any\s+)?", re.I)
 ABSENT_SUBJ = re.compile(r"(?:^|\b)(?:the\s+|a\s+|its\s+)?([\w'’\- ]{3,60}?)\s+(?:is|are)\s+(?:missing|absent|not provided|not available|not given|not specified|not recorded|not included)", re.I)
 ABSENT_CONT = re.compile(r"[;,]\s*(?:it|this|they|these)\b[^.;]{0,80}?\b(?:states?|says?|shows?|gives?|lists?|assigns?|records?|reports?|means?)\b", re.I)
-DERIVED = re.compile(r"\b(?:changes?|percentage|percent|difference|increase|decrease|ratio|growth|trend|comparison|rate)\b", re.I)
-GRANULAR = re.compile(r"\b(?:specific details?|details?|each|every|individual|per\s+\w+|breakdown|split by)\b", re.I)
-COMPOSED = re.compile(r"\bwhether\b[^.]{0,60}\b(?:includes?|contains?|counts? as|means?|covers?)\b", re.I)
-MEANS = re.compile(r",\s*(?:which|this|that)\s+(?:means|shows|indicates|suggests|implies)\s+", re.I)
-
-
 def _absent_object(s):
     """The thing a sentence says the supplied data does not give: 'the report does not provide the cost per km' -> the
     content words of 'the cost per km'; 'the floor area is missing' -> those of 'the floor area'."""
