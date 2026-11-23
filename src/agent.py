@@ -412,16 +412,21 @@ def fact_evidence(lines, answer, names):
         m = re.search(r"\(file ([^)]+)\)", x)
         fname = m.group(1).strip() if m else ""
         sid = next((s for s, n in names.items() if n and n.lower() == fname.lower()), "")
+        if not sid:                              # record facts name their file inline ('... in details.json: ...'),
+            for s, n in sorted(names.items(), key=lambda kv: -len(kv[1] or "")):   # so cite a source only when its
+                if n and re.search(r"(?<![\w.-])" + re.escape(n) + r"(?![\w])", x, re.I):   # own file name is printed
+                    sid, fname = s, n
+                    break
         if not sid:
             continue
         claim = re.sub(r"\s*\(file [^)]*\)\s*\.?\s*$", "", x).strip().rstrip(".") + "."
         head = claim.split(":", 1)[0] if ":" in claim else ""
         loc = f"{fname}, {head}" if head and fname.lower() not in head.lower() else (head or fname)
-        if len(claim) > 240:                     # end on a clause boundary, not inside a value
-            c = claim[:240]
+        if len(claim) > 130:                     # the whole line must fit make_submission's 240 chars; end on a clause
+            c = claim[:130]
             j = c.rfind("; ")
-            claim = (c[:j] + ".") if j > 80 else c[:c.rfind(" ")].rstrip(" ,;:") + "."
-        out.append(f"{sid} | {loc[:100]} | {claim}")
+            claim = (c[:j] + ".") if j > 60 else c[:c.rfind(" ")].rstrip(" ,;:") + "."
+        out.append(f"{sid} | {loc[:80]} | {claim}")
     return out
 
 

@@ -60,6 +60,14 @@ def test_fact_evidence_cites_the_file_the_fact_names():
     assert sid == "SRC_s" and "survey.csv" in loc and "100" in claim
 
 
+def test_fact_evidence_cites_a_file_named_inline_in_a_record_fact():
+    lines = ["F1. Verdict on the yes/no part: No.",
+             "F2. Site ZX-9 in details.json: addresses 8 (source A 5, source B 3); plots 4."]
+    out = agent.fact_evidence(lines, "Site ZX-9 has 3 links from source B.",
+                              {"SRC_d": "details.json", "SRC_e": "data.csv"})
+    assert len(out) == 1 and out[0].startswith("SRC_d | ") and "details.json" in out[0].split(" | ", 2)[1]
+
+
 def test_fact_evidence_never_guesses_a_source():
     lines = ["F2. Records: 100 (file survey.csv)."]
     assert agent.fact_evidence(lines, "There are 100 records.", {"SRC_s": "other.csv"}) == []
