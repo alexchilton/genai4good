@@ -231,6 +231,16 @@ def answer(row, m, log=print):
     text_ = clean_refs(write_answer(row, lines, verdict, budget, fallback, log))
     text_ = verdicts.drop_restated_claim(row["Question"], text_, log)
     text_ = verdicts.tidy_lead(row["Question"], text_, log)
+    want_ = answer_wants(text_)
+    if want_ and not any(numbers_hit(full.get(e) or e.split(" | ", 1)[-1], want_) for e in evidence):
+        names = {}                               # a fact line prints the file it came from; that names the source to cite
+        for sid in sids:
+            try:
+                names[sid] = tools.name(sid)
+            except Exception:
+                pass
+        for f_line in fact_evidence(lines, text_, names)[:3]:
+            evidence.insert(0, f_line); full[f_line] = f_line.split(" | ", 2)[-1]
     evidence = order_evidence(evidence, text_, full)
     check.pop("passage_obj", None)
     return dict(answer=text_, evidence=evidence[:12], facts=facts, used=used, nrefs=0, code_failed=failed,
@@ -241,6 +251,36 @@ def answer(row, m, log=print):
 
 
 
+def answer_wants(answer):
+    """The answer's figures with the decimals it printed them at. A year names the period, not the cell (2e0fb2b9
+    cited BUS01d), so it is not a value the evidence must print; a figure inside a URL ('?limit=1') is part of a link,
+    not a graded value."""
+    return [(float(x), len(x.split(".")[1]) if "." in x else 0) for x in _nums(re.sub(r"https?://\S+", " ", answer))
+            if not re.fullmatch(r"(19|20)\d{2}", x)]
+
+
+def match_number(h, v, d):
+    """Does the figure `h` printed in an evidence line show the answer's value `v`? Each is compared at the answer's own
+    decimals, and a percentage may be printed as a fraction (0.7092 for 70.92%). At zero decimals the figure must be
+    integral: 'longitude 3.071877' is not the answer's '3 address links' and 'X5 3.50' is not 'X8 is 4', yet rounding
+    matched both and the re-cut anchored on the coordinate (0bdc7a8d, 24e7193a). A claim the judge can read has to
+    print the value itself."""
+    if round(h, d) == round(v, d):
+        return d > 0 or float(round(h, 6)).is_integer()
+    return round(100 * h, d) == round(v, d) and (d > 0 or float(round(100 * h, 6)).is_integer())
+
+
+def numbers_hit(text, want, match=match_number):
+    """How many of the answer's distinct values the text prints."""
+    have = []
+    for x in _nums(text):
+        try:
+            have.append(float(x))
+        except ValueError:
+            continue
+    return sum(any(match(h, v, d) for h in have) for v, d in want)
+
+
 def order_evidence(evidence, answer, full=None):
     """The evidence line that reaches Zindi is the first one: put first the line holding most of the answer's numbers
     (each compared at the answer's own decimals); ties keep the operation order. A line is judged on the whole fact it
@@ -249,46 +289,131 @@ def order_evidence(evidence, answer, full=None):
     before them ('ethekwini_north_2021.tif inside eThekwini: 204,420.86 ha of valid cells ...' for 'Mangroves 40.68 ha',
     0c8afc53)."""
     full = full or {}
-    want = [(float(x), len(x.split(".")[1]) if "." in x else 0) for x in _nums(answer)
-            if not re.fullmatch(r"(19|20)\d{2}", x)]       # years name the period, not the cell (2e0fb2b9 cited BUS01d)
+    want = answer_wants(answer)
     evidence = [e for e in evidence if not ("rows where all rows" in e and "| lookup in" in e)]   # an unfiltered lookup
                                                            # shows an arbitrary first row (1bbb3964 cited tpo-groups.csv)
-    def match(h, v, d):
-        return round(h, d) == round(v, d) or round(100 * h, d) == round(v, d)
 
     def body(line):
         return full.get(line) or line.split(" | ", 1)[-1]
 
     def hits(line):
-        have = [float(x) for x in _nums(body(line))]
-        return sum(any(match(h, v, d) for h in have) for v, d in want)
+        return numbers_hit(body(line), want)
     if want:
         out = sorted(evidence, key=lambda e: -hits(e))
-        if out and out[0] in full and hits(out[0]) > len([1 for v, d in want if any(match(float(h), v, d) for h in _nums(out[0].split(" | ", 2)[-1]))]):
-            out[0] = recut(out[0], full[out[0]], want, match)
+        if out and out[0] in full:
+            fact = full[out[0]]
+            claim = out[0].split(" | ", 2)[-1]
+            if hits(out[0]) > numbers_hit(claim, want) or cut_inside_token(claim, fact):
+                out[0] = recut(out[0], fact, want, match_number)
+            out[0] = finish(out[0], fact)          # a claim that stops inside a word or a numeral is completed
         return out
     aw = _content(answer)                        # an answer without figures (87 Test rows): the line that shares most of its
     return sorted(evidence, key=lambda e: -len(_content(e.split(" | ", 1)[-1]) & aw))   # words; ties keep the order
 
 
+def cut_inside_token(claim, fact):
+    """True when the claim is a prefix of its fact that stops in the middle of a word or a numeral, the way a module's
+    'quote[:120]' cut does ('... the inventory adds a TLM3D_ namespace (72,900 records', '24.05[21.43'): the judge reads
+    the fragment as a truncated value (15 rows in run h8), so such a claim is re-cut around the answer's figure."""
+    text = " ".join(re.sub(r"^Quoted from [^:]*:\s*", "", fact).split())
+    core = claim.strip().lstrip(".").strip()
+    if len(core) < 20:
+        return False
+    p = text.find(core)
+    if p < 0:
+        return False
+    e = p + len(core)
+    return e < len(text) and bool(re.match(r"[\w.,]", text[e]))
+
+
 def recut(line, fact, want, match, width=120):
-    """The evidence line with its claim re-cut from the whole fact: a window of `width` characters that starts a little
-    before the first figure matching the answer, on word boundaries ('...Mangroves (code 95) 40.68 ha ...')."""
+    """The evidence line with its claim re-cut from the whole fact: the window of `width` characters that prints the
+    most of the answer's figures, starting a little before one of them, on word boundaries ('...Mangroves (code 95)
+    40.68 ha ...'). The first matching figure used to win, so a page of rows cited the first row and dropped the value
+    the answer repeats: 23b0c7c2's claim printed 'recorded fatal 37' but not 905.89, 24e7193a's printed X5 3.50 but not
+    16.08."""
     sid_loc = line.rsplit(" | ", 1)[0]
     text = " ".join(re.sub(r"^Quoted from [^:]*:\s*", "", fact).split())
+    best = None
     for m in re.finditer(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?", text):
         try:
             h = float(m.group(0).replace(",", ""))
         except ValueError:
             continue
-        if any(match(h, v, d) for v, d in want):
-            a = max(0, m.start() - 40)
-            a = text.rfind(" ", 0, a) + 1 if a else 0
-            win = text[a:a + width]
-            if a + width < len(text) and " " in win:
-                win = win[:win.rfind(" ")]
-            return f"{sid_loc} | {'...' if a else ''}{win.strip()}"
-    return line
+        if not any(match(h, v, d) for v, d in want):
+            continue
+        a = max(0, m.start() - 40)
+        a = text.rfind(" ", 0, a) + 1 if a else 0
+        win = text[a:a + width]
+        if a + width < len(text) and " " in win:
+            win = win[:win.rfind(" ")]
+        score = (numbers_hit(win, want, match), -m.start())     # most values printed first, then the earliest figure
+        if best is None or score > best[0]:
+            best = (score, win, a)
+    if best is None:
+        return line
+    _, win, a = best
+    return f"{sid_loc} | {'...' if a else ''}{win.strip()}"
+
+
+def finish(line, fact, limit=240):
+    """Complete a claim whose source fact continues the word or numeral it stops in ('... the inventory adds a TLM3D_
+    namespace (72,900 records'): a truncated token reads as a different value, and a claim that ends inside a phrase
+    gives the judge nothing to check. Only adds characters, never moves the claim's start."""
+    sid_loc, sep, claim = line.rpartition(" | ")
+    if not sep:
+        return line
+    core = claim.strip().lstrip(".").strip()
+    if len(core) < 20:
+        return line
+    text = " ".join(re.sub(r"^Quoted from [^:]*:\s*", "", fact).split())
+    p = text.find(core)
+    if p < 0:
+        return line
+    e0 = p + len(core)
+    e = e0
+    while e < len(text) and e - p < limit and re.match(r"[\w.,]", text[e]):
+        e += 1
+    if e == e0:
+        return line
+    return f"{sid_loc} | {claim}{text[e0:e]}"
+
+
+def fact_evidence(lines, answer, names):
+    """Evidence lines for Python's own fact lines when no operation quote prints the answer's numbers: the judge reads
+    only the first evidence line, and a derived fact ('Records: 100 (file Records.json)') is sometimes the only place
+    the number it grades appears (4278567c: 'There are 100 building records' cited Collection.json's detail_query URL,
+    and 0bdc7a8d's '5 from BAN, 3 from bdnb, 8 links' cited a building record's coordinates). `names`: source id ->
+    the file name a fact line prints after '(file ...)'. Returns [] when no fact line names a source."""
+    want = answer_wants(answer)
+    if not want:
+        return []
+    out = []
+    for x in lines:
+        x = re.sub(r"^F\d+\.\s*", "", str(x)).strip()
+        if not x or x.startswith(("Verdict", "Guide:", "No computed value")):
+            continue
+        if not numbers_hit(x, want):
+            continue
+        m = re.search(r"\(file ([^)]+)\)", x)
+        fname = m.group(1).strip() if m else ""
+        sid = next((s for s, n in names.items() if n and n.lower() == fname.lower()), "")
+        if not sid:                              # record facts name their file inline ('... in details.json: ...'),
+            for s, n in sorted(names.items(), key=lambda kv: -len(kv[1] or "")):   # so cite a source only when its
+                if n and re.search(r"(?<![\w.-])" + re.escape(n) + r"(?![\w])", x, re.I):   # own file name is printed
+                    sid, fname = s, n
+                    break
+        if not sid:
+            continue
+        claim = re.sub(r"\s*\(file [^)]*\)\s*\.?\s*$", "", x).strip().rstrip(".") + "."
+        head = claim.split(":", 1)[0] if ":" in claim else ""
+        loc = f"{fname}, {head}" if head and fname.lower() not in head.lower() else (head or fname)
+        if len(claim) > 130:                     # the whole line must fit make_submission's 240 chars; end on a clause
+            c = claim[:130]
+            j = c.rfind("; ")
+            claim = (c[:j] + ".") if j > 60 else c[:c.rfind(" ")].rstrip(" ,;:") + "."
+        out.append(f"{sid} | {loc[:80]} | {claim}")
+    return out
 
 
 def facts_text(facts):
