@@ -86,7 +86,9 @@ def result_line(r, dec):
         first = v["rows"][0]
         keys = [k for k in [r.get("field"), *FIELD] if k in first] + [k for k in first if k not in FIELD and k != r.get("field")]
         row = {FIELD.get(k, k): first[k] for k in keys if first[k] not in (None, "") and (not str(k).startswith("_") or k in FIELD)}
-        return human_dates(f"The record{w}: " + "; ".join(f"{k} {fmt(x, dec)}" for k, x in list(row.items())[:8]) + f"{_file(r)}.")
+        n = v.get("matching_rows", 1)             # one of many matching records is said to be one of them: 'The record where
+        head = f"The first of {fmt(n, dec)} records{w}" if n > 1 else f"The record{w}"   # Condition is Dead' was written
+        return human_dates(f"{head}: " + "; ".join(f"{k} {fmt(x, dec)}" for k, x in list(row.items())[:8]) + f"{_file(r)}.")   # '1 record is marked Dead' beside 'Dead' 185 records (a40b495c run h6)
     if op == "count_blank":
         pct = f" ({fmt(100 * v['blank_or_null'] / v['rows'], dec)}% of {fmt(v['rows'], dec)} records)" if v.get("rows") else ""
         named = not str(v.get("label_field", "")).startswith("_")
@@ -235,7 +237,7 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
         if ch and r.get("op") in compose.KIND and "row_label" in str(r.get("cond")):
             continue                              # a sheet cell read raw is already inside the change lines
         x = result_line(r, dec)
-        key = frozenset(x.split(": ", 1)[-1].rstrip(".").split("; ")) if x and x.startswith("The record") else x
+        key = frozenset(x.split(": ", 1)[-1].rstrip(".").split("; ")) if x and x.startswith(("The record", "The first of")) else x
         if x and x not in lines and key not in seen_rec:   # one record, its fields in another order, is one line (4e41abc3)
             lines.append(x); seen_rec.add(key)
         s = compose.stats_sentence(r, question, dec, " ".join(lines)) if _cond(r.get("cond")) else ""

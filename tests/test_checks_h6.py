@@ -109,3 +109,13 @@ def test_correction_framing_goes():
     t2 = "The correct statement should be: 'Green areas cover 142,981.39 ha (58.46%) of Cape Town.'"
     assert writer.clean_refs(t2) == "Green areas cover 142,981.39 ha (58.46%) of Cape Town."
     assert writer.clean_refs("No. The share is 12%.") == "No. The share is 12%."
+
+
+def test_lookup_of_many_matches_says_so():
+    import facts
+    row = {"Condition": "Dead", "ID": "07R3"}
+    r = {"op": "lookup", "field": "Condition", "cond": "Condition = 'Dead'", "file": "DCC.json",
+         "value": {"rows": [row], "matching_rows": 185}}
+    assert facts.result_line(r, 2).startswith("The first of 185 records where Condition is Dead: ")
+    r1 = dict(r, value={"rows": [row], "matching_rows": 1})
+    assert facts.result_line(r1, 2).startswith("The record where Condition is Dead: ")

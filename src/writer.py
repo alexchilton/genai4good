@@ -632,7 +632,9 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     facts = "\n".join(fact_lines)
     for q in A:
         hit = relevant_fact(facts, q); nums = _nums(hit or "")
-        if hit and nums and not set(nums) & set(_nums(text)) and budget.ok():
+        pct = PCT_ASK.search(q) and "%" not in text and "%" in (hit or "")   # 'What percentage of that group is that?'
+        if hit and nums and (not set(nums) & set(_nums(text)) or pct) and budget.ok():   # unanswered though the fact's 829
+            # was in the answer: one fact line holds both asks' numbers (371cf691, 104a966e, b3951964 run h6)
             add = _write_whole(dict(row, Question=q), fact_lines, "", budget, "", log)
             add = " ".join(s for s in sentences(LEAD_TOKEN.sub("", add, count=1).strip()) if not _repeats(s, text))
             if add:
@@ -641,6 +643,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     return tidy_answer(text, verdict, log, row["Question"])
 
 
+PCT_ASK = re.compile(r"\b(?:percentage|percent|share|proportion)\b", re.I)
 YN_ASK = re.compile(r"\s*(?:[A-Z][\w’']*(?:\s+\w+){0,3},\s*)?(?:is|are|was|were|does|do|did|can|could|should|would|will|has|have|had|may|might|must|isn't|aren't|doesn't)\b", re.I)
 BARE_LEAD = re.compile(r"\s*(?:Yes|No)\s*[.!]?\s*", re.I)
 LEAD_TOKEN = re.compile(r"^\s*(?:Yes|No)\s*[.,;:]\s*", re.I)
