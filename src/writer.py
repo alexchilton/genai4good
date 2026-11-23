@@ -260,7 +260,7 @@ def _prune(text, facts_text, question, context="", trim=False):
             _clause_prefix(s, facts_text, question) if trim else "" for k, s in enumerate(sents)]
     keep = [s for s in keep if s]
     ground = _content(facts_text + " " + question + " " + context)   # a sentence none of whose words are in the facts or the question
-    off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground and not re.search(r"\d", s)]   # is a
+    off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground and not re.search(r"(?<![\w.])\d", s)]   # is a
     # few-shot's topic copied; a sentence whose numbers passed the check is grounded by them ('The difference in means is
     # +17.94, a +134.48% increase' shares no word with the facts, ab07606c run h6)
     if len(off) < len(keep):                     # ("No calendar days elapsed between the made and confirmed dates" on

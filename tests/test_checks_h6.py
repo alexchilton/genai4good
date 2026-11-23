@@ -119,3 +119,10 @@ def test_lookup_of_many_matches_says_so():
     assert facts.result_line(r, 2).startswith("The first of 185 records where Condition is Dead: ")
     r1 = dict(r, value={"rows": [row], "matching_rows": 1})
     assert facts.result_line(r1, 2).startswith("The record where Condition is Dead: ")
+
+
+def test_copied_shot_sentence_with_an_identifier_is_still_off_topic():
+    f = "F1. Storey A at 0.00 m; storey E at 13.40 m"
+    t = "Storey E is 13.40 metres above storey A. No calendar days elapsed between the made and confirmed dates of order PO12."
+    out, dropped = writer._prune(t, f, "How far above storey A is storey E?")
+    assert "PO12" not in out and "13.40" in out
