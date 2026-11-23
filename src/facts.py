@@ -207,7 +207,9 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
             line = (f"{who}, {what}" + (f" [{s}]" if s != c["measure"] else "") + f": {c['a']} = {fmt(v['from'], dec)}, "
                     f"{c['b']} = {fmt(v['to'], dec)}; change {signed(v['difference'], dec)}")
             if v.get("percent_change") is not None:
-                line += f" ({signed(v['percent_change'], dec)}%)"
+                # f6242c9d: 'change +100.73 (+63.62%)' was written 'a change of +100.73% (+63.62%)': name the unit of
+                # the first figure (the measure's own), so an absolute difference is not read as a percentage
+                line += f" (percent change {signed(v['percent_change'], dec)}%)"
             if v.get("ratio"):
                 line += f"; {c['b']} is {fmt(100 * v['ratio'], dec)}% of {c['a']}"
             line += unit_note(" ".join(map(str, (c["entity"], c["measure"], c["a"], c["b"]))), question, v, dec)

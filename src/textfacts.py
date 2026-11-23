@@ -147,7 +147,15 @@ def table_facts(question, sids, limit=6):
 
                         continue
                     where = " ".join(x for x in (caption, f"columns: {header}" if header else "") if x)
-                    line = f"{label} in the printed table ({loc}{'; ' + where if where else ''}): {'; '.join(cells)}."
+                    body = "; ".join(cells)
+                    if re.search(r"\boutside\b|\bnot within\b|\bbeyond\b", question, re.I) and \
+                            re.search(r"\bwithin\b", f"{caption} {header}", re.I) and \
+                            re.search(r"\b(?:share|proportion|percent)\b", " ".join((caption, header, *cells)), re.I):
+                        # 748e2730: answer took the last within share (24.21) as the share outside; 63004a12: the
+                        # Garissa row's first within share (27.95) was given as the scenario-7 outside share, while
+                        # cell_table_facts had already named the outside shares. Say which direction these cells are.
+                        body = f"within-zone shares (the outside share is 100 minus each value): {body}"
+                    line = f"{label} in the printed table ({loc}{'; ' + where if where else ''}): {body}."
                     out.append((line, s, loc, f"{label} {' '.join(cells)}"[:120]))
         except Exception:
             continue
