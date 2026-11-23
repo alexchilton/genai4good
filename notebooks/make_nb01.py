@@ -4,6 +4,7 @@
     jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=genai4good \
         --ExecutePreprocessor.timeout=1800 notebooks/01_one_question_end_to_end.ipynb
 
+Sections 10-11 (board results, nulls, remaining loss) updated 2026-11-23; rebuilding keeps the outputs of unchanged code cells.
 Rebuilt 2026-11-07 for the `fix` pipeline (Python ranks sheets and computes, the 3B picks and writes, Python checks).
 """
 import json
@@ -258,6 +259,66 @@ md("""
 | removing sentences with unsupported numbers; the Yes/No word | Python | a prompt cannot stop invention |
 | the submission file | Python | one evidence line per question |
 """),
+md("""
+## 10. Progress: every board score, what changed, and what we learned
+
+The board scores the public part of Test. Our local gates are the Dev sets (named and no-file), the synthetic sets, and the labelled Test rows (all 600, `dev/labels/all.jsonl`, key values only). Each upload is one line below; state of 2026-11-23, 10 of 22 uploads used (one a day, closes 2026-12-13 04:59 UTC).
+
+| upload | what changed | label score (Zindi-shaped) | board | rank |
+|---|---|---|---|---|
+| v1 | first end-to-end pipeline | 0.225 | 0.0997 | |
+| v7 | Python writes the answer text, qwen3:1.7b | 0.229 | 0.1127 | |
+| v11 | the operation layer: typed operations, refusal guard, number binding, flat sheets | 0.528 | 0.3691 | |
+| C4W (teammate) | MiniCPM5-2B code-agent pipeline, a different design | not scored | 0.3622 | |
+| v28 | file families (raster, LAZ, GTFS, CityJSON, NEED, STATS19), writer checks, invented numbers dropped | 0.689 | 0.4719 | 6 (11-10) |
+| m10_final | merge of the teammate's main-facts (predicate verdicts, period ranges, arithmetic repair) on vLLM bf16 | 0.771 | 0.5508 | 12 (13 on 11-13) |
+| full600_branch (11-14) | report-text joins, a planner column rule, verdict leads; Ollama Q4_K_M | 0.780 | 0.5162 | |
+| full600_vllm (11-14) | the same branch plus the writer append rule (f195c40); vLLM bf16 on Colab | 0.785 | 0.5369 | |
+| **full600_box (11-22)** | e5be785: route-leg and graph-card field naming; the box RTX 3080, vLLM bf16, batch-invariant | 0.795 | **0.5866 (best)** | |
+| box_ev1loc (11-23) | answers byte-identical to full600_box; one evidence line listing every locator of its source, claims cut to 60 characters | 0.795 | 0.582781 (null, -0.0038) | |
+
+Label scores come from `tools/score_sub_labelled.py` (`docs/label_board_calibration_2026-11-18.md`). They grade against our own generated expected values, not the references.
+""")
+,
+md("""
+**What worked** (each one measured before it shipped):
+1. Moving work from the 3B model into Python. Runs 15-17 changed no prompt and took Dev no-file from 0.500 to 1.000.
+2. One fix per *pattern*, checked on a synthetic twin with other names and values, so a fix cannot be tuned to one row.
+3. Covering whole file families (raster, LAZ, GTFS, CityJSON, inventories) instead of single questions: the labelled sample went 0.719 -> 0.900 over runs 45-50.
+4. The box run (11-22): 0.5508 -> 0.5866 (+0.036). The label fit predicted 0.552 +- 0.018, so this landed about 2 sd above it. Of the +0.036, we cannot say how much is code (e5be785) and how much is runtime: a box run of the older 4660127 scored 0.794 on labels, 0.003 below, and was not uploaded.
+5. Checking a build on all 600 labels before an upload. It caught commit 3ecdd64 (a deleted `pp = _parse_pred(p)` line): 162 of 600 Test rows crashed on the box (142 NameError, 20 UnboundLocalError), label score 0.551 against 0.758 for f195c40. Fixed in 4660127; a test now goes red on the broken commit.
+6. Python fact fixes found by reading the misses, each gated on facts only over the 600 labelled rows, none lost (shipped 11-22, not yet in a board file): table rows of PDF cell tables with their own anchor (+11 label elements in 6 rows), sentences that quote a question number (+16 in 10 rows), key overlap between tables (+2 in 2 rows), CRS parts and file encoding or decimal comma (+6 in 4 rows), and a matcher that accepts an ASCII minus (board file 0.795 -> 0.797 on labels).
+
+**What failed** (and was reverted or not uploaded, with the number):
+- A Python 'Yes/No' lead on every answer: labelled sample 0.900 -> 0.871 (run 67).
+- Sampled drafts on the first try swapped one figure for another (20.48% -> 20.22%): Dev no-file 1.000 -> 0.917 (run 68); kept only once every figure of the temperature-0 draft had to survive (run 69).
+- A file name alone treated as a raw quote: synthetic 0.983 -> 0.971 (run 62).
+- Label gains that the board did not repeat. full600_branch led m10_final on labels (0.780 against 0.771) and lost on the board (0.5162 against 0.5508). full600_vllm led (0.785) and lost (0.5369). Among the three top files the label ranking was reversed (correlation -0.54): labels cannot rank files within about 0.03.
+- The blind judge agreed with the labels, not the board: full600_vllm +0.008 over m10_final on the judge, 0.014 below it on the board.
+- Splitting the writer into one call per ask: +11 rows, -17 rows on the labelled Test, dropped (f195c40).
+- The append rule on Ollama (full600_append): labels 0.782 against 0.780, 4 writer misses fixed, 2 rows dropped; not worth a slot.
+- The hypothesis that the planner repeating one literal on several columns causes misses: 47 rows do it, 34% of them miss against 40% of the others. Not a cause.
+- Choosing the draft better: re-selection by fact-number coverage moved drafts 0.7198 -> 0.7247 (19 up, 13 down); even the oracle draft only reaches 0.7635. The draft is not the lever.
+- Appending the relevant fact line to answers that lack its numbers (Python only): Zindi-shaped labels 0.795 -> 0.798 at 120 characters, about +0.002 on the board (ESTIMATE from the fit), far under the fit's sd of 0.018. Not uploaded.
+- A second OCR pass on the 15 map-image rows: 22 -> 35 of 46 label elements in the OCR text, but only +1 non-distinctive element in the facts; fuzzy matching of OCR words +0. Reverted.
+- Question arithmetic chains (none of the 13 rows has its base value in a text source), clock intervals (one row), showing the counted record (+1 element in one row), the top 8 sentences instead of 4 (+4 elements for twice the text): measured before coding, not built.
+- Joining sentences across PDF line and page breaks: of the in-text report misses, 0 are split; 19 sit in no page text or PDF table, 7 in OCR text only, 18 inside one sentence the word-overlap ranker misses. Nothing for a join fix to reach.
+- **The evidence probe (11-23, ev1loc): 0.582781 against 0.5866.** Same answers, one rich evidence line, claims shortened to 60 characters on 423 rows. Two things changed, so the loss is not attributed to either. The two-line variant (box_ev2) shortens 585 of 1,172 claims too, so it is held: a version that keeps the claims and changes only the line count needs bytes, and the file cap is 256 KiB (full600_box uses 236,317).
+
+**What the board taught us.** The label score fits the board as board = 0.775 x label - 0.064 (7 uploads, correlation 0.996, residual sd 0.018), so it tracks big steps and cannot rank two files that are close. The labels hold only key values; the board's judge also grades completeness, explanation and evidence (20%). A hand audit of 12 random labels found 0 wrong (`docs/label_audit_2026-11-16.md`), so the gap is what the labels do not measure, not wrong labels. Rule: an upload needs a label lead of about +0.05.
+
+**The 11-13 comparison, done without reading Test.** Both candidates were run on all 600 Test rows with the same model the same day, and compared by counts only (a script prints numbers, never question or answer text): refusals 28 vs 34, rows with a 'junk' filter (one number filtered on two columns) 5 vs 22, 119 of 600 answers changed, 0 errors in both.
+""")
+,
+md("""
+## 11. Where the remaining loss is
+
+Measured on the board file full600_box with `tools/blame_labelled.py` (label elements, 600 rows): **1,144 OK, 186 PIPELINE (a fact never reached the writer), 135 WRITER (the writer dropped or rewrote a fact it had), 38 DROPPED (the check removed it)**. full600_vllm had 240 PIPELINE, 110 WRITER, 41 DROPPED, so the box build moved loss out of the pipeline and into the writer.
+
+Of the PIPELINE elements, 104 rows have no table operation: 69 report-only rows (73 elements) and 35 with table files (20 elements). On report-only rows 35 distinctive elements sit verbatim in the cited page text, the current text facts reach 10, and the remaining ones are paraphrases that share fewer than 2 words with the question.
+
+Open ideas, none dropped (`docs/queue.md`): a post-write Python check (every asked part present, the lead agrees with the computed verdict, else redraft); a sentence-embedder rerank for paraphrase misses (needs a rules check on an extra model first); the evidence share with claims kept intact; and, at the end, the final selection (full600_box in place of full600_vllm) once we are in the top 100.
+"""),
 ]
 
 for i, c in enumerate(CELLS):
@@ -265,5 +326,12 @@ for i, c in enumerate(CELLS):
 nb = {"cells": CELLS, "metadata": {"kernelspec": {"display_name": "genai4good (.venv)", "language": "python", "name": "genai4good"},
                                    "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
 out = Path(__file__).with_name("01_one_question_end_to_end.ipynb")
+# Keep the outputs of the executed notebook for every code cell whose source is unchanged (no model run needed to rebuild).
+if out.exists():
+    prev = {"".join(c["source"]): c for c in json.loads(out.read_text())["cells"] if c["cell_type"] == "code"}
+    for c in CELLS:
+        old_c = prev.get(("".join(c["source"])))
+        if c["cell_type"] == "code" and old_c:
+            c["outputs"], c["execution_count"] = old_c.get("outputs", []), old_c.get("execution_count")
 out.write_text(json.dumps(nb, indent=1))
 print("wrote", out)
