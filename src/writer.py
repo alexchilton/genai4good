@@ -157,8 +157,30 @@ def _numbers_ok(text, facts_text, question, prior=""):
             print(f"  guard-exempt: {x} derived from two numbers of the answer", flush=True)
             continue
         if not ok or (sign == "+" and all(h < 0 for h in ok)) or (sign == "-" and all(h > 0 for h in ok)):
+            if not ok and not sign and d == 0 and _spelled_ok(x, facts_text):
+                print(f"  guard-exempt: {x} is written as a word in the facts", flush=True)
+                continue
             return sign + x                       # a written sign must match the fact's ("+12.40%" for -12.40)
     return None
+
+
+_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+         "seventeen eighteen nineteen").split()
+_TENS = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+
+
+def _spelled_ok(x, facts_text):
+    """A small count the source writes as a word grounds the same figure in digits: 'Sixty-seven bus stops (15.55%)'
+    holds '67 stops'. The guard dropped that sentence together with the right answer (run h8 c27d5b4e, fddfb6e4 ended
+    'The supplied data does not give ...'). Only 0-99, and the word must stand alone in the facts."""
+    try:
+        n = int(x)
+    except ValueError:
+        return False
+    if not 0 <= n <= 99:
+        return False
+    w = _ONES[n] if n < 20 else _TENS[n // 10] + (("-" + _ONES[n % 10]) if n % 10 else "")
+    return re.search(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])", facts_text, re.I) is not None
 
 
 DIFF_CUE = re.compile(r"\b(?:differ\w*|less|more|fewer|lower|higher|below|above|longer|shorter|gap|exceed\w*|overstat\w*|"
@@ -665,19 +687,31 @@ FAMILY_HINT = {
 }
 
 
-REFUSE = re.compile(r"does not (?:give|provide|contain|include|specify)|do not (?:give|provide|contain|include|specify)|cannot be determined|no information", re.I)
+REFUSE = re.compile(r"does not (?:give|provide|contain|include|specify|state|report|mention|cover)"
+                    r"|do not (?:give|provide|contain|include|specify|state|report|mention|cover)"
+                    r"|cannot (?:be determined|provide|give|say|tell|establish|confirm)"
+                    r"|can't (?:provide|give|say|tell|determine)"
+                    r"|no information"
+                    r"|(?:is|are|was|were) not (?:provided|available|specified|stated|given|recorded)", re.I)
 
 
-def relevant_fact(facts, question):
-    """The fact line (verdict and guide lines aside) with a number that shares most content words with the question,
-    when it shares at least two; else None."""
+def relevant_fact(facts, question, said=""):
+    """The fact line (verdict and guide lines aside) with a number that shares most content words with the question
+    (at least two) or with the thing the draft says is missing (at least two, so a single shared topic word does not
+    send the retry after an unrelated line); else None. The draft's own words let the retry name the fact that answers
+    it: 'the dataset does not provide whether it was a working day' shares only one word with the question but two
+    with the record line that holds 'workingday 0' (run h8, 77a19e2e)."""
     qs = _content(question)
+    missing = _absent_object(said) if said else set()
     best, score = None, 1
     for l in facts.splitlines():
         body = re.sub(r"^F\d+\.\s*", "", l.strip())
         if not re.search(r"\d", body) or body.startswith(("Verdict", "Guide", "Records:", "Distinct")):
             continue
-        sc = len(_content(body) & qs)
+        c = _content(body)
+        sc = len(c & qs)
+        if len(c & missing) >= 2:
+            sc = max(sc, 1 + len(c & missing))
         if sc > score:
             best, score = body[:300], sc
     return best
@@ -749,7 +783,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     text = _write_whole(row, fact_lines, verdict, budget, fallback, log)
     A = asks(row["Question"])
     if len(A) == 1:
-        return tidy_answer(text, verdict, log, row["Question"])
+        return tidy_answer(text, verdict, log, row["Question"], "\n".join(fact_lines))
     facts = "\n".join(fact_lines)
     for q in A:
         hit = relevant_fact(facts, q); nums = _nums(hit or "")
@@ -761,7 +795,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             if add:
                 log(f"  ask added: {q[:100]} -> {add[:150]}")
                 text = f"{text} {add[0].upper() + add[1:]}"
-    return tidy_answer(text, verdict, log, row["Question"])
+    return tidy_answer(text, verdict, log, row["Question"], facts)
 
 
 PCT_ASK = re.compile(r"\b(?:percentage|percent|share|proportion)\b", re.I)
@@ -781,12 +815,104 @@ def _repeats(sent, text):
                                                            # the question's words: it must repeat nearly all of them
 
 
-def tidy_answer(text, verdict="", log=print, question=""):
+ABSENT = re.compile(
+    r"(?:the\s+|this\s+|that\s+|these\s+|those\s+|its\s+|their\s+)?(?:provided\s+|supplied\s+|given\s+|current\s+|source\s+)*"
+    r"(?:data|dataset|report|registers?|records?|facts?|files?|tables?|workbooks?|excerpt|document|packet|source|feed|export|notes?|catalogue|metadata|passages?|article|paper|sheet|columns?)"
+    r"\s+(?:does not|do not|did not|doesn't|don't)\s+(?:give|provide|specify|state|report|mention|cover|list|record|offer|hold|show)"
+    r"|\b(?:is|are|was|were)\s+not\s+(?:provided|available|specified|stated|given|recorded|included|reported|shown)\b"
+    r"|\bno information\b|\bwe (?:do not|don't) have\b|\b(?:is|are)\s+(?:missing|absent)\b|\b(?:does|do|did) not answer\b", re.I)
+ABSENT_TAIL = re.compile(r"\b(?:does not|do not|did not|doesn't|don't)\s+(?:give|provide|specify|state|report|mention|cover|list|record|offer|hold|show)\s*(?:the\s+|a\s+|any\s+)?", re.I)
+ABSENT_SUBJ = re.compile(r"(?:^|\b)(?:the\s+|a\s+|its\s+)?([\w'’\- ]{3,60}?)\s+(?:is|are)\s+(?:missing|absent|not provided|not available|not given|not specified|not recorded|not included)", re.I)
+ABSENT_CONT = re.compile(r"[;,]\s*(?:it|this|they|these)\b[^.;]{0,80}?\b(?:states?|says?|shows?|gives?|lists?|assigns?|records?|reports?|means?)\b", re.I)
+DERIVED = re.compile(r"\b(?:changes?|percentage|percent|difference|increase|decrease|ratio|growth|trend|comparison|rate)\b", re.I)
+GRANULAR = re.compile(r"\b(?:specific details?|details?|each|every|individual|per\s+\w+|breakdown|split by)\b", re.I)
+COMPOSED = re.compile(r"\bwhether\b[^.]{0,60}\b(?:includes?|contains?|counts? as|means?|covers?)\b", re.I)
+MEANS = re.compile(r",\s*(?:which|this|that)\s+(?:means|shows|indicates|suggests|implies)\s+", re.I)
+
+
+def _absent_object(s):
+    """The thing a sentence says the supplied data does not give: 'the report does not provide the cost per km' -> the
+    content words of 'the cost per km'; 'the floor area is missing' -> those of 'the floor area'."""
+    m = ABSENT_SUBJ.search(s)
+    if m:
+        return _content(m.group(1))
+    m = ABSENT_TAIL.search(s)
+    if m:
+        return _content(s[m.end(): m.end() + 90])
+    return set()
+
+
+DERIVED = re.compile(r"\b(?:change|changes|percentage|percent|difference|ratio|growth|increase|decrease|rate|trend)\b", re.I)
+GRANULAR = re.compile(r"\b(?:specific details?|details?|each|every|individual|per\s+\w+|breakdown|split by)\b", re.I)
+COMPOSED = re.compile(r"\bwhether\b[^.]{0,60}\b(?:includes?|contains?|counts? as|means?|covers?)\b", re.I)
+MEANS = re.compile(r",\s*(?:which|this|that)\s+(?:means|shows|indicates|suggests|implies)\s+", re.I)
+
+
+def drop_hedged_refusals(text, question, facts, log=print):
+    """A sentence that says the supplied data does not give X goes when another sentence of the same answer gives X with
+    a number the facts hold: 'The report does not provide a clear share ... The total is 194 ... a share of 17.15%'
+    (4a234914), 'the dataset does not provide whether it was a working day ... workingday 0' (77a19e2e), 'the floor
+    area is missing ... a total floor area of 40,862 m²' (3ce08d55). What is missing for a part no other sentence
+    answers stays ('gives a programme budget of 4.2 million but not the lane length'), and so does a refusal for a
+    derived figure ('percentage changes ... between 2023 and 2024', 44e888ea) or for per-record detail no one number
+    supplies (1e0748e7), because the number beside it is a raw value, not the refused figure."""
+    if not facts:
+        return text
+    ss = sentences(text)
+    if len(ss) < 2:
+        return text
+    qs = _content(question)
+    have = set(_nums(facts))
+    out = []
+    for s in ss:
+        obj = _absent_object(s) if ABSENT.search(s) else set()
+        denied = obj & qs
+        if not denied or ABSENT_CONT.search(s) or GRANULAR.search(s) or COMPOSED.search(s):
+            out.append(s)
+            continue
+        rel = DERIVED.search(s)
+        dropped = False
+        for t in ss:
+            if t is s:
+                continue
+            for m in re.finditer(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", t):
+                tok = m.group(0).replace(",", "")
+                if tok not in have and not any(float(tok) == float(h) for h in have):
+                    continue
+                window = t[max(0, m.start() - 28): m.end() + 18]
+                if not (denied & _content(window)) or (rel and not DERIVED.search(window)):
+                    continue
+                cut = MEANS.search(s)
+                if cut and _has_figure(s[:cut.start()]):
+                    out.append(s[:cut.start()].rstrip(" ,") + ".")
+                    log(f"  tidy: dropped a refusal clause beside the number it denies: {s[cut.start():][:140]}")
+                else:
+                    log(f"  tidy: dropped a refusal beside the number it denies: {s[:140]}")
+                    lead = re.match(r"\s*(Yes|No)\b", s)
+                    if lead and not out:
+                        out.append(lead.group(1) + ".")   # the verdict lead is not part of the refusal
+                dropped = True
+                break
+            if dropped:
+                break
+        if not dropped:
+            out.append(s)
+    return " ".join(out) if out else text
+
+
+def _has_figure(prefix):
+    """A positive clause before the refusal that carries a figure of its own: 'there is only one row for 2015'."""
+    return bool(re.search(r"(?<![\w.])\d", prefix))
+
+
+
+def tidy_answer(text, verdict="", log=print, question="", facts=""):
     """Python's last pass over the answer: (1) a sentence repeated, or restating an earlier one, goes; (2) a later
     'No, ...' / 'Yes, ...' agreeing with the opening Yes/No loses the token ('No. The total is 125,851. No, it would not
     pass' -> '... It would not pass'); (3) when Python settled the verdict, a later sentence opening with the opposite
     word goes ('No. ... Yes, an Age of 0 does establish that the tree was newly planted', 1f776d8e). In run h1, 13 of 128
     answers had a second Yes/No lead (10%), 8 a repeated sentence."""
+    text = drop_hedged_refusals(text, question, facts, log)
     ss = sentences(text)
     if len(ss) < 2:
         return text
@@ -882,7 +1008,7 @@ def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
                      {"role": "user", "content": f"This sentence says \"{wo[1]}\" but its own numbers say the opposite ({wo[2]:,g} against "
                       f"{wo[3]:,g}): \"{wo[0]}\". Rewrite the answer; decide which one is higher or lower from the numbers in the FACTS."}]
             continue
-        hit = relevant_fact(facts, row["Question"]) if REFUSE.search(text or "") else None
+        hit = relevant_fact(facts, row["Question"], text) if REFUSE.search(text or "") else None
         if hit and attempt == 0 and budget.ok():     # "does not give" while a fact line holds the question's measure (29 of the
             log(f"  refusal with a relevant fact: {hit[:120]}")   # first 165 v10 answers refused with non-empty facts)
             cands.append(text)
