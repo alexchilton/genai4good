@@ -312,21 +312,6 @@ def order_evidence(evidence, answer, full=None):
 
 def cut_inside_token(claim, fact):
     """True when the claim is a prefix of its fact that stops in the middle of a word or a numeral, the way a module's
-    'quote[:120]' cut does ('... the inventory adds a TLM3D_ namespace (72,900 records', '24.05[21.43'). Such a claim is
-    re-cut around the answer's figure instead of shipping a truncated token."""
-    text = " ".join(re.sub(r"^Quoted from [^:]*:\s*", "", fact).split())
-    core = claim.strip().lstrip(".").strip()
-    if len(core) < 20:
-        return False
-    p = text.find(core)
-    if p < 0:
-        return False
-    e = p + len(core)
-    return e < len(text) and bool(re.match(r"[\w.,]", text[e]))
-
-
-def cut_inside_token(claim, fact):
-    """True when the claim is a prefix of its fact that stops in the middle of a word or a numeral, the way a module's
     'quote[:120]' cut does ('... the inventory adds a TLM3D_ namespace (72,900 records', '24.05[21.43'): the judge reads
     the fragment as a truncated value (15 rows in run h8), so such a claim is re-cut around the answer's figure."""
     text = " ".join(re.sub(r"^Quoted from [^:]*:\s*", "", fact).split())
