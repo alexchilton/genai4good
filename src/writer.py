@@ -537,7 +537,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     text = _write_whole(row, fact_lines, verdict, budget, fallback, log)
     A = asks(row["Question"])
     if len(A) == 1:
-        return tidy_answer(text, verdict, log)
+        return tidy_answer(text, verdict, log, row["Question"])
     facts = "\n".join(fact_lines)
     for q in A:
         hit = relevant_fact(facts, q); nums = _nums(hit or "")
@@ -547,7 +547,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
             if add:
                 log(f"  ask added: {q[:100]} -> {add[:150]}")
                 text = f"{text} {add[0].upper() + add[1:]}"
-    return tidy_answer(text, verdict, log)
+    return tidy_answer(text, verdict, log, row["Question"])
 
 
 BARE_LEAD = re.compile(r"\s*(?:Yes|No)\s*[.!]?\s*", re.I)
@@ -565,7 +565,7 @@ def _repeats(sent, text):
                                                            # the question's words: it must repeat nearly all of them
 
 
-def tidy_answer(text, verdict="", log=print):
+def tidy_answer(text, verdict="", log=print, question=""):
     """Python's last pass over the answer: (1) a sentence repeated, or restating an earlier one, goes; (2) a later
     'No, ...' / 'Yes, ...' agreeing with the opening Yes/No loses the token ('No. The total is 125,851. No, it would not
     pass' -> '... It would not pass'); (3) when Python settled the verdict, a later sentence opening with the opposite
@@ -585,12 +585,15 @@ def tidy_answer(text, verdict="", log=print):
                 if not body.strip():
                     continue                     # a bare second 'No.'
                 s = body[0].upper() + body[1:]
-            elif verdict:
-                log(f"  tidy: dropped a sentence against the verdict: {s[:120]}")
+            elif verdict and len(asks(question)) == 1:   # 'Yes. No, the certificate year is not an expiry date' answers a
+                log(f"  tidy: dropped a sentence against the verdict: {s[:120]}")   # second yes/no ask (c179c7e1): kept
                 continue
         if _repeats(s, " ".join(out)) or s.strip().lower() in {x.strip().lower() for x in out}:
             continue
         out.append(s)
+    if len(out) == 1 and BARE_LEAD.fullmatch(out[0]):   # never only the lead: 'No. Yes, the body of room 3-1 starts at
+        rest = [LEAD_TOKEN.sub("", s, count=1) for s in ss[1:]]   # Z=14.30 m ...' became 'No.' (run h2, 2fba2039); the
+        out += [r[0].upper() + r[1:] for r in rest[:1] if r]       # first sentence stays, without its opposite word
     new = " ".join(out)
     if new != text:
         log(f"  tidy: {text[:160]} -> {new[:160]}")

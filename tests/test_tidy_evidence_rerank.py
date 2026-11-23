@@ -81,3 +81,15 @@ def test_fuse_without_reranker_keeps_word_order_minus_citations():
     cands = [(9, "p1", "Transp Policy. 2006;13(3):177–90.", "s"), (5, "p2", "68.91% of the bus stops meet the width.", "s")]
     out = textfacts._fuse("What share of stops meet the width?", [], cands)
     assert [c[2] for c in out] == ["68.91% of the bus stops meet the width."]
+
+
+def test_tidy_keeps_second_ask_answer():
+    q = "Is the 2025 file the newest snapshot? Is the certificate year an expiry date?"
+    t = "Yes. No, the certificate year itself is not an expiry date; it starts the validity period."
+    assert "not an expiry date" in writer.tidy_answer(t, "Yes", question=q)
+
+
+def test_tidy_never_leaves_only_the_lead():
+    q = "Does room 3-1 starting at Z=14.30 m show a unit error?"
+    out = writer.tidy_answer("No. Yes, the body of room 3-1 starts at model-world Z=14.30 m.", "No", question=q)
+    assert out.startswith("No. ") and "14.30" in out

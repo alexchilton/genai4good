@@ -299,9 +299,8 @@ CITATION = re.compile(r"\bpmid\b|\bdoi\s*[:.]|View Article|Google Scholar|PubMed
                       r"|^\s*\[?\d{1,3}[\].]\s+[A-Z][a-z]+\s+[A-Z]{1,3}[,.]|^\s*Citation\s*:|\bet al\.\s*\((?:19|20)\d\d\)\.?\s*$", re.I)
 
 
-def _fuse(question, sents, cands, k=10, pool=12, floor=-3.0):
-    """The word ranking fused with a cross-encoder's (src/rerank.py) by reciprocal rank: a sentence either ranker puts
-    high gets in, so a paraphrase that shares no word with the question ('Which counties join the more-than-two-hour list
+def _fuse(question, sents, cands, pool=12, floor=-3.0):
+    """The word ranking with a cross-encoder's picks (src/rerank.py) interleaved after its first three, so a paraphrase that shares no word with the question ('Which counties join the more-than-two-hour list
     ...' -> 'the most marginalised counties with an average travel time of more than 2-hours included ...', d05d2011)
     reaches the facts, and a sentence the word ranker found by a stated period stays (a7e846be). The cross-encoder adds
     its top `pool` sentences scoring above `floor` (logits; the probe's answering sentences scored above -2). Without the
@@ -313,7 +312,6 @@ def _fuse(question, sents, cands, k=10, pool=12, floor=-3.0):
     if not sc:
         return cands
     by = dict(zip(uniq, sc))
-    ce_rank = {s: i for i, s in enumerate(sorted(uniq, key=lambda s: -by[s]))}
     first = {}
     for loc, sent, s, _ in sents:
         first.setdefault(sent, (loc, s))
@@ -321,13 +319,19 @@ def _fuse(question, sents, cands, k=10, pool=12, floor=-3.0):
     lex_rank = {}
     for i, c in enumerate(cands):
         lex_rank.setdefault(c[2], i)
-    union = {c[2]: c for c in cands + pool_}
-    fused = lambda s: (1 / (k + lex_rank[s]) if s in lex_rank else 0) + (1 / (k + ce_rank[s]) if by.get(s, floor) > floor else 0)
-    # the word ranker's first two keep their places: fused alone dropped '270.4 minutes ... 62.8 minutes' (36603af3) and
-    # the stated fieldwork period (a7e846be), both ranked low by the cross-encoder; fusion fills the slots after them
-    head = cands[:2]
-    rest = sorted((c for c in union.values() if c[2] not in {h[2] for h in head}), key=lambda c: (-fused(c[2]), lex_rank.get(c[2], 10 ** 6)))
-    return head + rest
+    # interleaved, not fused: word #1, #2, #3, then cross-encoder #1, word #4, cross-encoder #2, ... Reciprocal-rank fusion
+    # let the cross-encoder's own picks outrank word ranks 3-8 and so pushed out sentences the arithmetic reads ('870,000
+    # transport-related tweets, of which 45,000 were reports of crashes ...', 29606bcf lost 5.17% and 1.50 in run h2),
+    # '270.4 minutes ... 62.8 minutes' (36603af3) and the fieldwork period (a7e846be), all ranked low by the cross-encoder
+    words = list(cands)
+    extra = [c for c in pool_ if c[2] not in lex_rank]
+    out = words[:3]
+    for i in range(max(len(words), len(extra) + 3)):
+        if i < len(extra):
+            out.append(extra[i])
+        if 3 + i < len(words):
+            out.append(words[3 + i])
+    return out
 
 
 def sentence_facts(question, sids, limit=4):
