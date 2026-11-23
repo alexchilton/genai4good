@@ -97,16 +97,22 @@ def stats19_facts(question, context, sids, dec=2):
                          f" (linked to the bus/coach vehicle itself: {int((linked['casualty_class'] == 3).sum()):,})")
             add(line + ".", vs, f"{tools.name(vs)}, vehicle_type; police_force {code}", len(bv))
         if re.search(r"e-scooter|escooter", q, re.I):
-            parts = []
+            # ae2da702: 'vehicle records ...: 247 in 246 collisions; casualty records ...: 190 in 184 collisions' was
+            # written as 247 vehicle records in 184 collisions: the two 'N in M collisions' pairs sat side by side.
+            # One entity and one count per line, each count followed by its own collision count.
             if v is not None and "escooter_flag" in v:
-                e = v[v["escooter_flag"] == 1]; parts.append(f"vehicle records with escooter_flag 1: {len(e):,} in {e['collision_index'].nunique():,} collisions")
+                e = v[v["escooter_flag"] == 1]
+                add(f"{where}: vehicle records flagged e-scooter: {len(e):,}, spread over {e['collision_index'].nunique():,} collisions.",
+                    vs, "escooter_flag", "")
             if k is not None and "escooter_flag" in k:
-                e = k[k["escooter_flag"] == 1]; parts.append(f"casualty records with escooter_flag 1: {len(e):,} in {e['collision_index'].nunique():,} collisions")
+                e = k[k["escooter_flag"] == 1]
+                add(f"{where}: casualty records flagged e-scooter: {len(e):,}, spread over {e['collision_index'].nunique():,} collisions.",
+                    ks, "escooter_flag", "")
             ct = re.search(r"casualty_type (\d+)", q)
             if ct and cas is not None:
                 n = int((cas["casualty_type"] == int(ct.group(1))).sum())
-                parts.append(f"all GB casualty records with casualty_type {ct.group(1)} ('{_label(cb, 'casualty', 'casualty_type', ct.group(1))}'): {n:,}")
-            add(f"{where}: " + "; ".join(parts) + ".", ks or vs, "escooter_flag", "")
+                add(f"{where}: casualty records with casualty_type {ct.group(1)} ('{_label(cb, 'casualty', 'casualty_type', ct.group(1))}'): {n:,}.",
+                    cas, "casualty_type", "")
         if k is not None and re.search(r"under 16|under-16|child|\bages?\b", q, re.I):
             a = k["age_of_casualty"]
             u16 = k[(a >= 0) & (a <= 15)]; known = int((a >= 0).sum())
