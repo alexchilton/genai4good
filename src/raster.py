@@ -149,9 +149,44 @@ def _all_zones(sids, crs, cap=12):
     return []
 
 
-def _cover(geom, crs, valid_m2):
+AREA_RULE = re.compile(r"round\s+areas?\s+to\s+(?:the\s+nearest\s+)?(\d+(?:\.\d+)?)\s*"
+                       r"(km²|km2|square kilometres?|ha|hectares?)", re.I)
+AREA_UNIT = {"ha": "ha", "hectare": "ha", "km²": "km²", "km2": "km²", "square kilometre": "km²"}
+DEC_WORD = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+
+
+def area_style(question, context):
+    """(unit, decimals) for an area. The question's own unit wins ('in hectares', 'in km²', 'square metres'); when it
+    names none, the unit the Context's own area convention names ('Round areas to 0.1 km² and shares to 0.01 percentage
+    points') is used. 28 rows cite that convention and the modules printed hectares instead, so the writer reported
+    94,978.75 ha where 949.8 km² was asked (4400acff, c402917d, 02b49f14). The quantum is a precision floor, not a cap:
+    two decimals are kept (a small class stays 0.41 km², not 0.4) and the answer keeps the key value."""
+    sm = re.search(r"\bin (?:square met\w*|m²|m2)\b", question, re.I)
+    ha = re.search(r"\bin hectares?\b", question, re.I)
+    km = re.search(r"\bin (?:km²|km2|km|square kilomet\w*)\b", question, re.I)
+    cm = AREA_RULE.search(context or "")
+    cu = AREA_UNIT.get(cm.group(2).lower().rstrip("s"), "ha") if cm else ""
+    unit = "m²" if sm else "ha" if ha else "km²" if km else (cu or "ha")
+    dq = re.search(r"\bto (zero|one|two|three|four|five|six|\d) decimals?", question, re.I)
+    d = (int(dq.group(1)) if dq.group(1).isdigit() else DEC_WORD[dq.group(1).lower()]) if dq else 2
+    return unit, d
+
+
+def area_format(question, context):
+    """(A, B): m² -> the reporting unit and the named class in the other unit, so the writer can convert a named class
+    (0c8afc53). B keeps two decimals in the smaller unit."""
+    unit, dec = area_style(question, context)
+    fmt = lambda m2, u: _fmt(m2 / {"m²": 1, "ha": 1e4, "km²": 1e6}[u], dec)
+    other = {"km²": "ha", "ha": "km²"}.get(unit, "ha")
+    A = lambda m2: f"{fmt(m2, unit)} {unit}"
+    B = lambda m2: f" = {_fmt(m2 / {'ha': 1e4, 'km²': 1e6, 'm²': 1}[other])} {other}"
+    return A, B
+
+
+def _cover(geom, crs, valid_m2, unit="ha", dec=2):
     """' (p% of the zone's z ha)': how much of the polygon the raster's valid cells cover. "What percentage of the
-    eThekwini boundary does the northern tile cover" was answered with a 50% share of 2 records (Test 02b49f14)."""
+    eThekwini boundary does the northern tile cover" was answered with a 50% share of 2 records (Test 02b49f14). The
+    zone's own area follows the Context's unit and precision ('255,591.96 ha' for a 0.1 km² convention, 02b49f14)."""
     if geom is None:
         return ""
     import geopandas as gpd
@@ -161,7 +196,8 @@ def _cover(geom, crs, valid_m2):
     except Exception:
         return ""
     p = 100 * valid_m2 / z if z > 0 else 100
-    return f" ({p:.2f}% of the zone's {_fmt(z / 1e4)} ha)" if p < 99.5 else ""   # full cover says nothing (01711f46)
+    v = z / {"km²": 1e6, "m²": 1}.get(unit, 1e4)
+    return f" ({p:.2f}% of the zone's {_fmt(v, dec)} {unit})" if p < 99.5 else ""   # full cover says nothing (01711f46)
 
 
 GAP_Q = re.compile(r"\btiles?\b|\bgap\b|missing (?:piece|part)|not covered|uncovered", re.I)
@@ -359,9 +395,8 @@ def raster_facts(question, sids, context=""):
                     q = question.lower()
                     keep = [i for i in order[:8]] + [i for i in range(len(codes))
                                                      if names.get(int(codes[i]), "").lower() in q and i not in order[:8]]
-                    km = re.search(r"km²|km2|\bkm\b|square kilomet", question, re.I)   # the 3B turned 43,305.41 ha into km² (14703786)
-                    A = (lambda m2: f"{_fmt(m2 / 1e6)} km²") if km else (lambda m2: f"{_fmt(m2 / 1e4)} ha")
-                    B = (lambda m2: f" = {_fmt(m2 / 1e4)} ha") if km else (lambda m2: f" = {_fmt(m2 / 1e6)} km²")   # the named class in both units:
+                    au, ad = area_style(question, context)   # the question's unit, else the Context's 'round areas to 0.1 km²'
+                    A, B = area_format(question, context)    # (a question naming no unit turned 43,305.41 ha into km², 14703786)
                     named = {i for i in range(len(codes)) if names.get(int(codes[i]), "").lower() in q}          # the 3B converted 40.73 ha itself (0c8afc53)
                     parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {A(w[i])}{B(w[i]) if i in named else ''} "
                              f"({100 * w[i] / tot:.2f}%; {int(np.bincount(inv)[i]):,} cells)" for i in keep]
@@ -383,7 +418,7 @@ def raster_facts(question, sids, context=""):
                             gv, gc = float(sum(w[i] for i in veg)), float(sum(w[i] for i in crop))
                             parts.insert(0, f"vegetated classes ({', '.join(names.get(int(codes[i]), '') for i in veg)}) together {A(gv)} ({100 * gv / tot:.2f}%)"
                                          + (f", without Cropland {A(gv - gc)} ({100 * (gv - gc) / tot:.2f}%)" if crop else ""))
-                    s = f"{where}: {A(tot)} of valid cells (geodesic cell areas){_cover(geom, ds.crs, tot)}; " + "; ".join(parts) + "."
+                    s = f"{where}: {A(tot)} of valid cells (geodesic cell areas){_cover(geom, ds.crs, tot, au, ad)}; " + "; ".join(parts) + "."
                     if absent:
                         s += " No cells of " + ", ".join(absent) + "."
                     lines.append((s, ss[0], f"class areas inside {zlab}", s[:120]))
