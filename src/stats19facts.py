@@ -111,7 +111,8 @@ def stats19_facts(question, context, sids, dec=2):
             a = k["age_of_casualty"]
             u16 = k[(a >= 0) & (a <= 15)]; known = int((a >= 0).sum())
             line = (f"{where} casualties: {len(k):,}; age 0-15: {len(u16):,} ({100 * len(u16) / len(k):.{dec}f}% of all, {100 * len(u16) / known:.{dec}f}% of the {known:,} with a known age); "
-                    f"age -1 (missing/out of range): {int((a == -1).sum()):,}; age 0: {int((a == 0).sum()):,}")
+                    f"age missing or out of range (coded -1): {int((a == -1).sum()):,}; age recorded as zero (under 1 year): {int((a == 0).sum()):,}")
+            # 'age -1 (missing/out of range): 125; age 0: 10' was written '125 casualties with a recorded age of zero' (5f4214ba run h6)
             if re.search(r"window|weekday|pedestrian|school", q, re.I):
                 cc_ = c.set_index("collision_index")
                 d = u16.join(cc_[["_d", "time"]], on="collision_index")
