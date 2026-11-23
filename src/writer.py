@@ -550,6 +550,7 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     return tidy_answer(text, verdict, log, row["Question"])
 
 
+YN_ASK = re.compile(r"\s*(?:[A-Z][\w’']*(?:\s+\w+){0,3},\s*)?(?:is|are|was|were|does|do|did|can|could|should|would|will|has|have|had|may|might|must|isn't|aren't|doesn't)\b", re.I)
 BARE_LEAD = re.compile(r"\s*(?:Yes|No)\s*[.!]?\s*", re.I)
 LEAD_TOKEN = re.compile(r"^\s*(?:Yes|No)\s*[.,;:]\s*", re.I)
 
@@ -585,9 +586,10 @@ def tidy_answer(text, verdict="", log=print, question=""):
                 if not body.strip():
                     continue                     # a bare second 'No.'
                 s = body[0].upper() + body[1:]
-            elif verdict and len(asks(question)) == 1:   # 'Yes. No, the certificate year is not an expiry date' answers a
-                log(f"  tidy: dropped a sentence against the verdict: {s[:120]}")   # second yes/no ask (c179c7e1): kept
-                continue
+            elif verdict and len([a for a in asks(question) if YN_ASK.match(a)]) <= 1:   # 'Yes. No, the certificate year
+                log(f"  tidy: dropped a sentence against the verdict: {s[:120]}")   # is not an expiry date' answers a
+                continue                                 # second yes/no ask (c179c7e1); a what-ask beside one yes/no ask
+                                                         # does not make a second verdict (1f776d8e)
         if _repeats(s, " ".join(out)) or s.strip().lower() in {x.strip().lower() for x in out}:
             continue
         out.append(s)
