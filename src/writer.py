@@ -59,9 +59,57 @@ def half_up(x, d):
     return float(Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
 
 
+MONTH_NUM = {w: i for i, w in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+_MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+_LOOKS_DATED = re.compile(r"\d{4}[-/]\d|\d{1,2}/\d{1,2}/\d|\b\d{1,2}:\d{2}|(?<!\d)\d{8}(?!\d)|"
+                          r"(?<!\d)\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", re.I)
+
+
+def _dates(text):
+    """-> [(span, (y, m, d))] for every calendar date in text, in the notations the facts and drafts use: 2019-03-04,
+    2019/03/04, 20190304, 04/03/2019, 4 March 2019, March 4, 2019."""
+    out = []
+    for rx, order in ((r"(?<!\d)(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)", "ymd"),
+                      (r"(?<!\d)(\d{1,2})/(\d{1,2})/(\d{4})(?!\d)", "dmy")):
+        for m in re.finditer(rx, text):
+            a, b, c = (int(g) for g in m.groups())
+            y, mo, d = (a, b, c) if order == "ymd" else (c, b, a)
+            if 1 <= mo <= 12 and 1 <= d <= 31:
+                out.append(((m.start(), m.end()), (y, mo, d)))
+    for m in re.finditer(r"(?<!\d)(\d{4})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)", text):
+        out.append(((m.start(), m.end()), tuple(int(g) for g in m.groups())))
+    for m in re.finditer(r"(?<!\d)(\d{1,2})(?:st|nd|rd|th)?\s+" + _MONTH + r",?\s+(\d{4})(?!\d)", text, re.I):
+        out.append(((m.start(), m.end()), (int(m.group(3)), MONTH_NUM[m.group(2).lower()], int(m.group(1)))))
+    for m in re.finditer(r"(?<!\d)" + _MONTH + r"\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)", text, re.I):
+        out.append(((m.start(), m.end()), (int(m.group(3)), MONTH_NUM[m.group(1).lower()], int(m.group(2)))))
+    return out
+
+
+def _times(text):
+    """-> [(span, (h, mi, s))] for every clock time in text (00:15, 00:15:00)."""
+    return [((m.start(), m.end()), tuple(int(g) if g else 0 for g in m.groups()))
+            for m in re.finditer(r"(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?(?![\d:])", text)]
+
+
+def _date_spans(text, facts_text):
+    """The spans of the date and clock-time literals in the answer whose value the facts also carry, in some notation:
+    '4 March 2019' for a fact's 2019-03-04, '00:15:00' for its 00:15. Only the value the facts hold is grounded, so a
+    reformatted right date passes and a date the facts do not hold still fails."""
+    if not _LOOKS_DATED.search(text):
+        return []
+    dates = {v for _, v in _dates(facts_text)}
+    times = {v for _, v in _times(facts_text)}
+    out = [s for s, v in _dates(text) if v in dates]
+    out += [s for s, v in _times(text) if v in times]
+    return out
+
 def _numbers_ok(text, facts_text, question, prior=""):
     """The first number the model wrote that is not one of the FACTS' or the question's (at that or fewer decimals;
-    'fell by 262.93' for -262.93, '87.60%' for a ratio of 0.876), or None."""
+    'fell by 262.93' for -262.93, '87.60%' for a ratio of 0.876), or None. A share the facts give as a percentage may
+    also be written as its fraction (0.54 for 54.04%) and an area, length or energy value may be written in another
+    unit of the same family (42.32 km² for 4,232.00 ha) - both exact, both only from a number the facts write with a
+    unit. A percentage written 'X% of N' must be a percentage the facts state or 100 * a grounded number / N, so a
+    wrong 50.00% of 1,648 cannot ride on an unrelated 50.00 elsewhere in the facts (371cf691 run h6)."""
     have = [float(x) for x in _nums(facts_text + " " + question)]
     have += [float(y) for y in re.findall(r"(?<=_)(?:19|20)\d\d(?!\d)", facts_text)]   # cape_town_2021.tif grounds "the 2021 map" (1f1d2109)
     extra = [float(y) for y in re.findall(r"(?<=[A-Za-z])(?:1[6-9]|20)\d\d(?!\d)", facts_text)]   # OCR "July1886" grounds "July 1886" (91da2fe8)
@@ -71,6 +119,8 @@ def _numbers_ok(text, facts_text, question, prior=""):
     clock = [m.span() for m in CLOCK_TOKEN.finditer(src)]   # the parts of '10:40-21:55' or '2012-01-16' are not operands:
     # 21 - 6 = 15 read the hours of two opening times as a difference ('the difference in the interval length is 15 hours',
     # 1c02e517 run h8; a model wrote it and the exemption kept it)
+    pct_have = [float(y.replace(",", "")) for y in PCT_FACT.findall(facts_text)]
+    spans = _date_spans(text, facts_text)
     seen = list(dict.fromkeys((float(n.group(1).replace(",", "")), _unit(n.group(2)))
                               for n in UNIT_NUM.finditer(src)
                               if not any(a <= n.start() < b or a < n.end() <= b for a, b in clock)
@@ -85,12 +135,25 @@ def _numbers_ok(text, facts_text, question, prior=""):
                 print(f"  guard-exempt: identifier {tok}", flush=True)   # c13d0d1b, 585a7a0d were refused or lost it)
             continue
         v, d = float(x), len(x.split(".")[1]) if "." in x else 0
+        if spans and any(a <= m.start() and m.end() <= b for a, b in spans):
+            print(f"  guard-exempt: {x} part of a date/time literal the facts hold", flush=True)
+            continue
+        unit = _unit(UNIT_AFTER.match(text[m.end():]).group(0))
         ok = [h for h in have if any(abs(abs(r) - v) < 1e-9 for r in (round(h, d), half_up(h, d), round(100 * h, d), half_up(100 * h, d)))]
         if not ok and d == 0 and v in extra:
             print(f"  guard-exempt: {x} from a glued year or a yyyymmdd date", flush=True)
             continue
-        if not ok and _derived(v, d, text[max(0, m.start() - 120): m.start()], text[m.end(): m.end() + 40], seen,
-                               _unit(UNIT_AFTER.match(text[m.end():]).group(0))):
+        if not ok and 0 < abs(v) <= 1 and d >= 2 and unit not in {"%", "percent"} \
+                and any(abs(abs(round(h / 100, d)) - abs(v)) < 1e-9 for h in pct_have):
+            print(f"  guard-exempt: {x} is a fact percentage written as a fraction", flush=True)
+            ok = [v]
+        if not ok and _converted(v, d, unit, facts_text):
+            print(f"  guard-exempt: {x} is a fact number in another unit of the same measure", flush=True)
+            ok = [v]
+        g = PCT_OF.match(text[m.end():])
+        if g and ok and not _pct_of_ok(v, d, float(g.group(1).replace(",", "")), pct_have, have, seen):
+            return sign + x                       # '50.00% of 1,648' where neither 50.00% nor 824 is in the facts
+        if not ok and _derived(v, d, text[max(0, m.start() - 120): m.start()], text[m.end(): m.end() + 40], seen, unit):
             print(f"  guard-exempt: {x} derived from two numbers of the answer", flush=True)
             continue
         if not ok or (sign == "+" and all(h < 0 for h in ok)) or (sign == "-" and all(h > 0 for h in ok)):
@@ -116,6 +179,52 @@ def _unit(tail):
     u = tail.strip().lower()
     return "" if u in {"", "and", "or", "to", "of", "in", "is", "was", "were", "are", "for", "from", "with", "at", "on", "by",
                        "than", "which", "the", "a", "an", "out", "against", "vs", "versus"} else u
+
+
+PCT_FACT = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*(?:%|per\s?cent|percent)", re.I)
+PCT_OF = re.compile(r"\s*(?:%|per\s?cent|percent)\s*(?:of|out of)\s+(?:the\s+|all\s+|those\s+|these\s+|its\s+|their\s+)?"
+                    r"(\d[\d,]*(?:\.\d+)?)", re.I)
+
+# A quantity written in another unit of the same family is the same quantity: 4,232.00 ha = 42.32 km², 3,710 kWh =
+# 3.71 MWh, 0.3048 m = 1 ft. The facts often give one form only, and the guard then dropped the sentence that wrote the
+# other (h6 drafts answered "in km²" from a fact in ha, "in metres" from one in feet). Factors are exact and only a fact
+# number written WITH a unit of the family can ground a conversion, so a bare count never stands in for an area.
+AREA_UNITS = {"m2": 1.0, "m²": 1.0, "sqm": 1.0, "ha": 1e4, "hectare": 1e4, "hectares": 1e4,
+              "km2": 1e6, "km²": 1e6, "sqkm": 1e6}
+ENERGY_UNITS = {"wh": 1.0, "kwh": 1e3, "mwh": 1e6, "gwh": 1e9, "twh": 1e12}
+LEN_UNITS = {"mm": 1e-3, "cm": 1e-2, "m": 1.0, "metre": 1.0, "metres": 1.0, "meter": 1.0, "meters": 1.0,
+             "km": 1e3, "ft": 0.3048, "foot": 0.3048, "feet": 0.3048, "yd": 0.9144}
+UNIT_FAMILIES = (AREA_UNITS, ENERGY_UNITS, LEN_UNITS)
+UNIT_IN_FACT = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*([A-Za-z²³0-9]+)")   # 'm2' and 'km2', not just 'm'
+
+
+def _converted(v, d, unit, facts_text):
+    """v written with `unit` is a fact number written in another unit of the same family, at the answer's decimals:
+    42.32 km² for a fact's 4,232.00 ha, 585.2 m for its 1,920 ft. Exact factors and exact rounding only, so it cannot
+    let a wrong number through: it accepts the same measure, written in another unit."""
+    if not unit:
+        return False
+    fam = next((f for f in UNIT_FAMILIES if unit in f), None)
+    if not fam:
+        return False
+    for m in UNIT_IN_FACT.finditer(facts_text):
+        hu = m.group(2).lower()
+        if hu in fam and hu != unit:
+            x = float(m.group(1).replace(",", "")) * fam[hu] / fam[unit]
+            if abs(round(x, d) - abs(v)) < 1e-9:
+                return True
+    return False
+
+
+def _pct_of_ok(v, d, total, pct_have, have, seen):
+    """A percentage written 'X% of N' must be a percentage the facts state, or 100 * a number the answer or the facts
+    hold / N. Without it a wrong 50.00% of 1,648 passed on an unrelated 50.00 in the facts (371cf691 run h6: 829 of
+    1,648 is 50.30%, the fact's 70.92% is 829 of 1,169)."""
+    if any(abs(abs(round(p, d)) - abs(v)) < 1e-9 for p in pct_have):
+        return True
+    if not total:
+        return True
+    return any(abs(abs(round(100 * a / total, d)) - abs(v)) < 1e-9 for a in have + [a for a, _ in seen] if a)
 
 
 def _derived(v, d, before, after, seen, unit=""):
@@ -285,6 +394,7 @@ FIX_SHOT = [{"role": "user", "content": "FACT: depots.csv HAS duplicate depot_id
                                         "SENTENCE: Eastfield had the fastest growth, at 6.20%."},
             {"role": "assistant", "content": "Northgate had the fastest growth, at 6.20%."}]
 NEG = re.compile(r"\b(no|neither|none|nor|not any)\b", re.I)
+HYPOTHETICAL = re.compile(r"\bwould (?:indicate|mean|imply|suggest|be|show)\b|\bnot necessarily\b|\bwhether\b", re.I)
 NEG_FACT = re.compile(r"\b(no|not|none|neither|blank|missing|absent|empty|without|null)\b", re.I)
 
 
@@ -358,7 +468,9 @@ def bound_numbers(text, facts, verdict="", question=""):
 def contradiction(text, facts):
     """-> (sentence, fact clause) when a sentence says no / none / neither about a measure a fact clause gives a positive
     count for, else None. syn26: F2 'hydrants.csv HAS duplicate reference values: 1', written 'neither file contains
-    duplicate reference values'. A sentence naming files is checked only against clauses about those files."""
+    duplicate reference values'. A sentence naming files is checked only against clauses about those files. A negation
+    inside a hypothetical ('an empty list would indicate that the storey has no children', e825044e run h8) claims
+    nothing about the data and is left alone."""
     clauses = []
     for line in facts.splitlines():
         for c in line.split(";"):
@@ -386,6 +498,8 @@ def contradiction(text, facts):
             # added ..., since the revisions data is historical' did not deny 'Historical revisions data' (9b9f36d6), 'none
             # of those displays offered audible announcements' did not deny the 67 displays (c27d5b4e)
             scope = " ".join(body[m.start(): m.end() + 60] for m in negs)
+            if HYPOTHETICAL.search(scope):               # 'would indicate ... has no children', 'not necessarily that
+                continue                                 # there is no roof' states no fact about the data
             for c in clauses:                            # two shared words: the field name alone ('reference') is not a
                 if len(_stems6(scope) & _stems6(c)) >= 2 and (   # measure (dev11)
                         re.search(r"\bneither\b", body, re.I) or not files or files <= files_of(c)):
