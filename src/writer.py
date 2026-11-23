@@ -59,7 +59,7 @@ def half_up(x, d):
     return float(Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
 
 
-def _numbers_ok(text, facts_text, question):
+def _numbers_ok(text, facts_text, question, prior=""):
     """The first number the model wrote that is not one of the FACTS' or the question's (at that or fewer decimals;
     'fell by 262.93' for -262.93, '87.60%' for a ratio of 0.876), or None."""
     have = [float(x) for x in _nums(facts_text + " " + question)]
@@ -67,6 +67,11 @@ def _numbers_ok(text, facts_text, question):
     extra = [float(y) for y in re.findall(r"(?<=[A-Za-z])(?:1[6-9]|20)\d\d(?!\d)", facts_text)]   # OCR "July1886" grounds "July 1886" (91da2fe8)
     for y, mo, dd in re.findall(r"(?<!\d)((?:19|20)\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)", facts_text):
         extra += [float(y), float(mo), float(dd)]  # begdate 20210401 grounds "April 1, 2021" (b5196d31)
+    seen = list(dict.fromkeys((float(n.group(1).replace(",", "")), _unit(n.group(2)))
+                              for n in UNIT_NUM.finditer(prior + " " + text)
+                              if any(abs(abs(float(n.group(1).replace(",", ""))) - abs(h)) < 1e-9 for h in have)))
+    # the grounded numbers of the answer up to this sentence's end ('114.20% of the benchmark of 100,000'): the operands of
+    # a derived one
     for m in re.finditer(r"(?<![\w.])([+-]?)(\d[\d,]*(?:\.\d+)?)", text):
         sign, x = m.group(1), m.group(2).replace(",", "")
         tok = re.search(r"[\w\-:/]*$", text[:m.start()]).group(0) + m.group(0) + re.match(r"[\w\-:/]*", text[m.end():]).group(0)
@@ -79,9 +84,58 @@ def _numbers_ok(text, facts_text, question):
         if not ok and d == 0 and v in extra:
             print(f"  guard-exempt: {x} from a glued year or a yyyymmdd date", flush=True)
             continue
+        if not ok and _derived(v, d, text[max(0, m.start() - 120): m.start()], text[m.end(): m.end() + 40], seen,
+                               _unit(UNIT_AFTER.match(text[m.end():]).group(0))):
+            print(f"  guard-exempt: {x} derived from two numbers of the answer", flush=True)
+            continue
         if not ok or (sign == "+" and all(h < 0 for h in ok)) or (sign == "-" and all(h > 0 for h in ok)):
             return sign + x                       # a written sign must match the fact's ("+12.40%" for -12.40)
     return None
+
+
+DIFF_CUE = re.compile(r"\b(?:differ\w*|less|more|fewer|lower|higher|below|above|longer|shorter|gap|exceed\w*|overstat\w*|"
+                      r"understat\w*|increas\w*|decreas\w*|ris(?:e|es|en)|rose|fell|drop\w*|chang\w*|larger|smaller|greater|"
+                      r"remain\w*|left|apart|between)\b", re.I)
+SUM_CUE = re.compile(r"\b(?:total\w*|sum|summ\w*|combined|together|altogether|in all|plus|add\w*)\b", re.I)
+PCT_CHANGE_CUE = re.compile(r"\b(?:more|higher|longer|larger|greater|above|increas\w*|decreas\w*|lower|less|shorter|smaller|"
+                            r"below|overstat\w*|understat\w*|change|growth|grew|rise|rose|fell|drop\w*)\b", re.I)
+
+
+UNIT_AFTER = re.compile(r"\s*(?:%|[^\s,.;:()\d]+)?")
+UNIT_NUM = re.compile(r"(?<![\w.])-?(\d[\d,]*(?:\.\d+)?)(?!\w*_)(\s*(?:%|[^\s,.;:()\d]+)?)")
+
+
+def _unit(tail):
+    """The word written right after a number ('m²', 'cells', 'kWh/yr', '%'), lower case, or '' for none or a filler."""
+    u = tail.strip().lower()
+    return "" if u in {"", "and", "or", "to", "of", "in", "is", "was", "were", "are", "for", "from", "with", "at", "on", "by",
+                       "than", "which", "the", "a", "an", "out", "against", "vs", "versus"} else u
+
+
+def _derived(v, d, before, after, seen, unit=""):
+    """A number the model worked out from two numbers it already wrote in the answer, under a word that names the
+    operation: 'the difference is 1,362' after 286 and 1,648; 'a +134.48% increase' after 13.34 and 31.28; 'totaling
+    ...' after two counts. The number check dropped these right sums with the wrong ones (h6: 60 rows had a draft
+    pruned, 2b40448a, 4fa4902f, ab07606c); a wrong sum (6705ba92 wrote 14,430,457 for 14,440,457) still fails."""
+    pct = re.match(r"\s*(?:%|per ?cent|percent)", after) is not None
+    ctx = before + after
+    near = lambda c: any(abs(abs(r) - v) < 1e-9 for r in (round(c, d), half_up(c, d)))
+    for i, (a, ua) in enumerate(seen):
+        for b, ub in seen[i + 1:]:
+            same = not ua or not ub or ua == ub          # 1,300,914 cells minus 81,307.12 m² is no difference (2d348a43)
+            res = same and (not unit or unit in (ua, ub) or not (ua or ub))
+            if not same or (not pct and not res):
+                continue
+            if DIFF_CUE.search(ctx) and near(abs(a - b)):
+                return True
+            if SUM_CUE.search(ctx) and near(a + b):
+                return True
+            if pct:
+                for p, q in ((a, b), (b, a)):
+                    if q and (near(100 * p / q) and not PCT_CHANGE_CUE.search(ctx) or
+                              PCT_CHANGE_CUE.search(ctx) and near(100 * abs(p - q) / abs(q))):
+                        return True
+    return False
 
 
 _AN = r"\d[\d,]*(?:\.\d+)?"
@@ -168,6 +222,14 @@ def clean_refs(text):
     # 1ed6a738; 16 of 600 rows had such a draft), and cutting 'from F2' left 'This comes, which states ...' (6a453029)
     keep = [FACT_REF.sub("", _records_ref(x)) for x in keep]
     out = " ".join(keep)
+    # the reply to a feedback turn ('Rewrite the answer ...') framed as a correction: 'No, the correct statement is: "The
+    # total ... would be 15 credits."' (3bd94b72, c402917d run h6); the framing and its quotes go, the statement stays
+    fb = re.match(r"\s*((?:Yes|No)[,.]\s*)?(?:the\s+)?correct(?:ed)?\s+(?:statement|sentence|answer|version)\s+(?:is|should be|would be)\s*:?\s*"
+                  r"[\"'“‘]?(.*?)[\"'”’]?\s*$", out, re.I | re.S)
+    if fb and fb.group(2).strip():                # a Yes/No lead stays: it may be the verdict
+        body = fb.group(2).strip()
+        out = (fb.group(1).strip().rstrip(",.") + ". " if fb.group(1) else "") + body[0].upper() + body[1:]
+    out = re.sub(r"^(?:Yes|No)\.\s+This corresponds to\b.*?(?:\.\s+|$)", "", out).strip() or out
     out = re.sub(r"\b[Tt]he verdict (?:states|says|shows|indicates|is)(?: that)?\s+", "", out)   # the fact line's label "Verdict on
     # the yes/no part" copied as a source: "..., but the verdict states they are not invalid" (v25 0296d851, 19c14448)
     out = re.sub(r"\b([Tt])he (?:provided |supplied )?FACTS?\b", r"\1he records", out)   # "The FACTS show that ..." kept the
@@ -194,11 +256,13 @@ def _prune(text, facts_text, question, context="", trim=False):
     """Drop each sentence that carries a number outside the facts; the rest of the answer stands. With trim (the
     last draft: no retry is left to write the sentence again), a list sentence keeps its clauses before the bad number."""
     sents = sentences(text)
-    keep = [s if not _numbers_ok(s, facts_text, question) else _clause_prefix(s, facts_text, question) if trim else ""
-            for s in sents]
+    keep = [s if not _numbers_ok(s, facts_text, question, " ".join(sents[:k])) else
+            _clause_prefix(s, facts_text, question) if trim else "" for k, s in enumerate(sents)]
     keep = [s for s in keep if s]
     ground = _content(facts_text + " " + question + " " + context)   # a sentence none of whose words are in the facts or the question
-    off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground]   # is a few-shot's topic copied
+    off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground and not re.search(r"\d", s)]   # is a
+    # few-shot's topic copied; a sentence whose numbers passed the check is grounded by them ('The difference in means is
+    # +17.94, a +134.48% increase' shares no word with the facts, ab07606c run h6)
     if len(off) < len(keep):                     # ("No calendar days elapsed between the made and confirmed dates" on
         keep = [s for s in keep if s not in off]  # a raster question, Test 01711f46)
     return " ".join(keep), len(sents) - len(keep)
@@ -221,14 +285,31 @@ GENERIC6 = {"record", "values", "number", "contai", "entrie", "matchi", "distin"
 
 
 def _stems6(text):         # measure words only: 'recorded' vs 'Records: 1,571' is not a clash (dev07 shape)
-    return {w[:6] for w in re.findall(r"[a-z]{6,}", re.sub(r"\S+\.(csv|geojson|gpkg|xlsx|ods|json|zip|txt)\b", " ", text.lower()))} - GENERIC6
+    text = re.sub(r"\S+\.(csv|geojson|gpkg|xlsx|ods|json|zip|txt)\b|\S*_\S*", " ", text.lower())   # a field name
+    return {w[:6] for w in re.findall(r"[a-z]{6,}", text)} - GENERIC6   # (Simple_Building_Energy_Rating) is no measure word (675135cc)
 
 
 AFFIRM = re.compile(r"\b(?:is|are) (?:an? )?(?:okay|ok|fine|appropriate|acceptable|suitable|valid)\b|\bcould be described as\b|\bcan be described as\b"
                     r"|\bprov(?:es|ing) (?:it|that|this)\b|\bproving\b|\bis (?:indeed )?(?:the|a) (?:correct|right)\b", re.I)
 
 
-def bound_numbers(text, facts, verdict=""):
+YEAR = re.compile(r"(?<!\d)((?:19|20)\d\d)(?!\d)")
+CLAUSE_BREAK = re.compile(r"[,;()\[\]]|\b(?:while|whereas|and|but|compared|versus|vs|against)\b", re.I)
+
+
+def _year_beside(x, start, end):
+    """The years a number is written under: one right after it in the same clause ('532,181 in 2010'), else every year
+    in the 40 chars before it ('for 2023 and 2025 ... 165.42 and 182.91, respectively' names both). A year after a
+    clause break belongs to the next clause: 'October with 594,067 records, while in 2010 ...' (0946babd lost its
+    2009 and 2010 peaks and its No in run h6)."""
+    tail = x[end: end + 30]
+    a = YEAR.search(tail)
+    if a and not CLAUSE_BREAK.search(tail[: a.start()]):
+        return {a.group(1)}
+    return set(YEAR.findall(x[max(0, start - 40): start]))
+
+
+def bound_numbers(text, facts, verdict="", question=""):
     """The sentences to keep: a No lead followed by an affirming sentence ("No. 'Measured canopy area' is an okay
     label", a672a8a9) loses that sentence; a number written beside a year must sit in one fact segment with that year
     (a file name's _2020 counts: e356b57c put the 2021 total under 2020), and a number in an 'excluding ...' or
@@ -239,24 +320,28 @@ def bound_numbers(text, facts, verdict=""):
         for g in re.split(r";\s+(?=[A-Za-z])", l):
             line_of[g] = l
     keep = []
+    # the include/exclude swap is checked only when the question asks for both versions (e9b4268e: 'one including mapped
+    # water ..., and one excluding it'); elsewhere 'excluding unknown heights' echoes the ask (6a453029), 'including
+    # Grassland, Shrubland ...' lists classes (c402917d) and 'holes excluded' describes a footprint (5d428a4f)
+    both = re.search(r"\binclud", question, re.I) and re.search(r"\bexclud|\bwithout\b|\bleav\w* out\b", question, re.I)
     for x in sentences(text):
-        if verdict == "No" and AFFIRM.search(x) and not re.search(r"\bnot\b|n't\b", x):
-            continue
+        if verdict == "No" and any(w.group(0).split()[-1][0].islower() for w in AFFIRM.finditer(x)) and not re.search(r"\bnot\b|n't\b", x):
+            continue                                # lower case only: 'Species is Suitable Planting Location' is a name (302f2280)
         ok = True
         for m in re.finditer(r"(?<![\w.])(?:\d[\d,]*\.\d+|\d{1,3}(?:,\d{3})+)", x):
             n = m.group(0)
             has = [g for g in segs if n in g]
             if not has:
                 continue                            # the number check owns numbers that are in no fact
-            after = re.search(r"\b((?:19|20)\d\d)\b", x[m.end(): m.end() + 30])
-            before = re.findall(r"\b((?:19|20)\d\d)\b", x[max(0, m.start() - 40): m.start()])
-            y = after.group(1) if after else (before[-1] if before else None)
-            if y and not any(re.search(r"(?<!\d)" + y + r"(?!\d)", line_of[g]) for g in has):
+            ys = _year_beside(x, m.start(), m.end())
+            dated = [g for g in has if YEAR.search(line_of[g])]   # a fact line with no year cannot put a number under
+            if ys and dated and len(dated) == len(has) and not any(   # the wrong one (e8578025's Metropolitan Police
+                    y in YEAR.findall(line_of[g]) for g in has for y in ys):   # count, 70257725's p = 0.0834)
                 ok = False
             clause = x[max(0, m.start() - 80): m.start()]
-            if re.search(r"\bexclud|\bwithout\b", clause, re.I) and not any(re.search(r"exclud|without", g, re.I) for g in has):
+            if both and re.search(r"\bexclud|\bwithout\b", clause, re.I) and not any(re.search(r"exclud|without", g, re.I) for g in has):
                 ok = False
-            if re.search(r"\binclud", clause, re.I) and not re.search(r"\bexclud|\bwithout\b", clause, re.I) and all(re.search(r"exclud|without", g, re.I) for g in has):
+            if both and re.search(r"\binclud", clause, re.I) and not re.search(r"\bexclud|\bwithout\b", clause, re.I) and all(re.search(r"exclud|without", g, re.I) for g in has):
                 ok = False
         if ok:
             keep.append(x)
@@ -271,8 +356,9 @@ def contradiction(text, facts):
     for line in facts.splitlines():
         for c in line.split(";"):
             n = [float(x.replace(",", "")) for x in re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?", c)]
-            if n and max(n) > 0 and not NEG_FACT.search(c):
-                clauses.append(c.strip())
+            zero = re.search(r"(?:^|[:=\s])0(?:\.0+)?\s+(?:of|out of)\s+\d|:\s*0(?:\.0+)?\s*(?:$|[.(])", c)   # '... differs
+            if n and max(n) > 0 and not NEG_FACT.search(c) and not zero:   # from the first letter: 0 of 812,636' is a zero
+                clauses.append(c.strip())                # count: 'No rows disagree' agrees with it (675135cc, a917ea1a run h6)
     for line in facts.splitlines():              # a winner fact's value written next to another name: "Espoo had the
         w = re.search(r"Largest (?:percent )?change in .*?: (.+?) \(([-+]?[\d,.]+%?)\)", line)   # fastest growth,
         if not w:                                # 10.75%" where F3 says Helsinki (+10.75%) (4abd19dd run 21)
@@ -285,11 +371,16 @@ def contradiction(text, facts):
     for sent in re.split(r"(?<=[.!?])\s+", text):
         for body in sent.split(";"):                     # '...; the other file has none' is its own clause
             body = re.sub(r"^(yes|no)[,.]\s*", "", body.strip(), flags=re.I)
-            if not NEG.search(body):
+            negs = [m for m in NEG.finditer(body) if not re.search(r"[=_/\-]$", body[:m.start()])]   # '...Usage=No is
+            if not negs:                                 # 266.23' names a group, it negates nothing (cd0ab38e)
                 continue
             files = files_of(body)
+            # the shared measure words sit in the negated phrase, not anywhere in the sentence: 'Neither number should be
+            # added ..., since the revisions data is historical' did not deny 'Historical revisions data' (9b9f36d6), 'none
+            # of those displays offered audible announcements' did not deny the 67 displays (c27d5b4e)
+            scope = " ".join(body[m.start(): m.end() + 60] for m in negs)
             for c in clauses:                            # two shared words: the field name alone ('reference') is not a
-                if len(_stems6(body) & _stems6(c)) >= 2 and (   # measure (dev11)
+                if len(_stems6(scope) & _stems6(c)) >= 2 and (   # measure (dev11)
                         re.search(r"\bneither\b", body, re.I) or not files or files <= files_of(c)):
                     return sent.strip(), c
     return None
@@ -513,7 +604,7 @@ def sampled_drafts(msgs, row, facts, verdict, budget, log=print, n=2):
         fx = facts + "".join(f"\nPython: {x}" for x in g)   # the repaired result is Python's, so it is grounded
         t, dropped = _prune(raw, fx, row["Question"], row["Context"])
         t = " ".join(dict.fromkeys(sentences(t)[:3]))
-        ok = t and not dropped and not contradiction(t, fx) and bound_numbers(t, fx, verdict) == t and not wrong_order(t)
+        ok = t and not dropped and not contradiction(t, fx) and bound_numbers(t, fx, verdict, row["Question"]) == t and not wrong_order(t)
         log(f"  sampled draft {seed}: {raw[:200]}" + ("" if ok else "  [failed a check]"))
         if ok:
             out.append(t)
@@ -644,7 +735,7 @@ def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
             log(f"  rewrite: {fix[:200]}" + ("" if ok else "  [rejected, sentence dropped]"))
             sents = [fix if x.strip() == bad_sent[0] else x for x in sents[:3]] if ok else [x for x in sents[:3] if x.strip() != bad_sent[0]]
             text = " ".join(dict.fromkeys(sents)) or text
-        bound = bound_numbers(text, facts, verdict)
+        bound = bound_numbers(text, facts, verdict, row["Question"])
         if bound != text:
             gone = [x for x in sentences(text) if x not in bound]
             log(f"  bound: dropped {gone}")
