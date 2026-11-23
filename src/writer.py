@@ -67,9 +67,14 @@ def _numbers_ok(text, facts_text, question, prior=""):
     extra = [float(y) for y in re.findall(r"(?<=[A-Za-z])(?:1[6-9]|20)\d\d(?!\d)", facts_text)]   # OCR "July1886" grounds "July 1886" (91da2fe8)
     for y, mo, dd in re.findall(r"(?<!\d)((?:19|20)\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)", facts_text):
         extra += [float(y), float(mo), float(dd)]  # begdate 20210401 grounds "April 1, 2021" (b5196d31)
+    src = prior + " " + text
+    clock = [m.span() for m in CLOCK_TOKEN.finditer(src)]   # the parts of '10:40-21:55' or '2012-01-16' are not operands:
+    # 21 - 6 = 15 read the hours of two opening times as a difference ('the difference in the interval length is 15 hours',
+    # 1c02e517 run h8; a model wrote it and the exemption kept it)
     seen = list(dict.fromkeys((float(n.group(1).replace(",", "")), _unit(n.group(2)))
-                              for n in UNIT_NUM.finditer(prior + " " + text)
-                              if any(abs(abs(float(n.group(1).replace(",", ""))) - abs(h)) < 1e-9 for h in have)))
+                              for n in UNIT_NUM.finditer(src)
+                              if not any(a <= n.start() < b or a < n.end() <= b for a, b in clock)
+                              and any(abs(abs(float(n.group(1).replace(",", ""))) - abs(h)) < 1e-9 for h in have)))
     # the grounded numbers of the answer up to this sentence's end ('114.20% of the benchmark of 100,000'): the operands of
     # a derived one
     for m in re.finditer(r"(?<![\w.])([+-]?)(\d[\d,]*(?:\.\d+)?)", text):
@@ -103,6 +108,7 @@ PCT_CHANGE_CUE = re.compile(r"\b(?:more|higher|longer|larger|greater|above|incre
 
 UNIT_AFTER = re.compile(r"\s*(?:%|[^\s,.;:()\d]+)?")
 UNIT_NUM = re.compile(r"(?<![\w.])-?(\d[\d,]*(?:\.\d+)?)(?!\w*_)(\s*(?:%|[^\s,.;:()\d]+)?)")
+CLOCK_TOKEN = re.compile(r"(?<!\d)\d{1,2}:\d{2}(?::\d{2})?(?!\d)|\d{4}-\d{2}-\d{2}")
 
 
 def _unit(tail):
@@ -260,9 +266,10 @@ def _prune(text, facts_text, question, context="", trim=False):
             _clause_prefix(s, facts_text, question) if trim else "" for k, s in enumerate(sents)]
     keep = [s for s in keep if s]
     ground = _content(facts_text + " " + question + " " + context)   # a sentence none of whose words are in the facts or the question
-    off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground and not re.search(r"\d", s)]   # is a
+    off = [s for s in keep if len(_content(s)) >= 3 and not _content(s) & ground and not UNIT_NUM.search(s)]   # is a
     # few-shot's topic copied; a sentence whose numbers passed the check is grounded by them ('The difference in means is
-    # +17.94, a +134.48% increase' shares no word with the facts, ab07606c run h6)
+    # +17.94, a +134.48% increase' shares no word with the facts, ab07606c run h6); the digit of a code ('order PO12') is
+    # no such number: it kept a copied few-shot sentence about made and confirmed dates (b6131c7d run h8)
     if len(off) < len(keep):                     # ("No calendar days elapsed between the made and confirmed dates" on
         keep = [s for s in keep if s not in off]  # a raster question, Test 01711f46)
     return " ".join(keep), len(sents) - len(keep)
