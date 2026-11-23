@@ -68,6 +68,104 @@ def drop_stray_lead(question, text):
     return STRAY_LEAD.sub("", text, count=1)
 
 
+WRITTEN_VERDICT = re.compile(r"^(Yes|No)\s*[,.]\s*(.*)$", re.S)
+LEAD_WORD = re.compile(r"^(?:Yes|No)\b")
+
+
+def hoist_verdict(question, text, log=lambda *_: None):
+    """A yes/no question whose answer states the verdict a sentence late: "For MT_162, the mean is 164.34 kW ...
+    Yes, all eight zeros are confined to 01:00" answers "Are all of them confined ...?" in its second sentence.
+    The written Yes/No word moves to the front and the sentence it led keeps its own words (c1ede0d2, 4 of the
+    600). Only an explicit "Yes," / "No," at the start of a later sentence, only when the text does not already
+    lead with one, and only when that word occurs once: two of them ("... yes ... but no ...") name two different
+    answered parts and settling the lead from either would be a guess."""
+    if LEAD_WORD.match(text) or not has_yes_no(question):
+        return text
+    sents = [s for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s]
+    hits = [(k, WRITTEN_VERDICT.match(s)) for k, s in enumerate(sents) if k]
+    hits = [(k, m) for k, m in hits if m]
+    if len(hits) != 1:
+        return text
+    k, m = hits[0]
+    rest = m.group(2).strip()
+    if len(rest.split()) < 2:                    # "... No. 12 rows are blank." is the verdict itself
+        return text
+    sents[k] = rest[:1].upper() + rest[1:]
+    text = " ".join(sents)
+    log(f"  verdict hoisted from the answer: {m.group(1)}")
+    return f"{m.group(1).capitalize()}. {text}"
+
+
+# "would it pass a 125,000 benchmark": the two numbers decide it, so a sentence that calls 125,851 below 125,000 is
+# wrong by arithmetic, and so is a lead that agrees with it (5f0c1a7e). Only the clause where a comparison is followed
+# by the number and then the noun it is a limit of ("pass a 125,000 benchmark", "exceeded the 1,600 kW cap") is read: a
+# bare "under 16 years old" or "reaches at least 30 feet" names a range, not a threshold, and no lead is re-decided from
+# one.
+NUM_COMPARE = re.compile(
+    r"(?P<neg>\b(?:not|never)\s+)?"
+    r"(?P<dir>pass(?:es|ed)?|meet(?:s)?|exceed(?:s|ed)?|clear(?:s)?|below|above|under|over)\b"
+    r"(?:\s+(?:the|a|an|our|that))?\s*(?P<bench>-?\d[\d,]*(?:\.\d+)?)(?:%|\s+[A-Za-z]{1,6}){0,2}\s+"
+    r"(?P<word>benchmark|threshold|cap|limit|target|budget|credits?|quota)", re.I)
+HIGHER = re.compile(r"pass|meet|exceed|clear|above|over", re.I)
+NUMBER = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+REWRITE_DIR = re.compile(r"^(?:pass|meet|exceed|below|above|under|over)$", re.I)
+AUX = re.compile(r"\b(?:is|are|was|were|would|does|do|did|will|should|could|can|has|have|may|might|must|not|never)\s+$", re.I)
+
+
+def numeric_verdict(question, text, log=lambda *_: None):
+    """-> text with a benchmark comparison corrected from its own two numbers, and the lead to match. "The new total
+    would be 114,201 + 12,000 - 350 = 125,851. It would not pass a 125,000 benchmark." says the opposite of what its
+    numbers show (125,851 is above 125,000), so "not " goes and the "No." lead becomes "Yes." (5f0c1a7e). Needs exactly
+    one named benchmark clause, a value with a separator (comma, point, % or currency) in front of it, and a present-form
+    verb that can take "not"; anything else keeps the answer as written."""
+    ms = list(NUM_COMPARE.finditer(text))
+    if len(ms) != 1:
+        return text
+    m = ms[0]
+    bench = _num(m.group("bench"))
+    before = [x for x in NUMBER.finditer(text[:m.start()]) if x.end() >= text[:m.start()].rfind(". ")]
+    if bench is None or not before:
+        return text
+    raw = before[-1].group(0)
+    if not ("," in raw or "." in raw or "%" in text[before[-1].end():before[-1].end() + 2]
+            or re.search(r"[\u20ac$\u00a3]", text[max(0, before[-1].start() - 2):before[-1].start()])):
+        return text                                # an integer with no unit is a count, not a measured value
+    if m.start() - before[-1].end() > 40:
+        return text                                # the value must be the one this clause follows
+    subj = _num(raw)
+    if subj is None or abs(subj - bench) < 1e-9:
+        return text
+    higher = bool(HIGHER.search(m.group("dir")))
+    actual = subj >= bench if higher else subj <= bench
+    said = m.group("neg") is None               # "would not pass" claims the comparison is false
+    if actual == said:
+        return text
+    dir_word = m.group("dir")
+    start = m.start("neg") if m.group("neg") else m.start("dir")
+    if not REWRITE_DIR.match(dir_word) or not AUX.search(text[:start]):
+        return text                                # "falls below 30 threshold" is not "is not below"
+    text = text[:start] + (dir_word if m.group("neg") else f"not {dir_word}") + text[m.end("dir"):]
+    log(f"  benchmark comparison corrected: {subj:g} vs {bench:g}")
+    lead = LEAD_WORD.match(text)
+    if lead:
+        text = ("No" if lead.group(0) == "Yes" else "Yes") + text[lead.end():]
+    return text
+
+
+def _num(s):
+    try:
+        return float(str(s).replace(",", ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def tidy_lead(question, text, log=lambda *_: None):
+    """The final lead pass for both paths: a written verdict brought to the front, then a benchmark comparison
+    re-decided from its own numbers. A stray lead is dropped separately by drop_stray_lead."""
+    text = hoist_verdict(question, text, log)
+    return numeric_verdict(question, text, log)
+
+
 CLAIM_Q = re.compile(r"(?:^|[.?!]\s+|,\s*(?:and|but|so)?\s*)(?:does|do|did)\s+(?:that|this|it|they)\s+(?:also\s+|then\s+|really\s+)?mean\s+(?:that\s+)?([^?]+)\?", re.I)
 DENIAL = re.compile(r"\b(?:not|no|never|neither|nor|cannot|without|none)\b|n't\b|\bdo(?:es)? not\b", re.I)
 RESTATES = re.compile(r"\b(?:this|that|it|which)\s+means\b|\bmeans?\s+that\b|\bmeaning\b", re.I)
