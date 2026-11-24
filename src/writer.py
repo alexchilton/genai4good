@@ -147,6 +147,9 @@ def _numbers_ok(text, facts_text, question, prior=""):
                 and any(abs(abs(round(h / 100, d)) - abs(v)) < 1e-9 for h in pct_have):
             print(f"  guard-exempt: {x} is a fact percentage written as a fraction", flush=True)
             ok = [v]
+        if ok and _unit_conflict(v, unit, facts_text):
+            print(f"  guard: {x} is a fact number written with another unit ({unit})", flush=True)
+            return sign + x                       # '39,212.91 km²' for a fact's 39,212.91 ha (run h9)
         if not ok and _converted(v, d, unit, facts_text):
             print(f"  guard-exempt: {x} is a fact number in another unit of the same measure", flush=True)
             ok = [v]
@@ -236,6 +239,45 @@ def _converted(v, d, unit, facts_text):
             if abs(round(x, d) - abs(v)) < 1e-9:
                 return True
     return False
+
+
+def _canon_unit(u):
+    """The canonical name of a unit of a measure family, so 'metres' and 'm' are the same unit and 'km²' and 'sqkm'
+    are the same unit. Units outside a family keep their own name."""
+    u = u.strip().lower()
+    for fam in UNIT_FAMILIES:
+        if u in fam:
+            f = fam[u]
+            for k, v in fam.items():
+                if v == f:
+                    return k
+    return u
+
+
+def _unit_conflict(v, unit, facts_text):
+    """True when the facts write this exact value with a unit of the same measure family, and not with the answer's
+    unit: '39,212.91 km²' for a fact's '39,212.91 ha', '32,000.03 km²' for its '32,000.03 ha'. The number itself is
+    grounded by value, so the guard used to accept it and the sentence mislabelled a hectare value as km² (run h9
+    d63c8f87, e356b57c, f7fd9ad1). Only an exact value with another unit of the same family is rejected, and a value the
+    facts also write with the answer's unit is accepted ('13.40 metres' for a fact's '13.40 m')."""
+    if not unit:
+        return False
+    fam = next((f for f in UNIT_FAMILIES if unit in f), None)
+    if not fam:
+        return False
+    want = _canon_unit(unit)
+    seen = []
+    for m in UNIT_IN_FACT.finditer(facts_text):
+        try:
+            hv = float(m.group(1).replace(",", ""))
+        except ValueError:
+            continue
+        if abs(abs(hv) - abs(v)) > 1e-9:
+            continue
+        hu = m.group(2).lower()
+        if hu in fam:
+            seen.append(_canon_unit(hu))
+    return bool(seen) and want not in seen
 
 
 def _pct_of_ok(v, d, total, pct_have, have, seen):
@@ -689,8 +731,9 @@ FAMILY_HINT = {
 
 REFUSE = re.compile(r"does not (?:give|provide|contain|include|specify|state|report|mention)"
                     r"|do not (?:give|provide|contain|include|specify|state|report|mention)"
-                    r"|cannot be determined|no information"
-                    r"|(?:is|are|was|were) not (?:provided|available|specified|stated|given)", re.I)
+                    r"|cannot be determined|no information", re.I)
+# nor '... is not provided': a right retry that quotes the fact ('a floor area of 40,862 m2; the ridge height is not
+# provided') then lost to a draft denying the floor area (3ce08d55, bfd1e592 run h9)
 # not 'cannot establish / confirm / say', 'does not cover': a right No answer reasons that way ('does not establish council
 # ownership'), and a refusal match sends the retry after a fact and makes pick_draft prefer another draft
 
@@ -847,6 +890,13 @@ ABSENT = re.compile(
 ABSENT_TAIL = re.compile(r"\b(?:does not|do not|did not|doesn't|don't)\s+(?:give|provide|specify|state|report|mention|cover|list|record|offer|hold|show)\s*(?:the\s+|a\s+|any\s+)?", re.I)
 ABSENT_SUBJ = re.compile(r"(?:^|\b)(?:the\s+|a\s+|its\s+)?([\w'’\- ]{3,60}?)\s+(?:is|are)\s+(?:missing|absent|not provided|not available|not given|not specified|not recorded|not included)", re.I)
 ABSENT_CONT = re.compile(r"[;,]\s*(?:it|this|they|these)\b[^.;]{0,80}?\b(?:states?|says?|shows?|gives?|lists?|assigns?|records?|reports?|means?)\b", re.I)
+# The absence is a premise on the sentence's own claim, not a refusal of the data: 'Since the ridge-height value is
+# missing, we should record its roof height as zero' (812a8e8e run h9), 'For buildings that have an address but are
+# missing at least one ban_id, 17 go into the cleanup queue' (8037ac50 run h9). Dropping such a sentence deleted the
+# recommendation or the count it prefixes while another sentence's number shared a topic word.
+PREMISE = re.compile(r"(?:^|[.;!?]\s*)(?:since|because|as|given(?:\s+that)?|for)\b[^.;]{0,90}?"
+                     r"\b(?:is|are|was|were)\s+(?:missing|absent|not\s+(?:provided|available|given|recorded|specified|stated|included))\b",
+                     re.I)
 def _absent_object(s):
     """The thing a sentence says the supplied data does not give: 'the report does not provide the cost per km' -> the
     content words of 'the cost per km'; 'the floor area is missing' -> those of 'the floor area'."""
@@ -884,7 +934,7 @@ def drop_hedged_refusals(text, question, facts, log=print):
     for s in ss:
         obj = _absent_object(s) if ABSENT.search(s) else set()
         denied = obj & qs
-        if not denied or ABSENT_CONT.search(s) or GRANULAR.search(s) or COMPOSED.search(s):
+        if not denied or ABSENT_CONT.search(s) or GRANULAR.search(s) or COMPOSED.search(s) or PREMISE.search(s):
             out.append(s)
             continue
         rel = DERIVED.search(s)

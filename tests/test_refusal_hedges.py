@@ -77,6 +77,6 @@ def test_relevant_fact_uses_what_the_draft_says_is_missing():
 
 def test_refusal_pattern_covers_the_passive_forms_but_pick_draft_still_wants_the_answer():
     assert writer.ABSENT.search("The floor area is missing from the export.")
-    assert writer.REFUSE.search("The last two years are not provided.")
+    assert not writer.REFUSE.search("The last two years are not provided.")   # reverted: a right retry says it (3ce08d55)
     assert writer.pick_draft(["The hall holds 240 seats.", "The export does not provide the capacity."], "Seats: 240", print) \
         == "The hall holds 240 seats."
