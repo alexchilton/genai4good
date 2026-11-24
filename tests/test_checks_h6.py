@@ -149,3 +149,14 @@ def test_pick_draft_keeps_the_figures_and_borrows_an_agreed_lead():
     assert out == "No. Codes 13 and 27 are absent from the received file."
     split = writer.pick_draft(["No. They are absent.", "Yes. They are present.", "Codes 13 and 27 are absent."], f, lambda *_: None, q)
     assert split == "Codes 13 and 27 are absent."
+
+
+def test_repair_units_converts_a_mislabelled_fact_value():
+    f = "F3. Northvale raster: Built-up (code 50) 392.13 km² = 39,212.91 ha (11.70%)"
+    assert writer.repair_units("Built-up covers 39,212.91 km², 11.70% of the area.", f, lambda *_: None) == \
+        "Built-up covers 392.13 km², 11.70% of the area."
+    g = "F2. Westvale raster: Tree cover 32,000.03 ha (13.08%)"
+    assert writer.repair_units("Tree cover is 32,000.03 km².", g, lambda *_: None) == "Tree cover is 32,000.03 ha."
+    assert writer.repair_units("Tree cover is 32,000.03 ha.", g, lambda *_: None) == "Tree cover is 32,000.03 ha."
+    assert writer.repair_units("The tile has 40 cells and 12 km of road.", g, lambda *_: None) == "The tile has 40 cells and 12 km of road."
+

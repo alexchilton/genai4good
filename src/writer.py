@@ -280,6 +280,35 @@ def _unit_conflict(v, unit, facts_text):
     return bool(seen) and want not in seen
 
 
+def repair_units(text, facts_text, log=print):
+    """A fact value written under another unit of its family is rewritten, not dropped: '39,212.91 km²' where the facts
+    say '392.13 km² = 39,212.91 ha' becomes '392.13 km²' (the converted figure, only when the facts print it), else the
+    fact's own unit goes back on the value ('39,212.91 ha'). The guard rejected these and the row ended with a refusal or
+    lost its figure (d63c8f87, f7fd9ad1 run h10); dropping kept no wrong number but no right one either."""
+    def fix(m):
+        raw, u = m.group(1), m.group(2)
+        unit = u.lower()
+        try:
+            v = float(raw.replace(",", ""))
+        except ValueError:
+            return m.group(0)
+        if not _unit_conflict(v, unit, facts_text):
+            return m.group(0)
+        fam = next(f for f in UNIT_FAMILIES if unit in f)
+        hu = next(h.group(2) for h in UNIT_IN_FACT.finditer(facts_text)
+                  if h.group(2).lower() in fam and abs(float(h.group(1).replace(",", "")) - v) < 1e-9)
+        x = v * fam[hu.lower()] / fam[unit]
+        for d in (2, 1, 0, 3, 4):
+            s = f"{round(x, d):,.{d}f}"
+            if re.search(r"(?<![\d.,])" + re.escape(s) + r"(?![\d])", facts_text) or \
+                    re.search(r"(?<![\d.,])" + re.escape(s.replace(",", "")) + r"(?![\d])", facts_text):
+                log(f"  units: '{m.group(0)}' -> '{s} {u}'")
+                return f"{s} {u}"
+        log(f"  units: '{m.group(0)}' -> '{raw} {hu}'")
+        return f"{raw} {hu}"
+    return UNIT_IN_FACT.sub(fix, text)
+
+
 def _pct_of_ok(v, d, total, pct_have, have, seen):
     """A percentage written 'X% of N' must be a percentage the facts state, or 100 * a number the answer or the facts
     hold / N. Without it a wrong 50.00% of 1,648 passed on an unrelated 50.00 in the facts (371cf691 run h6: 829 of
@@ -822,6 +851,7 @@ def sampled_drafts(msgs, row, facts, verdict, budget, log=print, n=2):
             break
         raw = LIST_DASH.sub(" ", " ".join(chat(msgs, budget, max_new=250, think=False, temperature=0.6, seed=seed).split()))
         raw, g = repair_arithmetic(raw, facts, row["Question"], log)
+        raw = repair_units(raw, facts, log)
         fx = facts + "".join(f"\nPython: {x}" for x in g)   # the repaired result is Python's, so it is grounded
         t, dropped = _prune(raw, fx, row["Question"], row["Context"])
         t = " ".join(dict.fromkeys(sentences(t)[:3]))
@@ -1028,6 +1058,7 @@ def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
         raw = " ".join(chat(msgs, budget, max_new=250, think=False).split())
         raw = LIST_DASH.sub(" ", raw)                      # a list the model wrote despite the rule
         raw, g = repair_arithmetic(raw, facts, row["Question"], log)
+        raw = repair_units(raw, facts, log)
         if g:                                              # the repaired results are Python's: they ground the checks below
             facts += "".join(f"\nPython: {x}" for x in g)
         text, dropped = _prune(raw, facts, row["Question"], row["Context"], trim=attempt == 1)
