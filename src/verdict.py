@@ -202,6 +202,12 @@ def settle_guide(question, check, log=print):
                                                  # SUFFICIENCY_Q); cannot_determine here became a No on "can we still use" (4c7b0f6d)
 
 
+GUIDE_REFUSE = re.compile(
+    r"\b(?:does not (?:establish|explicitly state|address|provide|give|contain|specify|say)"
+    r"|do not (?:have information|address|explicitly address|provide|contain|specify)"
+    r"|lack of information)\b", re.I)
+
+
 def first_verdict(question, check, facts, yes_no, reason):
     """-> (verdict, reason, pv, prof) from the guide check and the column profiles, before the fact modules run."""
     verdict = {"yes": "Yes", "no": "No"}.get(check.get("verdict"), "") if yes_no else ""   # never a "cannot settle" frame
@@ -211,7 +217,7 @@ def first_verdict(question, check, facts, yes_no, reason):
         verdict, reason = pv, ""                 # peak month": Python's column profile settles it, not the guide
     elif yes_no and check.get("verdict") == "cannot_determine" and not prof:   # a data check is not a premise (08632a10)   # the question's premise the data does not establish is
         verdict = "No"                           # a No: 18 of 18 labelled Test yes/no rows; with no verdict line the
-        reason = "" if REFUSE.search(reason) else reason   # 3B wrote "Yes ... remove them" (Test 0296d851). The guide's
+        reason = "" if (REFUSE.search(reason) or GUIDE_REFUSE.search(reason)) else reason   # 3B wrote "Yes ... remove them" (Test 0296d851). The guide's
         # own "The provided passages do not contain information about ..." as the Reason was copied into the answer
         # (104 of 232 cannot_determine rows copied 6+ of its words, Fable 2026-11-08): the No stands, its reason comes
         # from the other facts; a reason that states a rule ("a blank height is missing, not 0 m") is kept

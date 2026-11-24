@@ -17,6 +17,7 @@ Rules:
 - Copy every number exactly as written in the facts, with its unit (GWh, %, hectares, km, days, records).
 - Use only numbers that appear in the facts. Never compute or round a number yourself.
 - Never mention Python, the FACTS, F-numbers or "the guide": write as the analyst stating what the data shows.
+- Never speculate or invent a reason, definition, or caveat that is not stated in the facts.
 - When a fact names a winner (largest, closer), say that winner; do not pick another.
 - Do not mention file names, sheets, cells, Python, or the word "facts".
 - If the facts do not hold what the question asks, say in one sentence what is missing; never say a number is missing when a fact holds it."""
@@ -878,19 +879,18 @@ def write_answer(row, fact_lines, verdict, budget, fallback, log=print):
     364 of 364 correct rows unchanged. Writing every ask separately instead fixed 11 but broke 17 correct rows."""
     text = _write_whole(row, fact_lines, verdict, budget, fallback, log)
     A = asks(row["Question"])
-    if len(A) == 1:
-        return tidy_answer(text, verdict, log, row["Question"], "\n".join(fact_lines))
     facts = "\n".join(fact_lines)
-    for q in A:
-        hit = relevant_fact(facts, q); nums = _nums(hit or "")
-        pct = PCT_ASK.search(q) and "%" not in text and "%" in (hit or "")   # 'What percentage of that group is that?'
-        if hit and nums and (not set(nums) & set(_nums(text)) or pct) and budget.ok():   # unanswered though the fact's 829
-            # was in the answer: one fact line holds both asks' numbers (371cf691, 104a966e, b3951964 run h6)
-            add = _write_whole(dict(row, Question=q), fact_lines, "", budget, "", log)
-            add = " ".join(s for s in sentences(LEAD_TOKEN.sub("", add, count=1).strip()) if not _repeats(s, text))
-            if add:
-                log(f"  ask added: {q[:100]} -> {add[:150]}")
-                text = f"{text} {add[0].upper() + add[1:]}"
+    if len(A) > 1:
+        for q in A:
+            hit = relevant_fact(facts, q); nums = _nums(hit or "")
+            pct = PCT_ASK.search(q) and "%" not in text and "%" in (hit or "")   # 'What percentage of that group is that?'
+            if hit and nums and (not set(nums) & set(_nums(text)) or pct) and budget.ok():   # unanswered though the fact's 829
+                # was in the answer: one fact line holds both asks' numbers (371cf691, 104a966e, b3951964 run h6)
+                add = _write_whole(dict(row, Question=q), fact_lines, "", budget, "", log)
+                add = " ".join(s for s in sentences(LEAD_TOKEN.sub("", add, count=1).strip()) if not _repeats(s, text))
+                if add:
+                    log(f"  ask added: {q[:100]} -> {add[:150]}")
+                    text = f"{text} {add[0].upper() + add[1:]}"
     return tidy_answer(text, verdict, log, row["Question"], facts)
 
 

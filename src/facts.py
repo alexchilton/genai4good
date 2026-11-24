@@ -53,6 +53,8 @@ def result_line(r, dec):
     if op == "share":
         if v["matching_rows"] == 1 and v["table_rows"] <= 10:   # one named record of 2 is a lookup, not a share: the 3B
             return ""                                          # wrote "covers 50.0% of the boundary" (Test 02b49f14)
+        if not w and v["matching_rows"] == v["table_rows"] and "nonblank_rows" not in v:   # unfiltered share over all rows is always 100%
+            return ""                                          # and drowns real shares at F1/F2 (371cf691), but keep nonblank_rows (dev07)
         nb = (f"; {fmt(v['percent_of_nonblank'], dec)}% of the {fmt(v['nonblank_rows'], dec)} records with a recorded {v.get('nonblank_field', fld)}"
               if v.get("nonblank_rows") else "")
         return f"Share of records{w}: {fmt(v['percent'], dec)}% of all {fmt(v['table_rows'], dec)} records ({fmt(v['matching_rows'], dec)}){nb}{_file(r)}."

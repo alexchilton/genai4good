@@ -222,6 +222,8 @@ def answer(row, m, log=print):
         lines.append(f"F{len(lines) + 1}. {x}")
         if sid:
             tev.append(f"{sid} | {loc} | {quote}"); full[tev[-1]] = x
+    for x in textfacts.post_fact_arithmetic(row["Question"], lines, DECIMALS.get("n", 2)):
+        lines.append(f"F{len(lines) + 1}. {x}")
     evidence[:0] = tev
     for x, sid, loc, quote in guides.code_facts(row["Question"], row["Context"], sids):
         if x not in " ".join(lines):
