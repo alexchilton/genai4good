@@ -5,6 +5,7 @@ sample rows, vector layers with CRS, fields and feature counts, PDF/DOCX page an
 The card names the locator style the evidence must use for that format.
 """
 import json
+import os
 import zipfile
 from pathlib import Path
 
@@ -21,7 +22,10 @@ def manifest():
     if syn.exists():
         s = pd.read_csv(syn, keep_default_na=False); s["File"] = [str(ROOT / f) for f in s.File]
         m = pd.concat([m, s], ignore_index=True)
-    return m.set_index("Source_ID")
+    extra = os.getenv("EXTRA_MANIFEST")                 # tools/run_packs.py: the invented packs' files (absolute paths)
+    if extra and Path(extra).exists():
+        m = pd.concat([m, pd.read_csv(extra, keep_default_na=False)], ignore_index=True)
+    return m.drop_duplicates("Source_ID", keep="first").set_index("Source_ID")
 
 
 def _sheet_card(path):

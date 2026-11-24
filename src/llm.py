@@ -40,4 +40,14 @@ def chat(messages, budget, max_new=3000, think=None, fmt=None, temperature=0, se
         out = json.load(r)
     budget.calls += 1
     budget.tokens += int(out.get("eval_count", 0))
+    if TRACE:                                   # tools/run_packs.py: every call of a row, for distilling the pipeline
+        with open(TRACE, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"row": ROW, "call": budget.calls, "messages": messages, "think": body["think"],
+                                "format": fmt, "max_new": max_new, "response": out["message"]["content"],
+                                "thinking": out["message"].get("thinking", ""), "tokens": int(out.get("eval_count", 0))},
+                               ensure_ascii=False) + "\n")
     return out["message"]["content"]
+
+
+TRACE = os.getenv("LLM_TRACE")                  # path of a JSONL trace of every call (off unless set)
+ROW = None                                      # the ID of the row being answered, set by the caller when tracing
