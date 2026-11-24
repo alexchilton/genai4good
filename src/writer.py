@@ -717,12 +717,25 @@ def relevant_fact(facts, question, said=""):
     return best
 
 
-def pick_draft(cands, facts, log=print):
-    """The draft to keep: one that does not refuse over one that does, then the one carrying more of the facts' own
-    numbers, then the later one (it had the feedback). The second draft was taken whatever it said: 50c85974 had the
-    answer in draft 1 and the refusal retry lost it; 9 of 75 logged rows kept a refusal after the retry (Fable 2026-11-08)."""
+def pick_draft(cands, facts, log=print, question=""):
+    """The draft to keep: one that does not refuse over one that does, then the one answering more of the question's
+    asks (an ask counts when the draft holds a number of the fact line relevant to it), then, on a yes/no question,
+    one that leads with Yes or No, then the one carrying more of the facts' own numbers, then the later one (it had the
+    feedback). The second draft was taken whatever it said: 50c85974 had the answer in draft 1 and the refusal retry lost
+    it; 9 of 75 logged rows kept a refusal after the retry (Fable 2026-11-08). Counting fact numbers alone kept a draft
+    that named two raw values over one that gave both asked rates (8d75f85c run h8), and a leadless draft over one
+    answering the yes/no ask (d9a580f4, 094b1a00)."""
     have = set(_nums(facts))
-    score = lambda i, t: (not REFUSE.search(t), not wrong_order(t), len(set(_nums(t)) & have), i)
+    A = asks(question) if question else []
+    rel = [set(_nums(relevant_fact(facts, a) or "")) for a in A] if len(A) > 1 else []
+    try:
+        from verdict import has_yes_no               # verdict imports writer: imported here, not at module load
+        yn = bool(question) and has_yes_no(question)
+    except Exception:
+        yn = False
+    covered = lambda t: sum(bool(r & set(_nums(t))) for r in rel if r)
+    lead = lambda t: yn and re.match(r"\s*(?:Yes|No)\b", t) is not None
+    score = lambda i, t: (not REFUSE.search(t), not wrong_order(t), covered(t), lead(t), len(set(_nums(t)) & have), i)
     best = max(enumerate(cands), key=lambda c: score(*c))[1]
     if best is not cands[-1]:
         log(f"  pick_draft: kept draft {cands.index(best) + 1} of {len(cands)}")
@@ -1014,7 +1027,7 @@ def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
             have = set(_nums(facts)) & set(_nums(text))  # a sampled draft adds figures, never swaps them: dev06n's sample
             more = [t for t in sampled_drafts(first, row, facts, verdict, budget, log)   # gave another file's 20.48% for
                     if have <= set(_nums(t))]    # the asked 20.22%; 371cf691's kept 829 and added the 70.92 it lacked
-            text = pick_draft(more + cands + [text], facts, log)
+            text = pick_draft(more + cands + [text], facts, log, row["Question"])
             if wrong_order(text):                    # no candidate without a contradicted comparative (076e61fe)
                 log(f"  fix order: '{wrong_order(text)[0][:120]}'")
                 text = fix_order(text)
@@ -1025,7 +1038,7 @@ def _write_whole(row, fact_lines, verdict, budget, fallback, log=print):
         msgs += [{"role": "assistant", "content": raw},
                  {"role": "user", "content": f"The number {bad} is not in the FACTS. Rewrite the answer copying numbers from the FACTS only."}]
     if cands:                                    # the last draft lost every sentence; an earlier checked one stands
-        text = pick_draft(cands, facts, log)
+        text = pick_draft(cands, facts, log, row["Question"])
         return text if not verdict or text.lower().startswith(verdict.lower()) else f"{verdict}. {text}"
     if budget.ok():                              # both drafts invented every number: the facts lack the value. The model
         raw = " ".join(chat([msgs[0], {"role": "user", "content": f"QUESTION: {row['Question']}\nFACTS:\n{facts}\n"   # says so

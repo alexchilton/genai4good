@@ -126,3 +126,17 @@ def test_copied_shot_sentence_with_an_identifier_is_still_off_topic():
     t = "Storey E is 13.40 metres above storey A. No calendar days elapsed between the made and confirmed dates of order PO12."
     out, dropped = writer._prune(t, f, "How far above storey A is storey E?")
     assert "PO12" not in out and "13.40" in out
+
+
+def test_pick_draft_prefers_the_draft_answering_every_ask():
+    f = "F2. Northvale use per point: 2022 = 1,200.0, 2023 = 1,150.0 (percent change -4.17%)\nF3. Northvale total use: 2022 = 50,000, 2023 = 47,000 (percent change -6.00%)"
+    q = "Did use per point change at the same rate as total use? Give both percentage changes."
+    one = "Use per point fell from 1,200.0 to 1,150.0, a -4.17% change."
+    both = "No. Use per point changed by -4.17% while total use changed by -6.00%."
+    assert writer.pick_draft([both, one], f, lambda *_: None, q) == both
+
+
+def test_pick_draft_prefers_a_lead_on_a_yes_no_question():
+    f = "F2. Codes in the register: 13, 27 absent from the received file"
+    q = "Are their codes present in the received file?"
+    assert writer.pick_draft(["No. Codes 13 and 27 are absent.", "Codes 13 and 27 are absent."], f, lambda *_: None, q).startswith("No.")
