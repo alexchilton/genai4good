@@ -140,3 +140,12 @@ def test_pick_draft_prefers_a_lead_on_a_yes_no_question():
     f = "F2. Codes in the register: 13, 27 absent from the received file"
     q = "Are their codes present in the received file?"
     assert writer.pick_draft(["No. Codes 13 and 27 are absent.", "Codes 13 and 27 are absent."], f, lambda *_: None, q).startswith("No.")
+
+
+def test_pick_draft_keeps_the_figures_and_borrows_an_agreed_lead():
+    f = "F2. Codes 13 and 27 are absent from the received file"
+    q = "Are their codes present in the received file?"
+    out = writer.pick_draft(["No. They are absent.", "Codes 13 and 27 are absent from the received file."], f, lambda *_: None, q)
+    assert out == "No. Codes 13 and 27 are absent from the received file."
+    split = writer.pick_draft(["No. They are absent.", "Yes. They are present.", "Codes 13 and 27 are absent."], f, lambda *_: None, q)
+    assert split == "Codes 13 and 27 are absent."

@@ -718,16 +718,20 @@ def relevant_fact(facts, question, said=""):
 
 
 def pick_draft(cands, facts, log=print, question=""):
-    """The draft to keep: one that does not refuse over one that does, then the one answering more of the question's
-    asks (an ask counts when the draft holds a number of the fact line relevant to it), then, on a yes/no question,
-    one that leads with Yes or No, then the one carrying more of the facts' own numbers, then the later one (it had the
-    feedback). The second draft was taken whatever it said: 50c85974 had the answer in draft 1 and the refusal retry lost
-    it; 9 of 75 logged rows kept a refusal after the retry (Fable 2026-11-08). Counting fact numbers alone kept a draft
-    that named two raw values over one that gave both asked rates (8d75f85c run h8), and a leadless draft over one
-    answering the yes/no ask (d9a580f4, 094b1a00)."""
+    """The draft to keep: one that does not refuse over one that does, then the one drawing on more of the fact lines
+    that bear on the question (a line with numbers sharing two content words with the question, one of whose numbers the
+    draft writes), then the one carrying more of the facts' own numbers, then the later one (it had the feedback). On a
+    yes/no question a chosen draft without a lead gets the Yes/No the other drafts agree on. The second draft was taken
+    whatever it said: 50c85974 had the answer in draft 1 and the refusal retry lost it; 9 of 75 logged rows kept a
+    refusal after the retry (Fable 2026-11-08). Counting fact numbers alone kept a draft that wrote two raw values of
+    one line over one that gave the rate of each of the two lines asked about (8d75f85c run h8)."""
     have = set(_nums(facts))
-    A = asks(question) if question else []
-    rel = [set(_nums(relevant_fact(facts, a) or "")) for a in A] if len(A) > 1 else []
+    qs = _content(question) if question else set()
+    rel = []
+    for l in facts.splitlines():
+        body = re.sub(r"^F\d+\.\s*", "", l.strip())
+        if qs and re.search(r"\d", body) and not body.startswith(("Verdict", "Guide")) and len(_content(body) & qs) >= 2:
+            rel.append(set(_nums(body)))
     try:
         from verdict import has_yes_no               # verdict imports writer: imported here, not at module load
         yn = bool(question) and has_yes_no(question)
@@ -735,10 +739,16 @@ def pick_draft(cands, facts, log=print, question=""):
         yn = False
     covered = lambda t: sum(bool(r & set(_nums(t))) for r in rel if r)
     lead = lambda t: yn and re.match(r"\s*(?:Yes|No)\b", t) is not None
-    score = lambda i, t: (not REFUSE.search(t), not wrong_order(t), covered(t), lead(t), len(set(_nums(t)) & have), i)
+    score = lambda i, t: (not REFUSE.search(t), not wrong_order(t), covered(t), len(set(_nums(t)) & have), i)
     best = max(enumerate(cands), key=lambda c: score(*c))[1]
     if best is not cands[-1]:
         log(f"  pick_draft: kept draft {cands.index(best) + 1} of {len(cands)}")
+    if yn and not lead(best):                        # the lead is added, not traded for figures: preferring a led draft
+        leads = {re.match(r"\s*(Yes|No)\b", t).group(1).capitalize() for t in cands if lead(t)}   # kept 'No' and lost
+        if len(leads) == 1:                          # codes 13 and 27 (d9a580f4 run h9); when every led draft agrees,
+            w = leads.pop()                          # the chosen draft gets that word in front
+            log(f"  pick_draft: lead '{w}' from the other drafts")
+            best = f"{w}. {best[0].upper() + best[1:]}"
     return best
 
 
