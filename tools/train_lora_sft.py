@@ -103,11 +103,19 @@ def main():
                 att[j, : len(ids)] = 1
                 lab[j, : len(l)] = torch.tensor(l, dtype=torch.long)
             loss = model(input_ids=inp, attention_mask=att, labels=lab).loss / a.accum
+            if not torch.isfinite(loss):
+                print(f"  WARNING: non-finite loss at ep {ep+1} i={i}, skipping microbatch", flush=True)
+                opt.zero_grad()
+                continue
             loss.backward()
             running_loss += loss.item() * a.accum
             n_micro += 1
             if n_micro % a.accum == 0 or i + a.batch_size >= len(data):
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                gn = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                if not torch.isfinite(gn):
+                    print(f"  WARNING: non-finite grad_norm at step {step+1}, skipping step", flush=True)
+                    opt.zero_grad()
+                    continue
                 opt.step()
                 sched.step()
                 opt.zero_grad()
@@ -122,6 +130,7 @@ def main():
     n_params = sum(p.numel() for p in merged.parameters())
     print(f"Merged parameter count: {n_params:,} ({n_params/1e9:.4f}B)", flush=True)
     assert n_params <= 3_000_000_000, f"Parameter count {n_params} exceeds 3B cap!"
+    assert all(torch.isfinite(p).all() for p in merged.parameters()), "NaN/Inf detected in merged weights!"
     os.makedirs(a.out, exist_ok=True)
     merged.save_pretrained(a.out)
     tok.save_pretrained(a.out)
