@@ -23,10 +23,14 @@ def load_examples(paths, tok, max_len):
     for item in raw:
         msgs = item["messages"]
         assert msgs[-1]["role"] == "assistant"
-        prefix = tok.apply_chat_template(msgs[:-1], tokenize=False, add_generation_prompt=True)
-        full = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False)
+        # enable_thinking=False: Qwen3 / MiniCPM5 templates then put the empty think block into the prompt, as the shim
+        # serves them (SHIM_THINK=0); without it the labels taught the model to emit "<think>\n\n</think>" itself
+        prefix = tok.apply_chat_template(msgs[:-1], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        full = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False, enable_thinking=False)
+        if not full.startswith(prefix):
+            full = prefix + msgs[-1]["content"] + (tok.eos_token or "")
         p_ids = tok(prefix, add_special_tokens=False)["input_ids"]
-        f_ids = tok(full, add_special_tokens=False)["input_ids"]
+        f_ids = p_ids + tok(full[len(prefix):], add_special_tokens=False)["input_ids"]
         if len(f_ids) > max_len or len(f_ids) <= len(p_ids):
             continue
         labels = [-100] * len(p_ids) + f_ids[len(p_ids):]
