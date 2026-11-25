@@ -24,6 +24,8 @@ ON = os.getenv("CODE_AGENT", "0") == "1"
 MAX_STEPS = int(os.getenv("CODE_AGENT_STEPS", "6"))
 RESERVE_CALLS, RESERVE_TOKENS = 4, 2500
 STEP_TOKENS = 900
+TEMP = float(os.getenv("CODE_AGENT_TEMP", "0"))   # >0 only for teacher sampling (several attempts per training row)
+SEED = int(os.getenv("CODE_AGENT_SEED", "0"))
 OUT_CHARS = 2000
 CARD_CHARS = 14000                              # all cards together
 
@@ -157,7 +159,7 @@ def run(row, sids, fact_lines, budget, m=None, log=print):
         last = left_calls == 1 or step == MAX_STEPS - 1
         if last:
             msgs.append({"role": "user", "content": "Last turn: reply with FINAL: now, from what you computed."})
-        reply = chat(msgs, budget, max_new=min(STEP_TOKENS, left_tok), think=False)
+        reply = chat(msgs, budget, max_new=min(STEP_TOKENS, left_tok), think=False, temperature=TEMP, seed=SEED + step)
         msgs.append({"role": "assistant", "content": reply})
         if "FINAL:" in reply:
             got = _final(reply, sids)
