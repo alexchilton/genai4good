@@ -45,41 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import agent      # noqa: E402
 import catalog    # noqa: E402
 import llm        # noqa: E402
-
-NUM = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
-
-
-def gold_numbers(text):
-    """The gold answer's figures that carry information: decimals and numbers of 2+ digits, years kept only when the
-    answer is mostly dates is not worth the trouble, so 4-digit years 1900-2099 are left out."""
-    out = []
-    for x in NUM.findall(text):
-        v = x.replace(",", "")
-        if "." not in v and len(v.lstrip("-")) < 2:
-            continue
-        if re.fullmatch(r"(19|20)\d\d", v):
-            continue
-        out.append(v)
-    return list(dict.fromkeys(out))
-
-
-def hit(v, text):
-    dec = len(v.split(".")[1]) if "." in v else 0
-    want = abs(float(v))
-    for x in NUM.findall(text):
-        try:
-            n = abs(float(x.replace(",", "")))
-        except ValueError:
-            continue
-        if round(n, dec) == round(want, dec):
-            return True
-    return False
-
-
-def lead(text):
-    m = re.match(r"\s*(yes|no)\b", text, re.I)
-    return m.group(1).lower() if m else None
-
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from packscore import score as pscore   # noqa: E402
 
 m = catalog.manifest()
 res = open(out / f"answers_{a.shard}.jsonl", "a", encoding="utf-8")
@@ -103,11 +70,7 @@ for r in rows:
     except Exception as e:
         ans, ev, calls, toks, err = "", [], 0, 0, f"{type(e).__name__}: {str(e)[:200]}"
     gold = r.get("Answer", "")
-    gn = gold_numbers(gold)
-    got = [hit(v, ans) for v in gn]
-    gl, al = lead(gold), lead(ans)
-    parts = got + ([gl == al] if gl else [])
-    score = sum(parts) / len(parts) if parts else None
+    score, gn, got, gl, al = pscore(gold, ans)
     res.write(json.dumps({"ID": r["ID"], "Domain": r.get("Domain"), "family": r.get("family"), "score": score,
                           "gold_nums": gn, "nums_hit": got, "gold_lead": gl, "lead": al, "answer": ans,
                           "evidence": ev, "gold": gold, "calls": calls, "tokens": toks, "err": err,

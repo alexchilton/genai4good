@@ -8,6 +8,7 @@ import json
 import re
 import signal
 
+import codeagent
 import compose
 import facts as factlist
 import ground
@@ -229,6 +230,15 @@ def answer(row, m, log=print):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")
             evidence.insert(0, f"{sid} | {loc} | {quote}"); full[evidence[0]] = x
+    if codeagent.ON:                             # the model computes what the fact modules missed (src/codeagent.py)
+        try:
+            for x, sid, loc, claim in codeagent.run(row, sids, lines, budget, m, log):
+                lines = [l for l in lines if "No computed value answers" not in l]
+                lines.append(f"F{len(lines) + 1}. {x}")
+                if sid:
+                    evidence.insert(0, f"{sid} | {loc} | {claim[:120]}"); full[evidence[0]] = x
+        except Exception as e:
+            log(f"  agent: failed {type(e).__name__}: {str(e)[:120]}")
     log("  facts:\n    " + "\n    ".join(lines))
     text_ = clean_refs(write_answer(row, lines, verdict, budget, fallback, log))
     text_ = verdicts.drop_restated_claim(row["Question"], text_, log)
