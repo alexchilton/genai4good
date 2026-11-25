@@ -14,17 +14,18 @@ import json
 from pathlib import Path
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--run", required=True)
+ap.add_argument("--run", nargs="+", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--min-score", type=float, default=1.0)
 a = ap.parse_args()
 
-ok = {}
-for p in glob.glob(str(Path(a.run) / "answers_*.jsonl")):
-    for l in open(p, encoding="utf-8"):
-        r = json.loads(l)
-        if r["score"] is not None and r["score"] >= a.min_score and not r["err"]:
-            ok[r["ID"]] = r["score"]
+ok = {}                                          # (run dir, row) -> score: each pass is its own attempt
+for d in a.run:
+    for p in glob.glob(str(Path(d) / "answers_*.jsonl")):
+        for l in open(p, encoding="utf-8"):
+            r = json.loads(l)
+            if r["score"] is not None and r["score"] >= a.min_score and not r["err"]:
+                ok[(d, r["ID"])] = r["score"]
 
 
 def kind(msgs):
@@ -34,10 +35,11 @@ def kind(msgs):
 
 n, kinds, seen = 0, collections.Counter(), set()
 with open(a.out, "w", encoding="utf-8") as f:
-    for p in sorted(glob.glob(str(Path(a.run) / "trace_*.jsonl"))):
+    for d in a.run:
+      for p in sorted(glob.glob(str(Path(d) / "trace_*.jsonl"))):
         for l in open(p, encoding="utf-8"):
             t = json.loads(l)
-            if t["row"] not in ok or not t["response"].strip():
+            if (d, t["row"]) not in ok or not t["response"].strip():
                 continue
             msgs = t["messages"] + [{"role": "assistant", "content": t["response"]}]
             key = json.dumps(msgs, sort_keys=True)
@@ -47,6 +49,6 @@ with open(a.out, "w", encoding="utf-8") as f:
             k = kind(t["messages"]); kinds[k] += 1
             f.write(json.dumps({"id": f'{t["row"]}#{t["call"]}', "kind": k, "messages": msgs}, ensure_ascii=False) + "\n")
             n += 1
-print(f"rows kept {len(ok)}, examples {n}")
+print(f"row attempts kept {len(ok)} ({len({k[1] for k in ok})} distinct rows), examples {n}")
 for k, c in kinds.most_common():
     print(f"  {c:5d}  {k}")
