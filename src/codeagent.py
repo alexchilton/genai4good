@@ -30,7 +30,11 @@ CARD_CHARS = 14000                              # all cards together
 SYS = """You are a careful data analyst. You answer a question about the data files listed below by running Python.
 
 """ + tools.API_DOC + """
-Each source ID is also available as a variable named after its file, e.g. F["trees.geojson"] == "SRC_...".
+  path(sid) -> the file's path, for formats without a helper: sqlite3.connect(str(path(sid))) (list tables with
+    SELECT name FROM sqlite_master), laspy.read(path(sid)) (point clouds), rasterio.open(path(sid)) (GeoTIFF),
+    ifcopenshell.open(str(path(sid))) (IFC); also importable: sqlite3, laspy, rasterio, ifcopenshell, pyproj,
+    networkx, json, re.
+F maps each file name to its source ID, e.g. F["trees.geojson"] == "SRC_...".
 
 How to work:
 - Each turn, reply with exactly ONE ```python``` block and nothing else. It runs in a persistent namespace; print()
@@ -63,7 +67,11 @@ def _namespace(sids):
     import datetime
     import numpy as np
     import pandas as pd
-    g = {"np": np, "pd": pd, "datetime": datetime, "__name__": "agent"}
+    import json
+    import math
+    import sqlite3
+    g = {"np": np, "pd": pd, "datetime": datetime, "json": json, "math": math, "re": re, "sqlite3": sqlite3,
+         "__name__": "agent"}
     for k in ("name", "cell", "cells", "find_cells", "table", "vector", "layers", "pdf_pages", "docx_paragraphs",
               "docx_tables", "text", "zip_table", "load_json", "path"):
         if hasattr(tools, k):
