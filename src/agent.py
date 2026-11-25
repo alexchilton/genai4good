@@ -230,7 +230,7 @@ def answer(row, m, log=print):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")
             evidence.insert(0, f"{sid} | {loc} | {quote}"); full[evidence[0]] = x
-    if codeagent.ON:                             # the model computes what the fact modules missed (src/codeagent.py)
+    if codeagent.ON and codeagent.wanted(lines):  # the model computes what the fact modules missed (src/codeagent.py)
         try:
             for x, sid, loc, claim in codeagent.run(row, sids, lines, budget, m, log):
                 lines = [l for l in lines if "No computed value answers" not in l]

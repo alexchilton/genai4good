@@ -52,6 +52,17 @@ How to work:
   If a part cannot be computed from the files, write: <what> = not available [<file>, <why>].
 """
 
+GATE = os.getenv("CODE_AGENT_GATE", "")       # "missing": run only when the fact modules found no answering value
+
+
+def wanted(lines):
+    """A 3B agent's facts override right module facts (t3b_ag2b: dev_synth 0.977 -> 0.635), so with GATE=missing
+    the agent runs only where the modules came up empty."""
+    if GATE != "missing":
+        return True
+    return not lines or any("No computed value answers" in l for l in lines)
+
+
 CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
 
 
