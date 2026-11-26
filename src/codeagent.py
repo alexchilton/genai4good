@@ -58,9 +58,18 @@ GATE = os.getenv("CODE_AGENT_GATE", "")       # "missing": run only when the fac
 def wanted(lines):
     """A 3B agent's facts override right module facts (t3b_ag2b: dev_synth 0.977 -> 0.635), so with GATE=missing
     the agent runs only where the modules came up empty."""
-    if GATE != "missing":
+    if GATE not in ("missing", "refusal"):
         return True
     return not lines or any("No computed value answers" in l for l in lines)
+
+
+def retry_after(answer):
+    """GATE=refusal: the modules' lines were not empty but did not answer (wrong scope on unseen files: mcpm_ag1 packs
+    0.408 ungated vs 0.265 gated). The writer's own refusal is the signal; a row it answered keeps the modules' answer."""
+    if GATE != "refusal":
+        return False
+    from writer import REFUSE
+    return bool(REFUSE.search(answer or ""))
 
 
 CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)

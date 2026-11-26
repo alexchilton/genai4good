@@ -230,19 +230,33 @@ def answer(row, m, log=print):
         if x not in " ".join(lines):
             lines.append(f"F{len(lines) + 1}. {x}")
             evidence.insert(0, f"{sid} | {loc} | {quote}"); full[evidence[0]] = x
-    if codeagent.ON and codeagent.wanted(lines):  # the model computes what the fact modules missed (src/codeagent.py)
+    def run_agent(lines):                        # the model computes what the fact modules missed (src/codeagent.py)
+        added = 0
         try:
             for x, sid, loc, claim in codeagent.run(row, sids, lines, budget, m, log):
                 lines = [l for l in lines if "No computed value answers" not in l]
-                lines.append(f"F{len(lines) + 1}. {x}")
+                lines.append(f"F{len(lines) + 1}. {x}"); added += 1
                 if sid:
                     evidence.insert(0, f"{sid} | {loc} | {claim[:120]}"); full[evidence[0]] = x
         except Exception as e:
             log(f"  agent: failed {type(e).__name__}: {str(e)[:120]}")
-    log("  facts:\n    " + "\n    ".join(lines))
-    text_ = clean_refs(write_answer(row, lines, verdict, budget, fallback, log))
-    text_ = verdicts.drop_restated_claim(row["Question"], text_, log)
-    text_ = verdicts.tidy_lead(row["Question"], text_, log)
+        return lines, added
+
+    def write(lines):
+        log("  facts:\n    " + "\n    ".join(lines))
+        t = clean_refs(write_answer(row, lines, verdict, budget, fallback, log))
+        t = verdicts.drop_restated_claim(row["Question"], t, log)
+        return verdicts.tidy_lead(row["Question"], t, log)
+
+    ran = codeagent.ON and codeagent.wanted(lines)
+    if ran:
+        lines, _ = run_agent(lines)
+    text_ = write(lines)
+    if codeagent.ON and not ran and codeagent.retry_after(text_):   # GATE=refusal: the modules' answer refused
+        log("  agent: modules-only answer refused, running the agent")
+        lines, added = run_agent(lines)
+        if added:
+            text_ = write(lines)
     want_ = answer_wants(text_)
     if want_ and not any(numbers_hit(full.get(e) or e.split(" | ", 1)[-1], want_) for e in evidence):
         names = {}                               # a fact line prints the file it came from; that names the source to cite
