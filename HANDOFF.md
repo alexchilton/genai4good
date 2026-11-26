@@ -3,6 +3,10 @@
 This file holds the current state, not a log.
 It is replaced after each upload or run.
 
+## Decision 2026-11-26 (Alex)
+
+No more uploads from us: the team best is Tanmay's 0.6347 (iqaWjcWh). Next deliverable: the report (write-up). Ask Tanmay to push dabf776 so the report can describe the code that scored.
+
 ## Board
 
 - **NEW TEAM BEST 2026-11-26 (Tanmay, upload iqaWjcWh, ~3 h before 17:30 CET): 0.63469618**, +0.0481 over 0.5866. Comment: "MiniCPM5-2B ag1 + code agent, refusal gate (dabf776), full 600 deterministic". Commit dabf776 is not in this repo (not on any branch of origin on 2026-11-26 ~17:30 CET); ask Tanmay to push it to tanmay/main-facts so its code and file sit beside ours.
