@@ -5,6 +5,8 @@ It is replaced after each upload or run.
 
 ## Board
 
+- **NEW TEAM BEST 2026-11-26 (Tanmay, upload iqaWjcWh, ~3 h before 17:30 CET): 0.63469618**, +0.0481 over 0.5866. Comment: "MiniCPM5-2B ag1 + code agent, refusal gate (dabf776), full 600 deterministic". Commit dabf776 is not in this repo (not on any branch of origin on 2026-11-26 ~17:30 CET); ask Tanmay to push it to tanmay/main-facts so its code and file sit beside ours.
+- Tanmay 2026-11-24: h11 (182157f) + up to 4 distinct-locator evidence lines (493 KiB) = 0.585826581 (commit 182157f also not in this repo).
 - Best public file: `subs/full600_box.md`, board **0.5866** (Alex upload 2026-11-22 ~13:40 CET; code e5be785, box vLLM bf16 batch-invariant; sha256 8518cf9a...1bec). Predicted 0.552 +- 0.018 from the label fit; it landed +0.035 over the prediction (about 2 sd), so the fit under-predicts this run.
 - NULL on the board 2026-11-23 ~01:10 CET: `subs/archive/box_ev1loc_final.md` (answers byte-identical to full600_box; one evidence line whose locator lists every locator the run cited for that source, claim shortened to cap 60 on those 423 rows) = **0.582781** vs 0.5866 (-0.0038). Two things changed (locator detail AND shorter claims), so the loss is not attributed to one of them.
 - `subs/box_ev2_final.md` (2 evidence lines on 572 rows) also shortens claims (585 of 1,172), the change that rides with the loss above. Not a candidate as built; a version that keeps the claims and changes only the line count needs bytes (file cap 256 KiB).
