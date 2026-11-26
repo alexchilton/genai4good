@@ -157,6 +157,119 @@ READERS = {".xlsx": _sheet_card, ".ods": _sheet_card, ".csv": _csv_card, ".geojs
            ".txt": _text_card, ".tif": _tif_card, ".laz": _laz_card, ".ifc": _ifc_card, ".sqlite": _sqlite_card, ".jpg": _img_card, ".md": _text_card, ".html": _text_card, ".xml": _text_card, ".xsd": _text_card}
 
 
+SENTINELS = {-9999, -999, -99, -1, 9999, 99999, 999}
+PROFILE_MAX = 1800                              # characters per profile
+_PROFILES = {}
+
+
+def profile_frame(d, max_cols=30):
+    """Column facts a small model otherwise spends turns discovering: dtype, blanks, distinct count, the values of a
+    low-cardinality column, numeric range, suspicious sentinel values, date range, and which column is a unique key."""
+    out = [f"PROFILE ({len(d)} rows)"]
+    keys = []
+    for c in list(d.columns)[:max_cols]:
+        s = d[c]
+        nn = int(s.isna().sum())
+        texty = s.dtype == object or pd.api.types.is_string_dtype(s)   # pandas 3 reads text as str, not object
+        blank = int((s.astype(str).str.strip() == "").sum()) if texty else 0
+        nd = int(s.nunique(dropna=True))
+        bits = [f"{s.dtype}", f"{nd} distinct"]
+        if nn or blank:
+            bits.append(f"{nn} null" + (f", {blank} blank" if blank else ""))
+        if nd == len(d) and nn == 0 and len(d) > 1:
+            keys.append(str(c))
+        if pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s) and nd:
+            bits.append(f"min {s.min():g} max {s.max():g}")
+            sent = {v: int((s == v).sum()) for v in SENTINELS if (s == v).any()}
+            if sent:
+                bits.append("suspicious " + ", ".join(f"{v:g} x{n}" for v, n in sorted(sent.items())))
+        elif texty and nd:
+            if nd <= 12:
+                vc = s.value_counts(dropna=True).head(12)
+                bits.append("values " + ", ".join(f"{str(k)[:24]} ({v})" for k, v in vc.items()))
+            else:
+                sample = s.dropna().astype(str).head(200)
+                if len(sample) and sample.str.match(r"^\d{4}-\d{2}-\d{2}|^\d{1,2}/\d{1,2}/\d{2,4}").mean() > 0.8:
+                    dt = pd.to_datetime(s, errors="coerce", dayfirst="/" in sample.iloc[0])
+                    if dt.notna().any():
+                        bits.append(f"dates {dt.min().date()} .. {dt.max().date()}")
+        out.append(f"  {str(c)[:40]}: " + "; ".join(bits))
+    if len(d.columns) > max_cols:
+        out.append(f"  ... {len(d.columns) - max_cols} more columns")
+    if keys:
+        out.append(f"  unique key column(s): {keys[:4]}")
+    return "\n".join(out)
+
+
+def _csv_profile(path):
+    return profile_frame(read_table(path))
+
+
+def _vector_profile(path):
+    import pyogrio
+    out = []
+    for layer, _ in pyogrio.list_layers(path)[:3]:
+        d = pyogrio.read_dataframe(path, layer=layer, read_geometry=False)
+        out.append(f"layer {layer!r} " + profile_frame(pd.DataFrame(d)))
+    return "\n".join(out)
+
+
+def _tif_profile(path):
+    import numpy as np
+    import rasterio
+    with rasterio.open(path) as r:
+        a = r.read(1, out_shape=(min(r.height, 2000), min(r.width, 2000))) if r.width * r.height > 4e6 else r.read(1)
+        out = [f"PROFILE band 1 ({'sampled ' if a.size < r.width * r.height else ''}{a.size} px)"]
+        nod = r.nodata
+        valid = a[a != nod] if nod is not None else a.ravel()
+        if np.issubdtype(valid.dtype, np.floating):
+            valid = valid[np.isfinite(valid)]
+        if nod is not None:
+            out.append(f"  nodata {nod:g}: {int((a == nod).sum())} px")
+        if r.crs is not None and r.crs.is_projected:
+            out.append(f"  pixel area {abs(r.res[0] * r.res[1]):g} map units^2 ({r.crs.linear_units})")
+        if valid.size and np.issubdtype(valid.dtype, np.integer) and len(np.unique(valid)) <= 64:
+            u, n = np.unique(valid, return_counts=True)
+            out.append("  classes " + ", ".join(f"{int(k)}: {int(v)} px" for k, v in zip(u, n)))
+        elif valid.size:
+            out.append(f"  min {float(valid.min()):g} max {float(valid.max()):g} mean {float(valid.mean()):g}")
+        tags = r.tags(1)
+        if tags:
+            out.append(f"  band tags {dict(list(tags.items())[:10])}")
+    return "\n".join(out)
+
+
+def _sqlite_profile(path):
+    import sqlite3
+    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    out = ["PROFILE"]
+    for (t,) in con.execute("select name from sqlite_master where type='table'"):
+        fks = [f"{r[3]} -> {r[2]}.{r[4]}" for r in con.execute(f'pragma foreign_key_list("{t}")')]
+        d = pd.read_sql_query(f'select * from "{t}" limit 5000', con)
+        out.append(f"table {t}" + (f" (foreign keys {fks})" if fks else "") + "\n" + profile_frame(d, max_cols=15))
+    return "\n".join(out)
+
+
+PROFILERS = {".csv": _csv_profile, ".geojson": _vector_profile, ".gpkg": _vector_profile, ".tif": _tif_profile,
+             ".sqlite": _sqlite_profile}
+
+
+def profile(source_id, m=None):
+    """A deterministic profile of the file's contents for the code agent (audit 2026-11-26 item 3); '' for formats
+    without a profiler, or when profiling fails. Cached per source id."""
+    if source_id in _PROFILES:
+        return _PROFILES[source_id]
+    m = manifest() if m is None else m
+    path = RAW / m.loc[source_id].File
+    fn = PROFILERS.get(path.suffix.lower())
+    try:
+        p = fn(path)[:PROFILE_MAX] if fn else ""
+    except Exception as e:
+        p = f"PROFILE failed: {type(e).__name__}"
+    _PROFILES[source_id] = p
+    return p
+
+
 def card(source_id, m=None):
     m = manifest() if m is None else m
     r = m.loc[source_id]

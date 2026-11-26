@@ -19,7 +19,10 @@ class Budget:
 
 
 def _can_think():
-    """Whether the model has a thinking mode (Ollama's capabilities); a model without one gets no think flag."""
+    """Whether the model has a thinking mode (Ollama's capabilities); a model without one gets no think flag.
+    LLM_OFFLINE=1 (tools/runtests.py): no server to ask, no thinking."""
+    if os.getenv("LLM_OFFLINE") == "1":
+        return False
     req = urllib.request.Request(OLLAMA.replace("/api/chat", "/api/show"), json.dumps({"model": MODEL}).encode(),
                                  {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -29,15 +32,37 @@ def _can_think():
 CAN_THINK = _can_think()
 
 
+RETRIES, RETRY_WAIT = 2, 5.0
+
+
+def _post(data, retries=None, wait=None):
+    """POST to the model server, retried on a refused connection, a timeout or a 5xx. A failed request generated no
+    tokens and is not counted as a call (the caller counts only the one that answers); a 4xx is not retried."""
+    import time
+    import urllib.error
+    retries = RETRIES if retries is None else retries
+    wait = RETRY_WAIT if wait is None else wait
+    for k in range(retries + 1):
+        try:
+            req = urllib.request.Request(OLLAMA, data, {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=600) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or k == retries:
+                raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if k == retries:
+                raise
+        time.sleep(wait * (k + 1))
+
+
 def chat(messages, budget, max_new=3000, think=None, fmt=None, temperature=0, seed=0):
     max_new = max(1, min(max_new, MAX_TOKENS - budget.tokens))
     body = {"model": MODEL, "messages": messages, "think": CAN_THINK and (THINK if think is None else think), "stream": False,
             "options": {"temperature": temperature, "seed": seed, "num_ctx": 16384, "num_predict": max_new}}
     if fmt is not None:
         body["format"] = fmt
-    req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as r:
-        out = json.load(r)
+    out = _post(json.dumps(body).encode())
     budget.calls += 1
     budget.tokens += int(out.get("eval_count", 0))
     if TRACE:                                   # tools/run_packs.py: every call of a row, for distilling the pipeline
