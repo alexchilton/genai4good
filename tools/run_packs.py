@@ -64,8 +64,9 @@ for r in rows:
         row["Source_IDs"] = json.dumps(row["Source_IDs"])
     llm.ROW = r["ID"]
     t = time.time()
+    alog = []                                   # agent lines only: retries/drops of unbacked FINAL values, turns
     try:
-        o = agent.answer(row, m, log=lambda *_: None)
+        o = agent.answer(row, m, log=lambda *a: alog.append(" ".join(map(str, a))) if " agent" in str(a[:1]) else None)
         ans, ev, calls, toks, err = o["answer"], o["evidence"], o["calls"], o["tokens"], ""
     except Exception as e:
         ans, ev, calls, toks, err = "", [], 0, 0, f"{type(e).__name__}: {str(e)[:200]}"
@@ -74,6 +75,9 @@ for r in rows:
     res.write(json.dumps({"ID": r["ID"], "Domain": r.get("Domain"), "family": r.get("family"), "score": score,
                           "gold_nums": gn, "nums_hit": got, "gold_lead": gl, "lead": al, "answer": ans,
                           "evidence": ev, "gold": gold, "calls": calls, "tokens": toks, "err": err,
-                          "secs": round(time.time() - t, 1)}, ensure_ascii=False) + "\n")
+                          "agent_log": [l.strip()[:300] for l in alog if "agent step" not in l], "secs": round(time.time() - t, 1)}, ensure_ascii=False) + "\n")
     res.flush()
     print(f"{r['ID']} {score if score is None else round(score, 2)} {ans[:160]!r}", flush=True)
+    for l in alog:
+        if "not backed" in l or "dropped" in l:
+            print(l, flush=True)                # harness_eval.sh counts these in shard*.log

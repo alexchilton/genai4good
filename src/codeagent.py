@@ -440,6 +440,30 @@ def split_backed(got, seen_text):
     return keep, bad
 
 
+VERDICT = re.compile(r"^\W*(yes|no)\b", re.I)
+# Off: on 1340f4ba the bare verdict lost its subject and the writer bound it to the published 114,201 ('114,201 passes
+# the 125,000 benchmark', false), worse than the refusal it replaced. Kept for a version that also keeps the subject.
+KEEP_VERDICT = os.getenv("CODE_AGENT_KEEP_VERDICT", "0") == "1"
+
+
+def verdict_only(bad, seen_text):
+    """Unbacked FINAL lines whose value opens with Yes/No -> the same line with the verdict alone, the unbacked numbers
+    dropped ('Passes 125,000 benchmark = Yes (126,151 >= 125,000)' -> '... = Yes'), so dropping a hand-typed number
+    does not also drop the verdict and leave the writer to refuse (1340f4ba, 26 Nov). The claim's own numbers must
+    still be backed."""
+    seen, out = _nums(seen_text), []
+    for fact, sid, ref, claim in bad:
+        if " = " not in claim:
+            continue
+        what, val = claim.split(" = ", 1)
+        m = VERDICT.match(val)
+        if not m or not backed(what, seen):
+            continue
+        v = m.group(1).capitalize()
+        out.append((f"Computed from the files: {what} = {v}" + (f" ({ref})" if ref else ""), sid, ref, f"{what} = {v}"))
+    return out
+
+
 # ----------------------------------------------------------------------------------------------- repair and trim
 
 def salvage_code(reply):
@@ -537,6 +561,11 @@ def _loop(row, sids, fact_lines, budget, m, log, nb):
                 continue
             if bad:
                 log(f"  agent: dropped {len(bad)} unbacked FINAL lines: {[c for _, _, _, c in bad][:4]}")
+                if KEEP_VERDICT:
+                    vk = verdict_only(bad, "\n".join(seen))
+                    if vk:
+                        log(f"  agent: kept the verdict of {len(vk)}: {[c for _, _, _, c in vk]}")
+                    keep += vk
             log(f"  agent: FINAL after {step + 1} turns, {len(keep)} lines")
             return keep
         if code is None:

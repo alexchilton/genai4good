@@ -52,6 +52,14 @@ def test_split_keeps_not_available_and_drops_typed():
     assert [c for *_, c in keep][0] == "a = 23" and len(keep) == 2 and [c for *_, c in bad] == ["b = 32"]
 
 
+def test_dropped_line_keeps_its_verdict_only():
+    got = ca._final("FINAL:\nNew net total = 126,151 [f]\nPasses 125,000 benchmark = Yes (126,151 >= 125,000) [f]\n"
+                    "Above 130,000 = No [f]\nAbove 999 = Yes [f]", [])
+    _, bad = ca.split_backed(got, "benchmark 125,000; 130,000")
+    kept = [c for *_, c in ca.verdict_only(bad, "benchmark 125,000; 130,000")]
+    assert kept == ["Passes 125,000 benchmark = Yes"]          # no number kept; 'Above 999' has an unbacked claim
+
+
 def test_salvage_unterminated_fence_and_bare_code():
     assert ca.salvage_code("```python\nprint(1)\n```").strip() == "print(1)"
     assert ca.salvage_code("```python\nx = 2\nprint(x)").strip() == "x = 2\nprint(x)"
