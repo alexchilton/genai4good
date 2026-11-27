@@ -6,6 +6,16 @@ This file answers those points in that order.
 Lines marked **TO FILL (Alex)** or **TO FILL (teammate)** still need their owner.
 Update the commit, the submission names and the numbers when the two final submissions are selected.
 
+## 0. OPEN (2026-11-27): this file still describes the Qwen2.5-3B pipeline, not the team best
+
+The team best (board 0.634696, `subs/t6_mcpm_r_final.md`, Tanmay, 26 Nov) runs MiniCPM5-2B with the LoRA `mcpm_ag1` and the code agent (refusal gate, commit dabf776, merged into main 2026-11-27 via PR #2).
+If it is selected, sections 1, 3, 4 and 5 must describe it. Questions only Tanmay can answer (**TO FILL (Tanmay)**):
+- Exact base checkpoint (HF id and revision), its total parameter count, and the LoRA's rank and size; is the merged model still "one model in the 3B class"?
+- Where the LoRA's training traces came from: which questions (Train only, or also Test/pack questions?), which teacher (the 27B named in docs/harness_audit_2026-11-26.md: model id and licence), and the script and commit that produced them. Section 5 (Train/Test separation) depends on this answer.
+- Calls and tokens per question with the code agent on (the 15 calls / 12,000 tokens rule): which log shows the maximum over the 600 rows.
+- The code agent's sandbox: what it may import and read (for section 2 and the code review).
+- The command that rebuilds `subs/t6_mcpm_r_final.md` from a clean checkout (section 6).
+
 ## 1. Team and submissions
 
 - Zindi team alex_zindis: Alex Chilton (Zindi ID alexchilt) and Tanmay Mohan (Zindi ID OrDant).
