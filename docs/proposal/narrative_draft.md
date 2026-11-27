@@ -1,6 +1,6 @@
-# Narrative proposal, draft 1 (Pristina transit)
+# Narrative proposal, draft 2 (Pristina transit)
 
-Draft written 2026-11-10 by the agent for Alex and the teammate to correct.
+Draft 1 written 2026-11-10 by the agent; draft 2 2026-11-27 (Tanmay's MiniCPM5-2B code agent, board 0.635, folded in). For Alex and Tanmay to correct.
 Questions and limits: `docs/competition/proposal_questions.md`. Deadline: 13 December 2026, 23:59 EST, on the IEEE Funding Portal.
 Character counts come from `docs/proposal/count.py` (run it after every edit; the portal counts characters, spaces included).
 `[CHECK]` marks a fact the agent could not verify from the repo; the owner must confirm or replace it before pasting.
@@ -83,7 +83,7 @@ Our approach differs in four ways.
 1. Compute, then write. The model plans typed operations constrained by a JSON schema and writes from their results; it never generates a figure.
 2. A checker on every answer. Each number in a draft must match a computed fact, or the sentence is removed or redrafted.
 3. Honest abstention. When the sources do not establish an answer the assistant says what is missing, building on GENIE.AI's abstention guardrail.
-4. Small and local. Our assessment pipeline runs with one 3-billion-parameter model on one GPU within 15 model calls per question, so it fits modest municipal hardware and keeps the cost of a pilot low.
+4. Small and local. Our assessment solution runs one model of about 2.5 billion parameters (MiniCPM5-2B, Apache-2.0, fine-tuned with LoRA) on one GPU, within the challenge's model-call limit, so it fits modest municipal hardware and keeps a pilot cheap.
 The flags run without a model at all, so they stay deterministic and easy to audit.
 We add this as a fact-tool route inside GENIE.AI's ChatQnA, so the city keeps GENIE.AI's login, translation, retrieval and monitoring, and other GENIE.AI deployments can reuse the transit layer.
 <!-- end -->
@@ -92,7 +92,7 @@ We add this as a fact-tool route inside GENIE.AI's ChatQnA, so the city keeps GE
 
 <!-- section: feasibility 1500 -->
 Much of the core exists today.
-Our Zindi solution already has the plan-execute-check-write loop, GTFS route and service-day readers, the number checker and a regression gate, all under the MIT licence.
+Our Zindi solution already has the plan-execute-check-write loop, GTFS route and service-day readers, a sandboxed code agent for questions no reader covers, the number checker and a regression gate, all under the MIT licence.
 Plan within the challenge timeline:
 Sprint (Phase 2): agree the source list, access terms and the first 50 planner questions with expected answers with the Mobility Department; deploy GENIE.AI on a test server.
 Prototype (Phase 3): connectors for schedules, GPS and complaints; the fact engine; the three flag types; Albanian and Serbian checks with planners; accuracy measured on the agreed questions.
@@ -115,7 +115,7 @@ Tanmay Mohan studies computer science (B.Tech, Plaksha University, 2024-2028).
 As a research intern at IIT Bombay and Tata Memorial Centre, Tanmay built a pipeline that turns a legacy hospital portal's records and PDF reports into structured text for more than 6,500 patients: rules first, an LLM fallback, schema validation and human review.
 Tanmay placed 15th of 3,950 teams in Kaggle's Gemma 4 coding-agent competition, with an evaluation harness on vLLM that separates real gains from leaderboard noise, and has merged fixes in pandas, statsmodels and Valkey.
 In this challenge Tanmay built the PDF table extraction, the fact modules for tree inventories, utility series and panel data, and a paraphrase test that checks whether our rules still hold when a question is asked differently.
-Together we built the Zindi technical assessment solution: one small local model, more than twenty Python fact modules for file families such as GTFS, spreadsheets, GeoJSON, rasters, point clouds, IFC building models and scanned PDFs, a writer that is checked against computed facts, and a test suite that gates every change.
+Together we built the Zindi technical assessment solution: one small local model, more than twenty Python fact modules for file families such as GTFS, spreadsheets, GeoJSON, rasters, point clouds, IFC building models and scanned PDFs, a sandboxed code agent for the questions the modules cannot answer, a writer checked against computed facts, and a test suite that gates every change. It scored 0.635 on the public board.
 We work in the open: every change is committed with its measured effect, and failed ideas are recorded with their numbers.
 We are ready to work with the Mobility Department in the sprint, adapt to their sources and terms, and keep the planners' judgement at the centre of the tool.
 <!-- end -->
@@ -164,7 +164,7 @@ The stop and route network is stored as a graph in ArangoDB, which GENIE.AI alre
 Complaint text is chunked, labelled and embedded by GENIE.AI's dataprep so it can be retrieved by meaning as well as by stop and route.
 
 Models.
-LLM: an Apache-2.0 model served by vLLM, for example a Qwen3 model sized to the city's GPU [CHECK: final choice in the sprint]. Our assessment model (Qwen2.5-3B) is under a research licence, so we will not use it in the pilot.
+LLM: an Apache-2.0 model served by vLLM. Our assessment model, MiniCPM5-2B fine-tuned with LoRA on agent traces, is Apache-2.0 and can be used in the pilot; in the sprint we compare it with a larger Apache-2.0 model sized to the city's GPU on the agreed planner questions.
 Embedding and reranker: GENIE.AI's defaults (bge-large-en-v1.5 and bge-reranker-v2-m3), on English text after GENIE.AI's translation step.
 Translation: GENIE.AI's translation stage between Albanian or Serbian and English; route, stop and place names are protected from translation [CHECK: GENIE.AI's coverage of Albanian and Serbian, to test in the sprint].
 
@@ -174,6 +174,7 @@ Request flow.
 3. Plan: the model returns up to a few typed operations (for example: filter stops by neighbourhood, compute weekday headway by hour, count complaints by route and month). A JSON schema limits every field to values the fact store knows, so a plan cannot name a route, column or operation that does not exist.
 4. Execute: the fact engine runs the plan in Python and returns numbered facts, each with its source, record and time window.
 If the question needs complaint text, ChatQnA's native retrieval and reranking add the top passages.
+If no typed operation covers the question, a code agent writes Python that runs in a separate sandboxed process with a time limit, fixed seeds and a frozen date; a value counts only if the code prints it.
 5. Write: the model writes the answer from the numbered facts only.
 6. Check: every number in the draft must match a fact; a sentence that fails is redrafted once, then removed. Every claim carries a link to its source record.
 7. If the facts cannot answer the question, the assistant says what is missing (for example: no GPS data for that line before May) instead of guessing, using GENIE.AI's abstention setting.
@@ -186,7 +187,7 @@ Each flag lists its evidence and threshold, and the planner can ask the assistan
 
 Design choices.
 Compute, then write: transit questions are mostly about numbers, and models are unreliable at counting and arithmetic; computed facts make the answer as reliable as the data.
-Typed plans under a schema: the model chooses among operations instead of writing free code, which keeps execution safe and predictable.
+Typed plans first: the model chooses among operations, which keeps most execution safe and predictable; the sandboxed code agent covers the rest and its results pass the same checker.
 Small local model: the reasoning lives in the fact engine, so a small model is enough to plan and write. This keeps hardware and running costs low for the city.
 GENIE.AI as the base: the city gets single sign-on, translation, retrieval, monitoring and a maintained open-source platform; we add one tool route instead of a parallel system.
 
@@ -201,7 +202,7 @@ Security.
 Everything runs on the municipality's servers; no data goes to an outside API.
 Access is through Keycloak roles; connectors have read-only credentials; complaint text is redacted before storage.
 Every query, plan, fact and answer is logged for audit, with access to the log limited to administrators.
-The model cannot run arbitrary code or queries, only the typed operations in the schema.
+Model-written code runs only in the sandboxed worker, with read-only access to the fact store and no network access in the pilot deployment; every run is logged.
 
 Stability.
 Services run as containers under GENIE.AI's Docker Compose or Swarm deployment, with its health checks and OpenTelemetry traces for each step.

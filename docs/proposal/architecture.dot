@@ -14,6 +14,7 @@ digraph G {
     pii   [label="PII redaction\n(complaints)", fillcolor="#fde0c5"];
     store [label="Transit fact store\nstops/routes graph + time tables", fillcolor="#fde0c5", shape=cylinder];
     ops   [label="Fact engine\ntyped operations: headway, coverage,\nrunning-time deviation, complaint counts", fillcolor="#fde0c5"];
+    code  [label="Code agent (sandboxed worker)\nonly where no typed operation fits;\ntime limit, fixed seeds, no network", fillcolor="#fde0c5"];
     flags [label="Route-review flag job\n(scheduled, no LLM)", fillcolor="#fde0c5"];
     check [label="Number and citation checker\nevery figure must match a computed fact", fillcolor="#fde0c5"];
     evalg [label="Evaluation gate\nplanner questions with expected answers", fillcolor="#fde0c5"];
@@ -41,6 +42,7 @@ digraph G {
   chat -> ops [label="2 run plan"];
   chat -> ret -> adb; chat -> rr;
   chat -> check [label="4 verify draft"];
+  chat -> code [label="2b fallback", style=dashed]; code -> store [label="read-only", style=dotted];
   gtfs -> conn; gps -> conn; trf -> conn; cmp -> pii -> conn;
   conn -> store; ops -> store; flags -> store; flags -> ui [label="flags with evidence links"];
   pii -> prep [label="complaint text"]; prep -> emb -> adb; prep -> llm [style=dotted];
