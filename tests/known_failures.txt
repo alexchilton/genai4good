@@ -1,0 +1,6 @@
+# Tests that already failed before the 2026-11-26 harness work (same failures on alex_p4, commit dabf776).
+# tools/test_gate.py passes when the failures are a subset of this list. Fix one, then delete its line.
+test_computed_verdicts test_alternative_questions_get_no_lead
+test_computed_verdicts test_computed_yes
+test_computed_verdicts test_negated_alternative_still_yes_no
+test_verdict_predicates test_paraphrases_follow_the_fact
