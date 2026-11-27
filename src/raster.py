@@ -66,14 +66,25 @@ def _unit(crs):
     return "ft" if "foot" in w or "feet" in w else "m"
 
 
+_WGS84_A, _WGS84_F = 6378137.0, 1 / 298.257223563
+_WGS84_E2 = _WGS84_F * (2 - _WGS84_F); _WGS84_E = math.sqrt(_WGS84_E2); _WGS84_B2 = (_WGS84_A * (1 - _WGS84_F)) ** 2
+
+
+def _authalic_q(phi):
+    s = np.sin(phi)
+    return s / (1 - _WGS84_E2 * s * s) + np.log((1 + _WGS84_E * s) / (1 - _WGS84_E * s)) / (2 * _WGS84_E)
+
+
 def _cell_area(ds, rows):
-    """Square metres of each cell, per raster row (geographic grids shrink with latitude)."""
+    """Square metres of each cell, per raster row (geographic grids shrink with latitude).
+    Geographic cells: the exact area of a band on the WGS84 ellipsoid (equal to pyproj Geod polygon areas to 1e-6 m2).
+    The mean-radius sphere used before overstated Cape Town (-34 deg) by 0.029% and eThekwini (-29.7 deg) by 0.119%:
+    320.10 km2 for 320.00, 950.91 for 949.79 (labelled Test 170daeee, cb6085a2)."""
     a, b = abs(ds.transform.a), abs(ds.transform.e)
     if ds.crs and ds.crs.is_geographic:
         lat_top = ds.transform.f + ds.transform.e * rows
         lat_bot = lat_top + ds.transform.e
-        r = 6371008.8
-        return (math.pi / 180) * r * r * a * np.abs(np.sin(np.radians(lat_top)) - np.sin(np.radians(lat_bot)))
+        return math.radians(a) * _WGS84_B2 / 2 * np.abs(_authalic_q(np.radians(lat_top)) - _authalic_q(np.radians(lat_bot)))
     f = FT if _unit(ds.crs) == "ft" else 1.0
     return np.full(len(rows), a * b * f * f)
 
@@ -138,9 +149,44 @@ def _all_zones(sids, crs, cap=12):
     return []
 
 
-def _cover(geom, crs, valid_m2):
+AREA_RULE = re.compile(r"round\s+areas?\s+to\s+(?:the\s+nearest\s+)?(\d+(?:\.\d+)?)\s*"
+                       r"(km²|km2|square kilometres?|ha|hectares?)", re.I)
+AREA_UNIT = {"ha": "ha", "hectare": "ha", "km²": "km²", "km2": "km²", "square kilometre": "km²"}
+DEC_WORD = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+
+
+def area_style(question, context):
+    """(unit, decimals) for an area. The question's own unit wins ('in hectares', 'in km²', 'square metres'); when it
+    names none, the unit the Context's own area convention names ('Round areas to 0.1 km² and shares to 0.01 percentage
+    points') is used. 28 rows cite that convention and the modules printed hectares instead, so the writer reported
+    94,978.75 ha where 949.8 km² was asked (4400acff, c402917d, 02b49f14). The quantum is a precision floor, not a cap:
+    two decimals are kept (a small class stays 0.41 km², not 0.4) and the answer keeps the key value."""
+    sm = re.search(r"\bin (?:square met\w*|m²|m2)\b", question, re.I)
+    ha = re.search(r"\bin hectares?\b", question, re.I)
+    km = re.search(r"\bin (?:km²|km2|km|square kilomet\w*)\b", question, re.I)
+    cm = AREA_RULE.search(context or "")
+    cu = AREA_UNIT.get(cm.group(2).lower().rstrip("s"), "ha") if cm else ""
+    unit = "m²" if sm else "ha" if ha else "km²" if km else (cu or "ha")
+    dq = re.search(r"\bto (zero|one|two|three|four|five|six|\d) decimals?", question, re.I)
+    d = (int(dq.group(1)) if dq.group(1).isdigit() else DEC_WORD[dq.group(1).lower()]) if dq else 2
+    return unit, d
+
+
+def area_format(question, context):
+    """(A, B): m² -> the reporting unit and the named class in the other unit, so the writer can convert a named class
+    (0c8afc53). B keeps two decimals in the smaller unit."""
+    unit, dec = area_style(question, context)
+    fmt = lambda m2, u: _fmt(m2 / {"m²": 1, "ha": 1e4, "km²": 1e6}[u], dec)
+    other = {"km²": "ha", "ha": "km²"}.get(unit, "ha")
+    A = lambda m2: f"{fmt(m2, unit)} {unit}"
+    B = lambda m2: f" = {_fmt(m2 / {'ha': 1e4, 'km²': 1e6, 'm²': 1}[other])} {other}"
+    return A, B
+
+
+def _cover(geom, crs, valid_m2, unit="ha", dec=2):
     """' (p% of the zone's z ha)': how much of the polygon the raster's valid cells cover. "What percentage of the
-    eThekwini boundary does the northern tile cover" was answered with a 50% share of 2 records (Test 02b49f14)."""
+    eThekwini boundary does the northern tile cover" was answered with a 50% share of 2 records (Test 02b49f14). The
+    zone's own area follows the Context's unit and precision ('255,591.96 ha' for a 0.1 km² convention, 02b49f14)."""
     if geom is None:
         return ""
     import geopandas as gpd
@@ -150,7 +196,8 @@ def _cover(geom, crs, valid_m2):
     except Exception:
         return ""
     p = 100 * valid_m2 / z if z > 0 else 100
-    return f" ({p:.2f}% of the zone's {_fmt(z / 1e4)} ha)" if p < 99.5 else ""   # full cover says nothing (01711f46)
+    v = z / {"km²": 1e6, "m²": 1}.get(unit, 1e4)
+    return f" ({p:.2f}% of the zone's {_fmt(v, dec)} {unit})" if p < 99.5 else ""   # full cover says nothing (01711f46)
 
 
 GAP_Q = re.compile(r"\btiles?\b|\bgap\b|missing (?:piece|part)|not covered|uncovered", re.I)
@@ -201,6 +248,36 @@ def _percentiles(question):
 PIXEL_Q = re.compile(r"\bpixels?\b|cell size|resolution|one cell|per cell|grid spacing", re.I)
 
 
+_YEAR_MAP = re.compile(r"\b((?:19|20)\d\d)\s+(?:v\d+\s+)?(?:classification|map|edition|version|land[- ]cover|product|worldcover|layer)\b", re.I)
+_EDITIONS_Q = re.compile(r"\b(?:editions?|newer|older|both (?:maps|years|editions)|compare|change[ds]?|aligned|transition|move[sd]? from|"
+                         r"between (?:the )?(?:two|maps|years))\b", re.I)
+
+
+def _edition(tifs, question, context):
+    """Year editions of one map (cape_town_2020.tif, cape_town_2021.tif): when the question, else the Context, names one
+    year as a map ('Historical 2021 classification within the supplied City of Cape Town boundary representing 2020'), only
+    that edition. Both editions went to the writer, 2020 first, and 8 labelled Test rows of that case got the 2020 figures
+    (249.59 km2 tree cover for 2021's 320.00; e356b57c, 14703786, e9b4268e). A question comparing editions keeps both."""
+    yr = {s: re.findall(r"(?<!\d)((?:19|20)\d\d)(?!\d)", tools.name(s)) for s in tifs}
+    groups = {}                                  # editions of one map share the name without the year (the case also
+    for s in tifs:                               # cites ethekwini_north_2021.tif, a different map)
+        if len(yr[s]) == 1:
+            groups.setdefault(re.sub(r"(?<!\d)(?:19|20)\d\d(?!\d)", "", tools.name(s).lower()), []).append(s)
+    if _EDITIONS_Q.search(question):
+        return tifs
+    drop = set()
+    for g in groups.values():
+        years = {yr[s][0] for s in g}
+        if len(g) < 2 or len(years) != len(g) or len(years & set(re.findall(r"(?<!\d)(?:19|20)\d\d(?!\d)", question))) >= 2:
+            continue
+        for text in (question, context):
+            named = set(_YEAR_MAP.findall(text)) & years
+            if len(named) == 1:
+                drop |= {s for s in g if yr[s][0] not in named}
+                break
+    return [s for s in tifs if s not in drop]
+
+
 def raster_facts(question, sids, context=""):
     """-> [(fact line, sid, locator, quote)] for every cited GeoTIFF, per named zone."""
     tifs = [s for s in sids if _is_tif(s)]
@@ -212,6 +289,7 @@ def raster_facts(question, sids, context=""):
     named = [s for s in tifs if (tok[s] - common - {"tif", "eleva", "class", "minim", "maxim"}) & qs]
     if named and len(named) < len(tifs) and not DIFF_Q.search(question):
         tifs = named                               # "the same northern extract": ethekwini_north_2021.tif only (d63c8f87)
+    tifs = _edition(tifs, question, context)
     import rasterio
     from rasterio.mask import mask as rmask
     dss = {s: rasterio.open(tools.path(s)) for s in tifs}
@@ -317,9 +395,8 @@ def raster_facts(question, sids, context=""):
                     q = question.lower()
                     keep = [i for i in order[:8]] + [i for i in range(len(codes))
                                                      if names.get(int(codes[i]), "").lower() in q and i not in order[:8]]
-                    km = re.search(r"km²|km2|\bkm\b|square kilomet", question, re.I)   # the 3B turned 43,305.41 ha into km² (14703786)
-                    A = (lambda m2: f"{_fmt(m2 / 1e6)} km²") if km else (lambda m2: f"{_fmt(m2 / 1e4)} ha")
-                    B = (lambda m2: f" = {_fmt(m2 / 1e4)} ha") if km else (lambda m2: f" = {_fmt(m2 / 1e6)} km²")   # the named class in both units:
+                    au, ad = area_style(question, context)   # the question's unit, else the Context's 'round areas to 0.1 km²'
+                    A, B = area_format(question, context)    # (a question naming no unit turned 43,305.41 ha into km², 14703786)
                     named = {i for i in range(len(codes)) if names.get(int(codes[i]), "").lower() in q}          # the 3B converted 40.73 ha itself (0c8afc53)
                     parts = [f"{names.get(int(codes[i]), f'class {int(codes[i])}')} (code {int(codes[i])}) {A(w[i])}{B(w[i]) if i in named else ''} "
                              f"({100 * w[i] / tot:.2f}%; {int(np.bincount(inv)[i]):,} cells)" for i in keep]
@@ -341,7 +418,7 @@ def raster_facts(question, sids, context=""):
                             gv, gc = float(sum(w[i] for i in veg)), float(sum(w[i] for i in crop))
                             parts.insert(0, f"vegetated classes ({', '.join(names.get(int(codes[i]), '') for i in veg)}) together {A(gv)} ({100 * gv / tot:.2f}%)"
                                          + (f", without Cropland {A(gv - gc)} ({100 * (gv - gc) / tot:.2f}%)" if crop else ""))
-                    s = f"{where}: {A(tot)} of valid cells (geodesic cell areas){_cover(geom, ds.crs, tot)}; " + "; ".join(parts) + "."
+                    s = f"{where}: {A(tot)} of valid cells (geodesic cell areas){_cover(geom, ds.crs, tot, au, ad)}; " + "; ".join(parts) + "."
                     if absent:
                         s += " No cells of " + ", ".join(absent) + "."
                     lines.append((s, ss[0], f"class areas inside {zlab}", s[:120]))

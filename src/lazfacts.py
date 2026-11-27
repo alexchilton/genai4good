@@ -131,6 +131,25 @@ def zone_facts(question, sids, s, sid, name, dec):
     return out
 
 
+def _crs_parts(sid):
+    """'; horizontal: NAD83(2011) / Washington North (ftUS), EPSG:6597, US survey foot; vertical: NAVD88 height (ftUS),
+    EPSG:6360, US survey foot' for a compound CRS. One compound name ('A + B') was copied as one system when the question
+    asked for the two kept apart (2f7e8409); a header read only."""
+    import laspy
+    try:
+        with laspy.open(tools.path(sid)) as rd:
+            crs = rd.header.parse_crs()
+    except Exception:
+        return ""
+    if crs is None or not crs.is_compound:
+        return ""
+    parts = []
+    for what, c in zip(("horizontal", "vertical"), crs.sub_crs_list):
+        e = c.to_epsg()
+        parts.append(f"{what}: {c.name}" + (f", EPSG:{e}" if e else "") + (f", {c.axis_info[0].unit_name}" if c.axis_info else ""))
+    return "; " + "; ".join(parts) + " (two systems, no single EPSG code for both)"
+
+
 def laz_facts(question, sids, dec=2):
     """-> [(fact line, sid, locator, quote)] for every cited LAZ file."""
     out = []
@@ -153,7 +172,7 @@ def laz_facts(question, sids, dec=2):
                     f"{s['creation_date'] or 'blank'} (the file's creation, not necessarily the flight); x {s['mins'][0]:,.2f} to {s['maxs'][0]:,.2f}, "
                     f"y {s['mins'][1]:,.2f} to {s['maxs'][1]:,.2f}, z {s['mins'][2]:,.2f} to {s['maxs'][2]:,.2f} ({unit}"
                     + (f"; z = {s['mins'][2] * k:,.2f} to {s['maxs'][2] * k:,.2f} m" if k != 1.0 else "") + "); "   # e7c1c500
-                    f"CRS {s.get('crs') or 'none recorded'}.", sid, f"{name}, header", f"points {n}, created {s['creation_date']}"))
+                    f"CRS {s.get('crs') or 'none recorded'}{_crs_parts(sid)}.", sid, f"{name}, header", f"points {n}, created {s['creation_date']}"))
         if re.search(r"rectangle|extent|extrema|bounding|density|per square", q):
             out.append((f"{name} x/y rectangle from the header extrema: {_fmt(dx)} m by {_fmt(dy)} m = {_fmt(area)} m2; "
                         f"{n:,} records / {_fmt(area)} m2 = {n / area:.{max(dec, 4)}f} records per m2 (a mean over the rectangle, "

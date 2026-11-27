@@ -111,7 +111,9 @@ Alex Chilton [CHECK: one sentence on current role and employer, if employer rule
 Alex builds on-premises LLM assistants in industry: retrieval over internal documents, vLLM serving, tool-calling agents and relevance filters that take the language model out of the hot path [CHECK].
 Alex competes on Kaggle and other platforms in machine learning and optimisation, with medal-level public notebooks [CHECK: rank or medals to cite].
 [CHECK: Alex's MSc or academic work, if relevant].
-Tanmay Mohan [CHECK: background, studies, transport or domain experience].
+Tanmay Mohan studies computer science (B.Tech, Plaksha University, 2024-2028).
+As a research intern at IIT Bombay and Tata Memorial Centre, Tanmay built a pipeline that turns a legacy hospital portal's records and PDF reports into structured text for more than 6,500 patients: rules first, an LLM fallback, schema validation and human review.
+Tanmay placed 15th of 3,950 teams in Kaggle's Gemma 4 coding-agent competition, with an evaluation harness on vLLM that separates real gains from leaderboard noise, and has merged fixes in pandas, statsmodels and Valkey.
 In this challenge Tanmay built the PDF table extraction, the fact modules for tree inventories, utility series and panel data, and a paraphrase test that checks whether our rules still hold when a question is asked differently.
 Together we built the Zindi technical assessment solution: one small local model, more than twenty Python fact modules for file families such as GTFS, spreadsheets, GeoJSON, rasters, point clouds, IFC building models and scanned PDFs, a writer that is checked against computed facts, and a test suite that gates every change.
 We work in the open: every change is committed with its measured effect, and failed ideas are recorded with their numbers.
@@ -126,7 +128,7 @@ https://github.com/alexchilton/genai4good (our Zindi technical assessment soluti
 
 ### CVs
 
-One per member, PDF, at most 5 MB. [CHECK: Alex has multilingual CV PDFs from an earlier session; Tanmay to supply theirs]
+One per member, PDF, at most 5 MB. Tanmay's CV: received 2026-11-24 (1 page, 46 KB; kept outside the repo). [CHECK: Alex's CV PDF to pick]
 
 ### Team roles
 

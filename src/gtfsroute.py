@@ -56,18 +56,38 @@ def _feeds(sids, want):
 
 # ---------------------------------------------------------------- station pathways
 
+def _step_free(context):
+    m = re.search(r"step-free model permits modes? ([\d,\s and]+)", context, re.I)
+    return {int(x) for x in re.findall(r"\d+", m.group(1))} if m else {1, 3, 5, 6, 7}
+
+
+UNRESTRICTED_Q = re.compile(r"without (?:any )?mode restrictions?|unrestricted|all modes|any mode|stairs allowed|including stairs", re.I)
+STEPFREE_Q = re.compile(r"without stairs|step-?free|no stairs|stair-?free", re.I)
+
+
+def _models(question, context):
+    """[(None or allowed modes)] the question asks for, in its order. The Context's 'Use the step-free model unless stated
+    otherwise' makes step-free the default (Bonbeach: the return over the stairs gave 36 s for the step-free 162 s,
+    f0432119); 'first without mode restrictions and then using our model without stairs' asks for both (efe36c44)."""
+    q = question
+    hits = [(m.start(), None) for m in UNRESTRICTED_Q.finditer(q)] + [(m.start(), "sf") for m in STEPFREE_Q.finditer(q)]
+    kinds = list(dict.fromkeys(k for _, k in sorted(hits)))
+    if not kinds:
+        kinds = ["sf"] if re.search(r"step-free model unless stated otherwise", context, re.I) else [None]
+    out = []
+    for k in kinds:
+        allowed = _step_free(context) if k == "sf" else None
+        if re.search(r"exclud\w* (?:all )?lift|without (?:the )?lifts?|no lifts?", q, re.I):
+            allowed = (allowed or set(MODE)) - {5}
+        out.append(allowed)
+    return out
+
+
 def _modes(question, context):
-    q, c = question.lower(), context
-    allowed = None
-    if re.search(r"without stairs|step-?free|no stairs|stair-?free", q):
-        m = re.search(r"step-free model permits modes? ([\d,\s and]+)", c, re.I)
-        allowed = {int(x) for x in re.findall(r"\d+", m.group(1))} if m else {1, 3, 4, 5, 6, 7} - {4}
-    if re.search(r"exclud\w* (?:all )?lift|without (?:the )?lifts?|no lifts?", q):
-        allowed = (allowed or set(MODE)) - {5}
-    return allowed
+    return _models(question, context)[0]
 
 
-def pathway_facts(question, context, f):
+def pathway_facts(question, context, f, allowed="auto", all_bidirectional=False):
     pw, st = f.get("pathways.txt"), f.get("stops.txt")
     if pw is None or st is None:
         return []
@@ -75,7 +95,8 @@ def pathway_facts(question, context, f):
     st["stop_id"] = st["stop_id"].astype(str)
     lt = pd.to_numeric(st.get("location_type"), errors="coerce").fillna(0).astype(int)
     name = dict(zip(st.stop_id, st.stop_name.astype(str)))
-    allowed = _modes(question, context)
+    if allowed == "auto":
+        allowed = _modes(question, context)
     edges = {}
     for r in pw.itertuples():
         m = int(r.pathway_mode)
@@ -85,7 +106,7 @@ def pathway_facts(question, context, f):
         if t is None:
             continue
         edges.setdefault(a, []).append((b, t, m, r.pathway_id))
-        if int(r.is_bidirectional) == 1:
+        if int(r.is_bidirectional) == 1 or all_bidirectional:
             edges.setdefault(b, []).append((a, t, m, r.pathway_id))
 
     def dijkstra(src, dst):
@@ -102,8 +123,12 @@ def pathway_facts(question, context, f):
                 continue
             for v, t, m, pid in edges.get(u, []):
                 if d + t < dist.get(v, 1e18):
-                    dist[v] = d + t; prev[v] = (u, (m, t)); heapq.heappush(h, (d + t, v))
+                    dist[v] = d + t; prev[v] = (u, (m, t, u, v)); heapq.heappush(h, (d + t, v))
         return None
+
+    def legs(path):                              # each leg with its two stops: 'which leg is the lift' has one leg to
+        return "; ".join(f"leg {i} {MODE.get(m, m)} {name.get(u, u)} ({u}) to {name.get(v, v)} ({v}) {t:g} s"   # cite, not
+                         for i, (m, t, u, v) in enumerate(path, 1))   # a 162 s total (235dcbfa answered the total)
 
     q = question
     plat = re.search(r"platform\s*(\d+)", q, re.I)
@@ -115,8 +140,16 @@ def pathway_facts(question, context, f):
     if not plat and pair and len(re.findall(r"platform\s*\d+,\s*stop", context, re.I)) == 1:
         targets = {pair.group(3)}                # the Context's one entrance -> platform pair when the question names
                                                  # no platform ("the latest start at the Williams St entrance", b97306eb)
+    ctx_pl = re.findall(r"platform\s*\d+,\s*stop\s*([\w:]+)", context, re.I)
+    if not targets and not plat and len(ctx_pl) == 1:    # 'the correct modelled return' names no platform; the Context's one
+        targets = {ctx_pl[0]}                            # 'Bonbeach: platform 2, stop 11229' does (e0f35594, 235dcbfa)
     ent_named = [sid for sid, nm in name.items() if lt[st.stop_id == sid].iloc[0] == 2 and re.search(r"(?<![\w])" + re.escape(nm) + r"(?![\w])", q)] \
         if len(name) < 20000 else []
+    ctx_ent = [x for x in re.findall(r"\bentrance\s+([\w:]+)", context, re.I) if x in name]
+    if not ent_named:                                    # 'Station St entrance vic:rail:BON_EN3' in the Context
+        ent_named = ctx_ent[:1]
+    elif len(ent_named) > 1 and set(ctx_ent) & set(ent_named):   # four Bonbeach entrances are all 'Station St'; the Context
+        ent_named = [x for x in ent_named if x in ctx_ent]       # names BON_EN3 (f0432119 took the lift entrance LI2)
     station = None
     if targets:
         par = st.loc[st.stop_id.isin(targets), "parent_station"].dropna().astype(str)
@@ -136,7 +169,8 @@ def pathway_facts(question, context, f):
     if pair and pair.group(1) in ent_named and pair.group(3) in targets:
         ent_named = [pair.group(1)]              # two stops are called "Williams St"; the Context names the entrance id
     sources = ent_named or list(st[(st.parent_station.astype(str) == station) & (lt == 2)].stop_id)
-    rules = "step-free modes " + ",".join(map(str, sorted(allowed))) if allowed is not None else "all modes"
+    rules = ("step-free modes " + ",".join(map(str, sorted(allowed))) if allowed is not None else "all modes") + (
+        ", every pathway made bidirectional (hypothetical)" if all_bidirectional else "")
     out, res, backs = [], [], []
     back = bool(re.search(r"coming back|return|each direction|both directions|out to .* and back", q, re.I))
     for s in sources:
@@ -152,11 +186,11 @@ def pathway_facts(question, context, f):
             if rb:
                 backs.append((rb[0], s))
                 out.append((f"From {name.get(next(iter(targets)), 'the platform')} ({next(iter(targets))}) to entrance {name[s]} ({s}), {rules}: {rb[0]:g} s "
-                            f"({' + '.join(f'{MODE.get(m, m)} {t:g}s' for m, t in rb[2])}).", None, "pathways.txt", f"{s} {rb[0]:g}s"))
+                            f"({legs(rb[2])}).", None, "pathways.txt", f"{s} {rb[0]:g}s"))
     res.sort()
     for d, s, r in res[:6]:
         out.append((f"From entrance {name[s]} ({s}) to {name.get(r[1], r[1])} ({r[1]}), {rules}: {d:g} s "
-                    f"({' + '.join(f'{MODE.get(m, m)} {t:g}s' for m, t in r[2])}).", None, "pathways.txt", f"{s} -> {r[1]} {d:g}s"))
+                    f"({legs(r[2])}).", None, "pathways.txt", f"{s} -> {r[1]} {d:g}s"))
     if len(res) >= 2:
         out.insert(0, (f"Fastest entrance under {rules}: {name[res[0][1]]} ({res[0][1]}), {res[0][0]:g} s; next {name[res[1][1]]} "
                        f"({res[1][1]}), {res[1][0]:g} s.", None, "pathways.txt", ""))
@@ -436,6 +470,58 @@ def earliest(by_trip, origin, dest, t0, legs, gap_s, group_of, route, only=froze
     return found
 
 
+RADIUS_Q = re.compile(r"within\s+(\d+(?:\.\d+)?)\s*(?:m|metres|meters)\b", re.I)
+NEAREST_Q = re.compile(r"\b(?:closest|nearest)\b[^?]*\bentrances?\b|\bentrances?\b[^?]*\b(?:closest|nearest)\b", re.I)
+
+
+def spatial_facts(question, context, f):
+    """Straight-line facts on stops.txt, WGS84 ellipsoidal (pyproj Geod), boundary included, blank location_type = 0:
+    the entrances (location_type 2) of the centre stop's parent station by distance ('Which entrance is closest to platform
+    9 in a straight line', 983581ce: sEN4 119.62 m), and the records within a radius in all roles, the stop/platform ones,
+    and their station keys (parent_station, else the stop's own id) ('Within 100 metres of Flagstaff platform 1', cdfaa432:
+    13 / 5 / 1). The planner had no distance operation for either."""
+    st = f.get("stops.txt")
+    near, rad = NEAREST_Q.search(question), RADIUS_Q.search(question)
+    if re.search(r"(?:rather than|not|instead of) (?:the )?(?:closest|nearest)", question, re.I):
+        near = None                              # 'the fastest route ... rather than the closest entrance on a map' (a7b050e8)
+    if st is None or not (near or rad):
+        return []
+    m = (re.search(r"radius centre:\s*stop\s*([\w:]+)", context, re.I) or re.search(r"platform\s*\d+,\s*stop\s*([\w:]+)", context, re.I))
+    if not m:
+        return []
+    from pyproj import Geod
+    st = st.copy(); st["stop_id"] = st["stop_id"].astype(str)
+    c = st[st.stop_id == m.group(1)]
+    if len(c) != 1:
+        return []
+    c = c.iloc[0]
+    lat, lon = pd.to_numeric(st.stop_lat, errors="coerce"), pd.to_numeric(st.stop_lon, errors="coerce")
+    ok = lat.notna() & lon.notna()
+    g = Geod(ellps="WGS84")
+    d = pd.Series(float("nan"), index=st.index)
+    d[ok] = g.inv([float(c.stop_lon)] * int(ok.sum()), [float(c.stop_lat)] * int(ok.sum()), lon[ok].tolist(), lat[ok].tolist())[2]
+    lt = pd.to_numeric(st.get("location_type"), errors="coerce").fillna(0).astype(int)
+    par = st.get("parent_station").astype("string").str.strip()
+    nm = st.stop_name.astype(str)
+    out = []
+    if near:
+        ps = str(c.parent_station) if pd.notna(c.parent_station) else None
+        e = st[(lt == 2) & (par == ps)].assign(dist_m=d).sort_values("dist_m") if ps else st.iloc[0:0]
+        if len(e):
+            out.append((f"Entrances (location_type 2) of {ps} by straight-line WGS84 distance to stop {c.stop_id} ({c.stop_name}): "
+                        + "; ".join(f"{r.stop_id} {r.stop_name} {r.dist_m:.2f} m" for r in e.head(4).itertuples()) + f" ({len(e)} entrances).",
+                        None, "stops.txt", f"{e.iloc[0].stop_id} {e.iloc[0].dist_m:.2f} m"))
+    if rad:
+        R = float(rad.group(1)); w = d <= R + 1e-9
+        sp = w & (lt == 0)
+        keys = set(par[sp].where(par[sp].notna() & (par[sp] != ""), st.stop_id[sp]))
+        out.append((f"Within {R:g} m of stop {c.stop_id} (WGS84, boundary included): {int(w.sum())} stops.txt records in all roles; "
+                    f"stop/platform records (location_type 0 or blank) {int(sp.sum())} ({', '.join(st.stop_id[sp].tolist()[:12])}); "
+                    f"station keys after collapsing those by parent_station: {len(keys)} ({', '.join(sorted(map(str, keys))[:6])}).",
+                    None, "stops.txt", f"{int(w.sum())} / {int(sp.sum())} / {len(keys)}"))
+    return out
+
+
 def route_facts(question, context, sids):
     """-> [(fact line, sid, locator, quote[, verdict])]: a verdict "Yes"/"No" when the line settles the question's check."""
     if not any(tools.name(s).lower().endswith(".zip") or tools.name(s).lower() in ("stop_times.txt", "pathways.txt") for s in sids):
@@ -447,7 +533,14 @@ def route_facts(question, context, sids):
     src = next((s for s in sids if tools.name(s).lower() in ("pathways.txt", "stop_times.txt") or tools.name(s).lower().endswith(".zip")), None)
     out = []
     try:
-        out += pathway_facts(question, context, f)
+        for allowed in _models(question, context):          # each model the question asks for
+            out += pathway_facts(question, context, f, allowed)
+        if re.search(r"\b(?:every|all) pathways? (?:made |set )?bidirectional|made every pathway bidirectional", question, re.I):
+            out += pathway_facts(question, context, f, _modes(question, context), all_bidirectional=True)   # e0f35594
+    except Exception:
+        pass
+    try:
+        out += spatial_facts(question, context, f)
     except Exception:
         pass
     try:

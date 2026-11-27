@@ -368,9 +368,41 @@ def candidate_predicates(tables, question, limit=40):
             for v in t.df["row_label"].astype(str).unique()[:40]:
                 if v.strip():
                     cands.append((0, f"{t.tid}.row_label == {v.strip()!r}"))
+    cands = _one_column_per_number(cands, question)
     cands = sorted(set(cands), key=lambda x: (-x[0], x[1]))     # ties by text: a set's order changes per process
     keep = [c for n, c in cands if n > 0][:limit]
     return keep, keep + [c for n, c in cands if n == 0 and c not in keep][:120]
+
+
+def _column_named(col, question):
+    """The question names the column: its name as written, with spaces, or every word of it ('casualty_type 23',
+    'tree code 607')."""
+    q, name = question.lower(), str(col).lower().split(".")[-1]
+    parts = [w for w in re.split(r"[\W_]+", name) if len(w) >= 3]
+    return (re.search(r"(?<![\w])" + re.escape(name) + r"(?![\w])", q) is not None or name.replace("_", " ") in q
+            or bool(parts) and all(re.search(r"(?<![a-z])" + re.escape(w), q) for w in parts))
+
+
+def _one_column_per_number(cands, question):
+    """A number of the question that occurs in two or more columns is a filter only on a column the question names.
+    '308 pedestrian casualties' was offered as first_road_number == '308' and second_road_number == '308', 'casualty_type
+    23' also as police_force == '23' and age_of_casualty == '23', '29 February' as casual == '29' and cnt == '29'; the 3B
+    took them all, and the 0 rows they select became the answer (Test e8578025 '0 collisions', ae4f7601) or a useless
+    evidence line (about 11 of 80 structured transport rows). A year is a filter on a year or date column."""
+    by = {}
+    for n, c in cands:
+        pp = _parse_pred(c)
+        if n > 0 and pp and re.fullmatch(r"\d+(?:\.\d+)?", pp[2]) and pp[1] != "row_label":
+            by.setdefault(pp[2], []).append((n, c, pp[1]))
+    drop = set()
+    for v, group in by.items():
+        if len({col for _, _, col in group}) < 2:
+            continue
+        year = re.fullmatch(r"(?:19|20)\d\d", v) is not None
+        for n, c, col in group:
+            if not (_column_named(col, question) or year and re.search(r"year|date|yr", str(col), re.I)):
+                drop.add((n, c))
+    return [x for x in cands if x not in drop]
 
 
 def numbers(question):
@@ -484,7 +516,16 @@ def execute(op, tables):
         elif kind == "lookup":
             val = {"rows": rows.head(5).replace({np.nan: None}).to_dict("records"), "matching_rows": int(len(rows))}
         elif kind == "count_blank":
-            val = {"blank_or_null": int(_blank(col).sum()), "null": int(col.isna().sum()), "rows": int(len(rows))}
+            b = _blank(col)
+            val = {"blank_or_null": int(b.sum()), "null": int(col.isna().sum()), "rows": int(len(rows))}
+            lab = next((c for c in rows.columns if c != fld and rows[c].dtype.kind not in "biufcmM"
+                        and not _blank(rows[c]).all()), None)   # which rows: 'Which 2025 entry has no Previous Rating?' is
+            if lab is not None and 0 < b.sum() <= 15:            # Swan Leisure, not '1 record' (6676a336); 'which months are
+                labs = rows.loc[b, lab].astype(str).str.strip().tolist()                  # blank' (e19d4f2f)
+                tot = [x for x in labs if re.match(r"(?i)^(grand )?totals?\b|^sum\b|^yhteens|^gesamt|^summe", x)]
+                val["blank_labels"] = [x for x in labs if x not in tot]; val["label_field"] = lab
+                if tot:                                  # 'Totals' blank too: 8 blank months, not 9 (e19d4f2f)
+                    val["blank_total_rows"] = tot
         elif kind == "column_profile":          # a named column: populated rows, sum, total row, extremes (totals apart)
             lab = next((c for c in rows.columns if c != fld and rows[c].dtype.kind not in "biufcmM"), None)
             xs = pd.to_numeric(col, errors="coerce")
@@ -707,7 +748,7 @@ DATE_PART_Q = re.compile(r"\b(?:19|20)\d\d\b|\b(?:month|year)s?\b|\b(?:january|f
 FULL_Q = re.compile(r"\b(?:full|complete|fully populated|populated)\s+([\w-]+(?: [\w-]+)?)\s+column", re.I)
 TOTAL_CHECK_Q = re.compile(r"\b(?:adding|add up|summing|sum of) the (?:months|rows|values|entries)\b|\brecomput\w*\b|\btotals? row\b", re.I)
 PROFILE_Q = re.compile(r"\b(?:highest|lowest|peak|largest|smallest|maximum|minimum)\b(?: \w+){0,2} (?:entry|month|value|reading|row)\b", re.I)
-POSITIVE_Q = re.compile(r"\bstrictly positive\b|\bpositive values\b|\bgreater than (?:zero|0)\b|\babove (?:zero|0)\b|\bnon-?zero\b", re.I)
+POSITIVE_Q = re.compile(r"\bstrictly positive\b|\bpositive (?:values?|diameter|measurement|height|area|count|reading|number)s?\b|\bgreater than (?:zero|0)\b|\babove (?:zero|0)\b|\bnon-?zero\b", re.I)
 DAYS_Q = re.compile(r"\bhow many (calendar |working )?days\b", re.I)
 MOST_Q = re.compile(r"\bmost (common|frequent)\b|\bwhich \S+(?: \S+)? (?:appears|occurs) most\b|\bwhich \S+(?: \S+)? (?:has|have|had) the most\b", re.I)
 PCT_Q = re.compile(r"\b(what|which) (percentage|percent|share|proportion)\b|\bwhat % of\b", re.I)
@@ -1028,7 +1069,8 @@ def plan_and_run(row, sids, chat, budget, passages=(), log=print):
                  if lab.endswith(TOTAL_TAG) or set(re.findall(r"[a-z]+", w.lower())) - MEASURE_WORDS}
         # a sector row picked for "energy consumption" or "percentage growth" is the model mapping the measure, not a
         # sector the question names (4abd19dd: Sähkölämmitys, Liikenne); those words mean the total row
-    derived = {**auto_changes(tables, row["Question"], extra), **derive_changes(ops, tables, row["Question"])}
+    derived = {**auto_changes(tables, row["Question"], extra), **derive_changes(ops, tables, row["Question"]),
+               **cross_file_changes(ops, tables, row["Question"])}
     if derived:
         facts["changes_between_the_cells_read"] = derived
         loc = {t.locator: t for t in tables}
@@ -1217,6 +1259,54 @@ def _block(t):
 
 
 PERIOD = re.compile(r"^\s*(?:19|20)\d\d(?:\s*[/\u2013-]\s*\d{2,4})?(?:\s*\(\d+\))?\s*$")
+
+
+def cross_file_changes(ops, tables, question=""):
+    """The plan looked one record up by the same key in two year snapshots (certificates-2023.csv, certificates-2025.csv):
+    Python adds the change of each measure the question names between the earliest and latest year the question names.
+    derive_changes pairs cells within one table only, so 'the change in electricity intensity' at Central Library
+    (158.34 -> 259.07, +100.73) was never computed and the writer left it out (labelled Test f6242c9d; e1ade73c)."""
+    years = sorted(set(re.findall(r"(?<!\d)(?:19|20)\d\d(?!\d)", question)))
+    if len(years) < 2:
+        return {}
+    by = {t.tid: t for t in tables}
+    tyear = {}
+    for t in tables:
+        y = re.findall(r"(?<!\d)((?:19|20)\d\d)(?!\d)", tools.name(t.sid))
+        if len(y) == 1 and y[0] in years:
+            tyear[t.tid] = y[0]
+    hits = {}                                    # (key column, value) -> {year: (table, row index)}
+    for o in ops:
+        for p in o.get("where", []):
+            m = re.match(r"^\s*(\w+)\.(.+?)\s*==\s*(['\"])(.+)\3\s*$", p)
+            if not m or m.group(1) not in by:
+                continue
+            col, val = m.group(2).strip(), m.group(4)
+            for t in tables:                     # the same key in every snapshot, not only the one the plan named
+                if t.tid in tyear and col in t.df.columns:
+                    ix = t.df.index[t.df[col].astype(str).str.strip() == val.strip()]
+                    if len(ix) == 1:
+                        hits.setdefault((col, val), {})[tyear[t.tid]] = (t, ix[0])
+    qs = _stems(question)
+    out = {}
+    for (col, val), ys in hits.items():
+        if len(ys) < 2:
+            continue
+        ya, yb = min(ys), max(ys)
+        (ta, ia), (tb, ib) = ys[ya], ys[yb]
+        for c in ta.df.columns:
+            if c == col or c not in tb.df.columns or not (_stems(str(c)) & qs - {"numbe", "perce", "total", "chang"}):
+                continue
+            x = pd.to_numeric(pd.Series([ta.df.loc[ia, c]]).astype(str).str.replace(",", ""), errors="coerce").iloc[0]
+            y = pd.to_numeric(pd.Series([tb.df.loc[ib, c]]).astype(str).str.replace(",", ""), errors="coerce").iloc[0]
+            if pd.isna(x) or pd.isna(y):
+                continue
+            v = {"from": float(x), "to": float(y), "difference": float(y - x),
+                 "percent_change": float(100 * (y - x) / x) if x else None, "ratio": float(y / x) if x else None}
+            out[f"{tools.name(ta.sid)} -> {tools.name(tb.sid)} | {val}: {c} {ya} -> {yb}"] = dict(
+                stored=v, entity=val, measure=str(c), total=False, sheet=f"{tools.name(ta.sid)} and {tools.name(tb.sid)}",
+                periods=[ya, yb])
+    return out
 
 
 def derive_changes(ops, tables, question=""):

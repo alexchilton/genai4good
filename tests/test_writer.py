@@ -136,3 +136,14 @@ def test_stray_yes_no_lead_dropped_only_without_a_yes_no_part():
     assert drop_stray_lead("Check objectid 1 in each: is that a valid match?", "No. objectid 1 names different trees.").startswith("No. ")
     assert drop_stray_lead("Is the record complete?", "No. 12 rows are blank.").startswith("No. ")
     assert drop_stray_lead("How many trees are listed?", "No, the inventory lists none.") == "No, the inventory lists none."
+
+
+def test_arithmetic_rounds_half_up():
+    # 1123.5 x 2.67 is 2999.745; f"{x:.2f}" printed 2999.74 (the float just below), the label is 2999.75 (125fe809, HALF_UP).
+    text, _ = writer.repair_arithmetic("The energy is 1123.5 x 2.67 = 2999.74 kWh.", "F1. 1123.5 W", "for 2.67 MWh", log=lambda *a: None)
+    assert "= 2999.75 kWh" in text
+
+
+def test_guard_keeps_a_half_up_rounding_of_a_fact():
+    # A fact 2999.745 written as 2999.75 is the fact rounded, not an invented number; round() alone said 2999.74 and dropped it.
+    assert writer._numbers_ok("It uses 2999.75 kWh.", "F1. energy 2999.745 kWh", "") is None

@@ -9,6 +9,7 @@ import gtfsroute
 import gtfsservice
 import ifctables
 import inventoryfacts
+import keyfacts
 import lazfacts
 import layerfacts
 import loadseries
@@ -17,11 +18,13 @@ import needfacts
 import pairfacts
 import panelfacts
 import periodseries
+import proxyfacts
 import rangefacts
 import raster
 import recordfacts
 import simtable
 import stats19facts
+import techfacts
 import utilityseries
 import xmltables
 import zurichtrees
@@ -42,6 +45,7 @@ def computed_facts(row, sids, dec, log=print):
                      ("graphfacts", lambda: graphtables.graph_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # links, breakdowns
                      ("surfaces", lambda: graphtables.surface_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # 3D roofs
                      ("bboxes", lambda: graphtables.bbox_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # named records' rectangles
+                     ("graphrecords", lambda: graphtables.record_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # named records' cards
                      ("editions", lambda: xmltables.edition_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # two XML editions
                      ("budget", lambda: budgetfacts.budget_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # named costs
                      ("panel", lambda: panelfacts.panel_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # daily + hourly series
@@ -60,6 +64,10 @@ def computed_facts(row, sids, dec, log=print):
                      ("berlin", lambda: berlintrees.berlin_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # Berlin tree layers
                      ("utility", lambda: utilityseries.utility_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # eThekwini workbooks
                      ("pairs", lambda: pairfacts.pair_facts(row["Question"], sids, DECIMALS.get("n", 2))),   # complete column pairs
+                     ("keys", lambda: keyfacts.key_facts(row["Question"], sids, DECIMALS.get("n", 2))),
+                     ("keyoverlap", lambda: keyfacts.key_overlap(row["Question"], sids)),   # key sets of two or three tables
+                     ("tech", lambda: techfacts.tech_facts(row["Question"], sids)),   # encoding and decimal mark
+                     ("proxy", lambda: proxyfacts.proxy_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2))),   # area x intensity proxies   # multi-column keys, blank vs zero
                      ("grdf", lambda: grdffacts.grdf_facts(row["Question"], row["Context"], sids, DECIMALS.get("n", 2)))):   # GRDF monthly + annual
         try:
             lfacts += fn()

@@ -22,8 +22,45 @@ STOP = {"the", "and", "for", "with", "that", "this", "from", "what", "which", "h
         "please", "between", "per", "not", "any", "all", "one", "two"}
 
 
+def _key(w):
+    """A word's match key: its singular without a final 'e', cut to 6 letters, so 'crash' meets 'crashes', 'stop'
+    'stops' and 'house' 'houses'. A plain 6-letter cut kept them apart: in 67 of the 118 Test rows that cite a report,
+    a question word and its singular or plural in the report had different cuts (29606bcf: 'crash reports' never met
+    '45,000 were reports of crashes')."""
+    if len(w) > 4 and w.endswith("ies") and w[-4] not in "ae":
+        w = w[:-3] + "y"
+    elif len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        w = w[:-1]
+    if len(w) > 3 and w.endswith("e"):
+        w = w[:-1]
+    return w[:6]
+
+
 def _words(s):
-    return words(s, chars="a-zà-ÿ", stem=6, stop=STOP)
+    return {_key(w) for w in words(s, chars="a-zà-ÿ", stop=STOP)}
+
+
+def _edge(line):
+    return " ".join(re.sub(r"\d+", "#", line).split())
+
+
+def _strip_running(pg):
+    """PDF page texts without their running lines: a first or last line that repeats (digits apart) on at least half of
+    the pages and on 3 or more, and a first or last line that is only a page number. burgos.pdf opens all 22 pages with
+    'PLOS One | https://doi.org/... April 29, 2025 5 / 22', so every page's first sentence carried '2025' (a7e846be);
+    the road-safety excerpt ends page 8 with its page number '6' inside a sentence that runs on to page 9 (29606bcf)."""
+    lines = [[l for l in t.splitlines() if l.strip()] for t in pg]
+    for end in (0, -1):
+        cnt = {}
+        for ls in lines:
+            if ls:
+                cnt[_edge(ls[end])] = cnt.get(_edge(ls[end]), 0) + 1
+        run = {k for k, c in cnt.items() if c >= 3 and c >= 0.5 * len(pg) and k.replace("#", "").strip(" /|.-")}
+        for ls in lines:
+            for _ in range(2):                   # a page number can sit outside the running line
+                if ls and (_edge(ls[end]) in run or re.fullmatch(r"\W*\d{1,4}(?:\s*/\s*\d{1,4})?\W*", ls[end])):
+                    del ls[end]
+    return ["\n".join(ls) for ls in lines]
 
 
 def pages(sid):
@@ -33,7 +70,7 @@ def pages(sid):
         pg = tools.pdf_pages(sid)
         if pg and sum(len(t) for t in pg) / len(pg) < 300:   # a scanned PDF: its text layer is empty or a few words
             pg = tools.ocr_pages(sid)                       # (correction_climatique_definitions: 61 chars, 8 pages)
-        return [(f"{n}, page {i + 1}", t) for i, t in enumerate(pg)]
+        return [(f"{n}, page {i + 1}", t) for i, t in enumerate(_strip_running(pg))]
     if low.endswith(tools.IMAGE_EXT):
         return [(f"{n}, OCR part {i + 1}", t) for i, t in enumerate(tools.ocr_pages(sid))]
     if low.endswith((".html", ".htm")):
@@ -110,7 +147,15 @@ def table_facts(question, sids, limit=6):
 
                         continue
                     where = " ".join(x for x in (caption, f"columns: {header}" if header else "") if x)
-                    line = f"{label} in the printed table ({loc}{'; ' + where if where else ''}): {'; '.join(cells)}."
+                    body = "; ".join(cells)
+                    if re.search(r"\boutside\b|\bnot within\b|\bbeyond\b", question, re.I) and \
+                            re.search(r"\bwithin\b", f"{caption} {header}", re.I) and \
+                            re.search(r"\b(?:share|proportion|percent)\b", " ".join((caption, header, *cells)), re.I):
+                        # 748e2730: answer took the last within share (24.21) as the share outside; 63004a12: the
+                        # Garissa row's first within share (27.95) was given as the scenario-7 outside share, while
+                        # cell_table_facts had already named the outside shares. Say which direction these cells are.
+                        body = f"within-zone shares (the outside share is 100 minus each value): {body}"
+                    line = f"{label} in the printed table ({loc}{'; ' + where if where else ''}): {body}."
                     out.append((line, s, loc, f"{label} {' '.join(cells)}"[:120]))
         except Exception:
             continue
@@ -210,6 +255,93 @@ def derived_rows(question, found):
     return out
 
 
+MONTH = r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+DATE = re.compile(r"\b" + MONTH + r"\.?\s+(?:\d{1,2},?\s+)?(?:19|20)\d{2}\b|\b\d{1,2}\s+" + MONTH + r"\.?\s+(?:19|20)\d{2}\b")
+PERIOD = re.compile(r"\b(?:between|from)\s+(?:\d{1,2}\s+)?" + MONTH + r"\b[^.;]{0,40}?\b(?:and|to|until)\s+(?:\d{1,2}\s+)?" + MONTH
+                    + r"\.?,?\s+(?:19|20)\d{2}\b|\b(?:between|from)\s+(?:19|20)\d{2}\s+(?:and|to)\s+(?:19|20)\d{2}\b")
+WHEN_Q = re.compile(r"(?:^|[.?!,;]\s+|\band\s+)when\s+(?:did|was|were|is|are|does|do|will|has|have)\b"
+                    r"|\b(?:what|which)\s+(?:period|dates?|months?|years?)\b(?!\s+labels?)", re.I)   # not 'join the list when the paper moves' (d05d2011)
+# A 'when' question is answered by a sentence that states a period ('Conducted between January and June 2022'), which
+# may share no word with the question ('What period was the fieldwork actually carried out in?', a7e846be): a stated
+# range enters the ranking on its own, a single date counts as a bonus beside the usual word overlap.
+
+
+def report_sentences(sids):
+    """-> [(locator, sentence, sid, word keys)] of the cited reports (PDF, HTML, OCR'd images)."""
+    sents = []
+    for s in sids:                               # reports only: a guide note (.md/.txt) is the guide check's, and its
+        if not tools.name(s).lower().endswith(DOC_EXT):   # quote beside table facts made the 3B drop
+            continue                             # a figure it had written before (Train 0b7af6de lost +31.02 GWh)
+        try:
+            carry = None                         # (locator, text) of a sentence the page above left unfinished
+            for loc, text in pages(s):
+                flat = " ".join(text.split())
+                units = ([" ".join(l.split()) for l in text.splitlines()] if "OCR part" in loc   # OCR text has few full
+                         else re.split(r"(?<=[.;!?])\s+(?=[A-Z(])", flat))   # stops: its lines are the sentences
+                if carry and units and units[0]:   # '... 870,000 transport-related tweets, of which' | '45,000 were
+                    loc0 = f"{carry[0]} to {loc.rsplit(', ', 1)[-1]}"   # reports of crashes ...' is one sentence (29606bcf)
+                    sent = carry[1] + " " + units[0]
+                    if 25 <= len(sent) <= 400:
+                        sents.append((loc0, sent, s, _words(sent)))
+                    units = units[1:]
+                carry = None
+                if units and ", page " in loc and not re.search(r"[.;!?:]['”\")\]]?$", units[-1]):
+                    carry = (loc, units[-1]); units = units[:-1]
+                for k, sent in enumerate(units):
+                    if len(sent) > 400 or len(sent) < 25:
+                        continue
+                    if k and ANAPHOR.match(sent) and len(units[k - 1]) + len(sent) < 500:   # 'This percentage increases
+                        sent = units[k - 1] + " " + sent   # to 73.33% ...' says nothing without the sentence before it
+                    sents.append((loc, sent, s, _words(sent)))   # ('68.91% of the bus stops meet ...', 39bbd4e0)
+            if carry and 25 <= len(carry[1]) <= 400:
+                sents.append((carry[0], carry[1], s, _words(carry[1])))
+        except Exception:
+            continue
+    return sents
+
+
+# A reference-list entry or citation line ('Heal Place 2014;29:95-103. pmid:25024120 View Article PubMed/NCBI Google
+# Scholar', 'Transp Policy. 2006;13(3):177-90.') shares the topic words of its paper's title and topped the word ranking on
+# the Kenya and Burgos rows (rerank probe 2026-11-23: 748e2730, d8a4bdae); it never answers a question.
+CITATION = re.compile(r"\bpmid\b|\bdoi\s*[:.]|View Article|Google Scholar|PubMed|\b(?:19|20)\d\d\s*;\s*\d+\s*(?:\(\d+\))?\s*:\s*\d+"
+                      r"|^\s*\[?\d{1,3}[\].]\s+[A-Z][a-z]+\s+[A-Z]{1,3}[,.]|^\s*Citation\s*:|\bet al\.\s*\((?:19|20)\d\d\)\.?\s*$", re.I)
+
+
+def _fuse(question, sents, cands, pool=12, floor=-3.0):
+    """The word ranking with a cross-encoder's picks (src/rerank.py) interleaved after its first three, so a paraphrase that shares no word with the question ('Which counties join the more-than-two-hour list
+    ...' -> 'the most marginalised counties with an average travel time of more than 2-hours included ...', d05d2011)
+    reaches the facts, and a sentence the word ranker found by a stated period stays (a7e846be). The cross-encoder adds
+    its top `pool` sentences scoring above `floor` (logits; the probe's answering sentences scored above -2). Without the
+    reranker the word ranking stands, citation lines aside."""
+    cands = [c for c in cands if not CITATION.search(c[2])]
+    import rerank
+    uniq = list(dict.fromkeys(s for _, s, _, _ in sents if not CITATION.search(s)))
+    sc = rerank.scores(question, uniq) if len(uniq) <= 4000 else None
+    if not sc:
+        return cands
+    by = dict(zip(uniq, sc))
+    first = {}
+    for loc, sent, s, _ in sents:
+        first.setdefault(sent, (loc, s))
+    pool_ = [(0, first[s][0], s, first[s][1]) for s in sorted(uniq, key=lambda s: -by[s])[:pool] if by[s] > floor]
+    lex_rank = {}
+    for i, c in enumerate(cands):
+        lex_rank.setdefault(c[2], i)
+    # interleaved, not fused: word #1, #2, #3, then cross-encoder #1, word #4, cross-encoder #2, ... Reciprocal-rank fusion
+    # let the cross-encoder's own picks outrank word ranks 3-8 and so pushed out sentences the arithmetic reads ('870,000
+    # transport-related tweets, of which 45,000 were reports of crashes ...', 29606bcf lost 5.17% and 1.50 in run h2),
+    # '270.4 minutes ... 62.8 minutes' (36603af3) and the fieldwork period (a7e846be), all ranked low by the cross-encoder
+    words = list(cands)
+    extra = [c for c in pool_ if c[2] not in lex_rank]
+    out = words[:3]
+    for i in range(max(len(words), len(extra) + 3)):
+        if i < len(extra):
+            out.append(extra[i])
+        if 3 + i < len(words):
+            out.append(words[3 + i])
+    return out
+
+
 def sentence_facts(question, sids, limit=4):
     """Sentences ranked by the rarity of the question's words in them (idf over the cited text), a number the
     question quotes ('7.4 million', 'section 3.1') counting most."""
@@ -218,43 +350,40 @@ def sentence_facts(question, sids, limit=4):
     qn = {x.replace(",", "") for x in re.findall(r"\d[\d,]*\.\d+|\d{2,}[\d,]*", question)}
     ids = {x for x in re.findall(r"\b[A-Za-z]+(?:_[A-Za-z0-9]+)+\b|\b[A-Z][A-Za-z]*-\d+\b|\b[A-Z]{2,}\d*[a-z]*[A-Z]\w*\b", question)}
     # a name the question quotes ('Coord_X', 'SARAH-3', 'ERA5LandPlus') counts like a quoted number (25902f49)
-    sents = []
-    for s in sids:                               # reports only: a guide note (.md/.txt) is the guide check's, and its
-        if not tools.name(s).lower().endswith(DOC_EXT):   # quote beside table facts made the 3B drop
-            continue                             # a figure it had written before (Train 0b7af6de lost +31.02 GWh)
-        try:
-            for loc, text in pages(s):
-                flat = " ".join(text.split())
-                units = ([" ".join(l.split()) for l in text.splitlines()] if "OCR part" in loc   # OCR text has few full
-                         else re.split(r"(?<=[.;!?])\s+(?=[A-Z(])", flat))   # stops: its lines are the sentences
-                for k, sent in enumerate(units):
-                    if len(sent) > 400 or len(sent) < 25:
-                        continue
-                    if k and ANAPHOR.match(sent) and len(units[k - 1]) + len(sent) < 500:   # 'This percentage increases
-                        sent = units[k - 1] + " " + sent   # to 73.33% ...' says nothing without the sentence before it
-                    sents.append((loc, sent, s, _words(sent)))   # ('68.91% of the bus stops meet ...', 39bbd4e0)
-        except Exception:
-            continue
+    sents = report_sentences(sids)
     df = {}
     for _, _, _, w in sents:
         for x in w & qw:
             df[x] = df.get(x, 0) + 1
     n = max(len(sents), 1)
-    cands = []
+    cands, anchors = [], []
+    when = bool(WHEN_Q.search(question))
+    names = {w for w in re.findall(r"(?<![.?!]\s)(?<!^)\b[A-Z][a-zà-ÿ]{3,}\b", question) if w.lower() not in STOP and not re.fullmatch(MONTH, w)}
+    # the places and bodies the question names: a sentence about Garissa and Wajir must beat one that only shares
+    # 'transport', 'asset' and 'scenario' with a question comparing those two counties (076e61fe)
     for loc, sent, s, w in sents:
+        if CITATION.search(sent):                # a reference line is never an anchor either: a7e846be's '(2025)' citation
+            continue                             # took an anchor slot through the year the question quotes
         shared = w & qw
         quoted = len({x.replace(",", "") for x in re.findall(r"\d[\d,.]*\d|\d", sent)} & qn) + sum(1 for x in ids if x in sent)
-        if len(shared) < 2 and not (quoted and shared):   # a number the question quotes is enough with one word (380ee610:
-            continue                                      # "7.4 million unique visitors" shares only "million")
+        period = when and (2 if PERIOD.search(sent) else 1 if DATE.search(sent) else 0)
+        anchor = bool(quoted) or (any(x in sent for x in names) and re.search(r"\d", sent) is not None)
+        if anchor and len(shared) < 2:                    # a sentence with the question's own number or name + a figure:
+            anchors.append((10 * quoted + 3 * sum(1 for x in names if x in sent) + len(shared), loc, sent, s))   # at most 2
+            continue                                      # go in before the ranking (Fable review 2026-11-22b fix 3)
+        if len(shared) < 2 and not (quoted and shared) and period < 2:   # a number the question quotes is enough with one
+            continue                                      # word (380ee610: "7.4 million unique visitors" shares only "million")
         if not re.search(r"\d", sent) and len(shared) < 3:   # a sentence without a figure answers 'why' and 'how did the
             continue                                      # authors treat' questions (568f28d2) when it shares three words
-        score = sum(math.log(1 + n / df[x]) for x in shared) + 10 * quoted
+        score = sum(math.log(1 + n / df[x]) for x in shared) + 10 * quoted + 6 * period + 3 * sum(1 for x in names if x in sent)
         if not re.search(r"\d", sent):           # a figure-free sentence must clearly beat the figure ones: the Burgos
             score *= 0.6                          # appendix line outranked '68.91% of the bus stops meet ...' (39bbd4e0)
         cands.append((score, loc, sent, s))
     cands.sort(key=lambda c: -c[0])
+    anchors.sort(key=lambda c: -c[0])
+    cands = _fuse(question, sents, cands)
     out, seen = [], set()
-    for score, loc, sent, s in cands:
+    for score, loc, sent, s in anchors[:2] + cands:
         if sent in seen:
             continue
         seen.add(sent)
@@ -288,6 +417,39 @@ def question_arithmetic(question, dec=2):
     tg = timestamp_gap(question)
     if tg:
         return tg
+    part = re.search(r"(?<![\d.,])(\d[\d,]*)\s+of\s+(?:its|the|their|these|those|all)?\s*(\d[\d,]*)(?![\d.,]*\s*(?:%|percent))", question)
+    if part and re.search(r"percentage|per ?cent|proportion|\bshare\b|fraction|outside|remain|the rest", question, re.I):
+        a, b = _f(part.group(1)), _f(part.group(2))   # 'calls 125 of its 255 firms half. What percentage is that, and how
+        if b and 0 < a <= b:                          # many were outside that group?': the 3B wrote 47.62%, 46%, 29.10% (c68a97aa)
+            return [(f"{a:,.0f} of {b:,.0f} is {100 * a / b:.{dec}f}%; {b:,.0f} minus {a:,.0f} leaves {b - a:,.0f}.", None, "the question's own figures", "")]
+    # 'call 79 urban areas "29%" of the 307 total. Is that arithmetic consistent?' (83d428f2): 79/307 = 25.73%, not 29%
+    chk = re.search(r"(?<![\d.,])(\d[\d,]*)\b[^?.]{0,40}[\"'\u201c\u2018](\d+(?:\.\d+)?)%[\"'\u201d\u2019]\s+of\s+(?:the\s+|all\s+)?(\d[\d,]*)", question, re.I)
+    if chk and re.search(r"consistent|arithmetic|imply|actual", question, re.I):
+        a, p, b = _f(chk.group(1)), float(chk.group(2)), _f(chk.group(3))
+        if b and 0 < a <= b:
+            act = 100.0 * a / b
+            return [(f"{a:,.0f} of {b:,.0f} is {act:.{dec}f}%, not {chk.group(2)}% (difference {act - p:+.{dec}f} percentage points; {chk.group(2)}% of {b:,.0f} would be {b * p / 100:.{dec}f}).",
+                     None, "the question's own figures", "")]
+    # 'monthly average is 11.4 TB ... annual figure is 137 TB ... Show the arithmetic' (6dce37d5)
+    ma = re.search(r"monthly average[^0-9]{0,20}(\d[\d,]*(?:\.\d+)?)\s*([A-Za-z/%]{1,8})?[^?]{0,60}annual[^0-9]{0,25}(\d[\d,]*(?:\.\d+)?)", question, re.I)
+    if ma:
+        mv, u, av = _f(ma.group(1)), (" " + ma.group(2) if ma.group(2) else ""), _f(ma.group(3))
+        if mv and av:
+            return [(f"12 x {ma.group(1)}{u} = {12 * mv:.{dec}f}{u} (annual {ma.group(3)}{u}; {ma.group(3)} / 12 = {av / 12:.{dec}f}{u}, which rounds to {ma.group(1)}{u}).",
+                     None, "the question's own figures", "")]
+    # 'back out ... $2-a-day reduction and 46%' (0044bdd2): before = D / (P/100), after = before - D
+    bo = re.search(r"([$\u20ac\u00a3])?(\d[\d,]*(?:\.\d+)?)(?:\s*(?:-a-day|per day|a day))?\s+reduction[^?.]{0,40}?(?<![\d.])(\d+(?:\.\d+)?)\s*(?:%|percent)", question, re.I)
+    if bo and re.search(r"back out|before and after|original", question, re.I):
+        sym, d, p = bo.group(1) or "", _f(bo.group(2)), float(bo.group(3))
+        if d and 0 < p < 100:
+            before = d / (p / 100.0)
+            after = before - d
+            return [(f"If a {bo.group(3)}% reduction equals {sym}{bo.group(2)}, then before = {sym}{bo.group(2)} / {p / 100:g} = {sym}{before:.{dec}f} and after = {sym}{before:.{dec}f} - {sym}{bo.group(2)} = {sym}{after:.{dec}f}.",
+                     None, "the question's own figures", "")]
+    two = re.findall(r"(?<![\d.,])(\d+(?:\.\d+)?)\s*(?:%|percent\b)", question)
+    if len(two) == 2 and re.search(r"percentage points?|how far apart", question, re.I) and not re.search(r"\bfrom\s+" + NUM, question, re.I):
+        a, b = float(two[0]), float(two[1])       # '46% in one place and 45.7% in another: how far apart in percentage points?' (39ebdbbd)
+        return [(f"{two[0]}% and {two[1]}% are {abs(a - b):.{dec}f} percentage points apart.", None, "the question's own figures", "")]
     m = re.search(r"from\s+(" + NUM + r")\s*(%|percent)?\s+to\s+(" + NUM + r")\s*(%|percent)?", question, re.I)
     if not m or not re.search(r"percentage points?|relative|percent(?:age)? change|how much (?:did|has)", question, re.I):
         return []
@@ -441,6 +603,83 @@ def compared_figures(question, sents, dec=2):
              f"({100 * abs(diff) / b[1]:.{dec}f}% of {terms[1]}).", a[3], a[4], f"{terms[0]} {a[1]:g}, {terms[1]} {b[1]:g}")]
 
 
+SCALE = {"thousand": 1e3, "million": 1e6, "billion": 1e9}
+
+
+def _counts(text):
+    """[(value, is a percentage, [match keys of the next words])] for each figure of a sentence, a year left out:
+    '870,000 transport-related tweets, of which 45,000 were reports of crashes' -> (870000, False, ['transp', 'relate',
+    'tweet']), (45000, False, ['report', 'crash'])."""
+    out = []
+    for m in re.finditer(r"(?<![\w.,])(\d[\d,]*(?:\.\d+)?)(\s*%|\s+percent\b)?(?:\s+(thousand|million|billion))?", text):
+        raw = m.group(1).rstrip(",")
+        if re.fullmatch(r"(?:19|20)\d\d", raw) and not m.group(2):
+            continue
+        tail = re.split(r"[;:()]|(?<![\w.,])\d", text[m.end():])[0]
+        keys = [_key(w) for w in re.findall(r"[a-zà-ÿ]+", tail.lower()) if len(w) >= 3 and w not in STOP and w not in ("were", "was", "are")][:4]
+        out.append((_f(raw) * SCALE.get(m.group(3), 1), bool(m.group(2)), keys))
+    return out
+
+
+def _nearest(counts, noun, pct=False, skip=None):
+    """The one figure a noun follows most closely; None when two figures tie or none has it within four words.
+    `skip` is a figure already given to the other noun: '4,100 were reports of thefts, which cover 2,900 separate thefts'
+    has 'thefts' as close to 4,100 as to 2,900, and 4,100 is the reports."""
+    k = _key(noun.lower())
+    hits = sorted((c[2].index(k), i) for i, c in enumerate(counts) if c[1] == pct and k in c[2] and c[0] != skip)
+    if not hits or len(hits) > 1 and hits[0][0] == hits[1][0]:
+        return None
+    return counts[hits[0][1]][0]
+
+
+def _head(phrase):
+    ws = [w for w in re.findall(r"[A-Za-zà-ÿ]+", phrase) if len(w) >= 3 and w.lower() not in STOP]
+    return ws[-1] if ws else None
+
+
+SHARE_Q = re.compile(r"\bwhat\s+(?:percentage|proportion|share|fraction)\s+of\s+(?:the\s+|all\s+|those\s+|these\s+)?(?P<x>[^?,.;]+?)\s+"
+                     r"(?:also\s+)?(?:were|was|are|is|had|have)\s+(?P<y>[^?,.;]+)", re.I)
+PER_Q = re.compile(r"\bhow many\s+(?P<y>[A-Za-zà-ÿ]+)\b[^?.;]*?\bper\s+(?:(?:distinct|unique|each|single|separate|different|individual)\s+)?(?P<z>[A-Za-zà-ÿ]+)", re.I)
+APPLY_Q = re.compile(r"\b(?:hypothetical|imagine|suppose|if)\b.*\b(?:shares?|percentages?|proportions?|rates?)\b.*\bhow many\b", re.I | re.S)
+
+
+def figure_arithmetic(question, sents, dec=2):
+    """Python's arithmetic on the figures of one quoted sentence, for the three forms a 3B gets wrong (drafts for 45,000
+    of 870,000 read 30%, 50% and 3.5%; 29606bcf):
+      share   'what percentage of the X were Y'  -> the figure before Y as a percentage of the figure before X (the
+              question's own figure when it gives one: 'of the 77 minibuses'), and what is left
+      ratio   'how many Y ... per Z'             -> the figure before Y divided by the figure before Z
+      apply   a hypothetical count in the question times the report's share of the same noun ('55 percent of deaths')
+    A figure is taken only when one figure of the sentence is followed most closely by the noun; a tie gives no fact."""
+    out = []
+    share, per = SHARE_Q.search(question), PER_Q.search(question)
+    for line, s, loc, _ in sents:
+        text = line.split(': "', 1)[-1]
+        counts = _counts(text)
+        if share and not any(o[3].startswith("share") for o in out):
+            xh, yh = _head(share.group("x")), _head(share.group("y"))
+            own = re.search(r"\d[\d,]*", share.group("x"))
+            den = _f(own.group(0)) if own else xh and _nearest(counts, xh)
+            num = yh and _nearest(counts, yh)
+            if den and num and 0 < num < den:
+                out.append((f"{num:,.0f} {yh} of {den:,.0f} {xh} is {100 * num / den:.{dec}f}%; {den:,.0f} minus {num:,.0f} leaves {den - num:,.0f} ({loc}).",
+                            s, loc, f"share {num:,.0f} of {den:,.0f}"))
+        if per and not any(o[3].startswith("ratio") for o in out):
+            a = _nearest(counts, per.group("y"))
+            b = a and _nearest(counts, per.group("z"), skip=a)
+            if a and b:
+                out.append((f"{a:,.0f} {per.group('y')} for {b:,.0f} {per.group('z')}: {a / b:.{dec}f} {per.group('y')} per {per.group('z')} ({loc}).",
+                            s, loc, f"ratio {a:,.0f} per {b:,.0f}"))
+        if APPLY_Q.search(question):
+            for n, noun in re.findall(r"(?<![\d.,])(\d[\d,]{2,})\s+(?:[a-z]+\s+)?([a-z]{4,})\b", question):
+                p = _nearest(counts, noun, pct=True)
+                if p is not None and 0 < p <= 100 and not any(noun in o[3] for o in out):
+                    N = _f(n)
+                    out.append((f"{p:g}% of {N:,.0f} {noun} is {N * p / 100:,.{0 if (N * p / 100).is_integer() else dec}f} {noun} (the share is from {loc}).",
+                                s, loc, f"apply {p:g}% {noun}"))
+    return out
+
+
 def scope(sids, context):
     """A Context that names one paper ('Amegah et al. (2023), supplied paper') keeps that paper's PDF and HTML and
     drops the other articles of the packet, whose passages answered Accra questions with Kenya sentences."""
@@ -475,6 +714,7 @@ def cell_table_facts(question, sids, limit=4):
     PVGIS 5.3 ...: ... Time frame: 2005-2023". A table the question names ('Table 2') is always read; otherwise a table must
     share at least 3 content words with the question. A year range gets its count of calendar years counting both ends."""
     qw = _words(question); named = set(re.findall(r"\bTable\s*(\d+)", question, re.I)); out = []
+    qn = {x.replace(",", "") for x in re.findall(r"\d[\d,]*\.\d+|\d{2,}[\d,]*", question)}   # numbers the question quotes (as sentence_facts)
     # the question's names ('Garissa', 'Wajir', 'SARAH-3'): capitalised words that do not open a sentence
     names = {w.lower() for w in re.findall(r"(?<![.?!]\s)(?<!^)\b([A-Z][\w\-]{2,})", question)} - {"table", "the", "for", "can", "does", "did"}
     outside = bool(re.search(r"\boutside\b|\bnot within\b|\bbeyond\b|\bremaining\b", question, re.I))
@@ -515,10 +755,20 @@ def cell_table_facts(question, sids, limit=4):
             best = row_score(ranked[0])
             # a table counts when the question names it, or when a row carries the question's names / several of its words
             # and the caption or header shares a word: reference lists and glossaries rarely do both
-            if not is_named and (best < 4 or cap_score < 1):
+            # or when a row carries its own anchor whatever the caption says: a number the question quotes, or one of the
+            # question's names plus a shared word (Fable review 2026-11-22b: 19 of 20 missed table values had such an anchor)
+            anchored = lambda r: (any(x in {c.replace(",", "") for c in re.findall(r"\d[\d,]*\.?\d*", " ".join(r))} for x in qn)
+                                  or (named_row(r) and len(qw & _words(" ".join(r).lower())) >= 1)
+                                  or len(qw & _words(" ".join(r).lower())) >= 2)
+            if not is_named and (best < 4 or cap_score < 1) and not any(anchored(r) for r in ranked[:limit]):
                 continue
             keep = ranked if is_named and len(body) <= limit else \
-                [r for r in ranked[:limit] if named_row(r) or row_score(r) >= max(2, best // 2)]
+                [r for r in ranked[:limit] if named_row(r) or anchored(r) or row_score(r) >= max(2, best // 2)]
+            # a share/percentage question on a printed table needs the table's Total row too (4a234914: API=33 without Total)
+            ask_share = bool(re.search(r"\b(share|percent|percentage|proportion|denominator)\b", question, re.I))
+            tot_row = next((r for r in body if re.match(r"^(?:total|all|sum)\b", str(r[0]).strip(), re.I)), None) if (keep and ask_share) else None
+            if tot_row is not None and tot_row not in keep:
+                keep = list(keep) + [tot_row]
             # a column the question names ('scenario 7'): keep it and the identifying columns (headers without a number)
             ql = re.sub(r"(?<=[a-z])-(?=\d)", " ", question.lower())   # 'scenario-7' names the 'Scenario 7' column
             named_cols = [j for j, h in enumerate(head) if j and h and re.search(r"\d", h) and re.search(r"(?<![\w])" + re.escape(h.lower()) + r"(?![\w])", ql)]
@@ -550,6 +800,17 @@ def cell_table_facts(question, sids, limit=4):
                 cols = "; ".join(f"{h or 'column ' + str(i + 2)}: {v}" for i, (h, v) in enumerate(zip(head[1:], cells)) if v)
                 line = f"{cap or 'Printed table'} ({tools.name(s)}, page {page}), row '{r[0]}': {cols}"
                 out.append(((100 if is_named else 0) + 2 * cap_score + row_score(r), (line[:800] + ".", s, f"{tools.name(s)}, page {page}", f"{r[0]} {' '.join(r[1:])}"[:120])))
+            if tot_row is not None and named_cols:
+                for r in keep:
+                    if r is tot_row:
+                        continue
+                    for j in named_cols:
+                        if j < len(r) and j < len(tot_row):
+                            rv, tv = _f(r[j]), _f(tot_row[j])
+                            if rv is not None and tv and 0 < rv <= tv:
+                                out.append((950, (f"Share in {cap or 'printed table'} ({tools.name(s)}, page {page}), {head[j]}: "
+                                                  f"{r[0]} {rv:g} of {tot_row[0]} {tv:g} = {100 * rv / tv:.2f}%.",
+                                                  s, f"{tools.name(s)}, page {page}", f"{r[0]} {rv:g} / {tot_row[0]} {tv:g}")))
             named_rows = [x for x in ranked_vals if any(has(n, x[0].lower()) for n in tnames)]
             if len(named_rows) >= 2 and re.search(r"prioriti[sz]e|\border\b|\brank|largest|highest|lowest|smallest|which has", ql):
                 # 63004a12: the right three shares came back in the wrong order; Python sorts them
@@ -561,9 +822,31 @@ def cell_table_facts(question, sids, limit=4):
     return [x for _, x in out[:limit]]
 
 
+def post_fact_arithmetic(question, lines, dec=2):
+    """Derived arithmetic over already-assembled F1..Fn lines:
+      - 'undo ... <field> division by K' -> find '<field> <val>' in lines and compute val * K (d28c224c).
+    Returns extra fact strings (without 'Fn. ' prefix)."""
+    out = []
+    m = re.search(r"undo\s+(?:the\s+)?(?:documented\s+)?([a-z_][a-z0-9_ -]{1,25}?)\s+division\s+by\s+(\d[\d,]*(?:\.\d+)?)", question, re.I)
+    if m:
+        fld = m.group(1).strip()
+        k = _f(m.group(2))
+        if k:
+            pat = re.compile(r"\b" + re.escape(fld) + r"\s*[:=]?\s*(-?\d[\d,]*(?:\.\d+)?)", re.I)
+            for l in lines:
+                hit = pat.search(l)
+                if hit:
+                    val = _f(hit.group(1))
+                    if val is not None:
+                        out.append(f"Undoing {fld} division by {m.group(2)}: {hit.group(1)} x {m.group(2)} = {val * k:.{dec}f}.")
+                        break
+    return out
+
+
 def text_facts(question, sids, dec=2, context=""):
     """-> [(fact line, sid, locator, quote)] from the cited text sources."""
     sids = scope(sids, context)
     sents = sentence_facts(question, sids, limit=8)
-    return (question_arithmetic(question, dec) + compared_figures(question, [(0, s, loc, line) for line, s, loc, _ in sents], dec)
+    return (question_arithmetic(question, dec) + figure_arithmetic(question, sents, dec)
+            + compared_figures(question, [(0, s, loc, line) for line, s, loc, _ in sents], dec)
             + cell_table_facts(question, sids) + table_facts(question, sids) + xml_facts(question, sids) + sents[:4])

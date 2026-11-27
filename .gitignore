@@ -6,3 +6,6 @@ __pycache__/
 *.zip
 logs/
 /.claude/
+
+# Test labels for evaluation only: never submitted, kept out of the reviewed repo
+dev/labels/

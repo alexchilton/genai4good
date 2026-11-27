@@ -52,7 +52,7 @@ computed Yes/No verdicts where the guide check returns cannot_determine, and eit
 - No fine-tuning, no adapters, no other generative model anywhere in the Test path.
 - Weights licence: Qwen Research License (the model card, checked 2026-11-09). The Zindi rules allow openly available pretrained models under their own licences.
 - Settings, in `src/llm.py`: temperature 0 and seed 0 for the plan, the guide check and the main draft; the two extra answer drafts are sampled at temperature 0.6 with fixed seeds (`src/writer.py`); `num_ctx` 16,384.
-- Non-generative tools used: tesseract 5.5 (OCR) and poppler `pdftoppm`; GIS and table parsing through the pip packages in `requirements.txt`. No embeddings or rerankers in the current pipeline. (Forum answer 2026-11-10: decoder-based models are allowed for embeddings or relevance scores only, never to generate text.)
+- Non-generative tools used: tesseract 5.5 (OCR) and poppler `pdftoppm`; GIS and table parsing through the pip packages in `requirements.txt`. One reranker, non-generative: `src/rerank.py` scores (question, report sentence) pairs with the cross-encoder `Xenova/ms-marco-MiniLM-L-12-v2` (Apache-2.0, about 33M parameters, ONNX on the CPU through `fastembed==0.9.1`, one thread so scores repeat run to run); it only orders report sentences for `textfacts.sentence_facts` and writes no text. Without fastembed or the model files (or with `G4G_RERANK=0`) the pipeline falls back to word ranking. Model files: `FASTEMBED_CACHE_PATH`, default `cache/fastembed` (downloaded on first use). (Forum answer 2026-11-10: models are allowed for embeddings or relevance scores only, never to generate text.)
 
 ## 4. Model-call and token limits
 
