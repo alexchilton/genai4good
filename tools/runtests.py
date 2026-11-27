@@ -1,6 +1,7 @@
 """Run pytest-style test functions without pytest: supplies tmp_path and a monkeypatch with undo."""
-import importlib, inspect, sys, tempfile, traceback
+import importlib, inspect, os, sys, tempfile, traceback
 from pathlib import Path
+os.environ["LLM_OFFLINE"] = "1"                 # src/llm.py: no model server is asked at import
 root = Path(sys.argv[1]); sys.path[:0] = [str(root / "tests"), str(root / "src")]
 class MP:
     def __init__(s): s.undo = []
@@ -20,7 +21,8 @@ class MP:
             else: setattr(*u)
 tot = bad = 0
 for f in sorted((root / "tests").glob("test_*.py")):
-    mod = importlib.import_module(f.stem)
+    try: mod = importlib.import_module(f.stem)
+    except Exception: tot += 1; bad += 1; print("FAIL", f.stem, "(import)"); traceback.print_exc(limit=3); continue
     for n, fn in inspect.getmembers(mod, inspect.isfunction):
         if not n.startswith("test_") or fn.__module__ != mod.__name__: continue
         mp = MP(); kw = {}

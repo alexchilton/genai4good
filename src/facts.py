@@ -53,6 +53,8 @@ def result_line(r, dec):
     if op == "share":
         if v["matching_rows"] == 1 and v["table_rows"] <= 10:   # one named record of 2 is a lookup, not a share: the 3B
             return ""                                          # wrote "covers 50.0% of the boundary" (Test 02b49f14)
+        if not w and v["matching_rows"] == v["table_rows"] and "nonblank_rows" not in v:   # unfiltered share over all rows is always 100%
+            return ""                                          # and drowns real shares at F1/F2 (371cf691), but keep nonblank_rows (dev07)
         nb = (f"; {fmt(v['percent_of_nonblank'], dec)}% of the {fmt(v['nonblank_rows'], dec)} records with a recorded {v.get('nonblank_field', fld)}"
               if v.get("nonblank_rows") else "")
         return f"Share of records{w}: {fmt(v['percent'], dec)}% of all {fmt(v['table_rows'], dec)} records ({fmt(v['matching_rows'], dec)}){nb}{_file(r)}."
@@ -86,7 +88,9 @@ def result_line(r, dec):
         first = v["rows"][0]
         keys = [k for k in [r.get("field"), *FIELD] if k in first] + [k for k in first if k not in FIELD and k != r.get("field")]
         row = {FIELD.get(k, k): first[k] for k in keys if first[k] not in (None, "") and (not str(k).startswith("_") or k in FIELD)}
-        return human_dates(f"The record{w}: " + "; ".join(f"{k} {fmt(x, dec)}" for k, x in list(row.items())[:8]) + f"{_file(r)}.")
+        n = v.get("matching_rows", 1)             # one of many matching records is said to be one of them: 'The record where
+        head = f"The first of {fmt(n, dec)} records{w}" if n > 1 else f"The record{w}"   # Condition is Dead' was written
+        return human_dates(f"{head}: " + "; ".join(f"{k} {fmt(x, dec)}" for k, x in list(row.items())[:8]) + f"{_file(r)}.")   # '1 record is marked Dead' beside 'Dead' 185 records (a40b495c run h6)
     if op == "count_blank":
         pct = f" ({fmt(100 * v['blank_or_null'] / v['rows'], dec)}% of {fmt(v['rows'], dec)} records)" if v.get("rows") else ""
         named = not str(v.get("label_field", "")).startswith("_")
@@ -205,7 +209,9 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
             line = (f"{who}, {what}" + (f" [{s}]" if s != c["measure"] else "") + f": {c['a']} = {fmt(v['from'], dec)}, "
                     f"{c['b']} = {fmt(v['to'], dec)}; change {signed(v['difference'], dec)}")
             if v.get("percent_change") is not None:
-                line += f" ({signed(v['percent_change'], dec)}%)"
+                # f6242c9d: 'change +100.73 (+63.62%)' was written 'a change of +100.73% (+63.62%)': name the unit of
+                # the first figure (the measure's own), so an absolute difference is not read as a percentage
+                line += f" (percent change {signed(v['percent_change'], dec)}%)"
             if v.get("ratio"):
                 line += f"; {c['b']} is {fmt(100 * v['ratio'], dec)}% of {c['a']}"
             line += unit_note(" ".join(map(str, (c["entity"], c["measure"], c["a"], c["b"]))), question, v, dec)
@@ -235,7 +241,7 @@ def fact_list(facts, question, context, dec, verdict="", reason="", entities=Non
         if ch and r.get("op") in compose.KIND and "row_label" in str(r.get("cond")):
             continue                              # a sheet cell read raw is already inside the change lines
         x = result_line(r, dec)
-        key = frozenset(x.split(": ", 1)[-1].rstrip(".").split("; ")) if x and x.startswith("The record") else x
+        key = frozenset(x.split(": ", 1)[-1].rstrip(".").split("; ")) if x and x.startswith(("The record", "The first of")) else x
         if x and x not in lines and key not in seen_rec:   # one record, its fields in another order, is one line (4e41abc3)
             lines.append(x); seen_rec.add(key)
         s = compose.stats_sentence(r, question, dec, " ".join(lines)) if _cond(r.get("cond")) else ""

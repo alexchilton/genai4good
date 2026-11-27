@@ -1,0 +1,83 @@
+"""Run the pipeline on the invented packs (runs/s*/.../cons.jsonl, runs/d1/*_cons.jsonl: questions with gold answers
+over files the 27B teacher made up, or over Train sources; no Test material) and score each answer against its gold.
+
+    python -u tools/run_packs.py --rows rows.jsonl --out out_dir --shard 0 --nshards 8 [--trace]
+
+Two uses: a large gold-answer dev set (the 127 dev/labelled rows are too few to see a model change), and, with
+--trace, a JSONL of every model call (llm.LLM_TRACE) for distilling the whole pipeline into the 3B.
+Rows need ID, Question, Context, Source_IDs (list or JSON string), Answer (gold), and either _files
+([{id, name, path}]) or Source_IDs already in the manifest.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--rows", required=True)
+ap.add_argument("--out", required=True)
+ap.add_argument("--shard", type=int, default=0)
+ap.add_argument("--nshards", type=int, default=1)
+ap.add_argument("--trace", action="store_true")
+a = ap.parse_args()
+
+out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+rows = [json.loads(l) for l in open(a.rows, encoding="utf-8")]
+rows = [r for i, r in enumerate(rows) if i % a.nshards == a.shard]
+
+# the packs' files go into an extra manifest before catalog is imported (tools.py caches the manifest)
+man = out / f"manifest_{a.shard}.csv"
+with open(man, "w", encoding="utf-8") as f:
+    f.write("Source_ID,File,Original_File\n")
+    seen = set()
+    for r in rows:
+        for x in r.get("_files", []):
+            if x["id"] not in seen:
+                seen.add(x["id"]); f.write(f'{x["id"]},"{x["path"]}","{x["name"]}"\n')
+os.environ["EXTRA_MANIFEST"] = str(man)
+if a.trace:
+    os.environ["LLM_TRACE"] = str(out / f"trace_{a.shard}.jsonl")
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import agent      # noqa: E402
+import catalog    # noqa: E402
+import llm        # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from packscore import score as pscore   # noqa: E402
+
+m = catalog.manifest()
+res = open(out / f"answers_{a.shard}.jsonl", "a", encoding="utf-8")
+done = set()
+for l in open(out / f"answers_{a.shard}.jsonl", encoding="utf-8"):
+    try:
+        done.add(json.loads(l)["ID"])
+    except Exception:
+        pass
+for r in rows:
+    if r["ID"] in done:
+        continue
+    row = dict(r)
+    if not isinstance(row["Source_IDs"], str):
+        row["Source_IDs"] = json.dumps(row["Source_IDs"])
+    llm.ROW = r["ID"]
+    t = time.time()
+    alog = []                                   # agent lines only: retries/drops of unbacked FINAL values, turns
+    try:
+        o = agent.answer(row, m, log=lambda *a: alog.append(" ".join(map(str, a))) if " agent" in str(a[:1]) else None)
+        ans, ev, calls, toks, err = o["answer"], o["evidence"], o["calls"], o["tokens"], ""
+    except Exception as e:
+        ans, ev, calls, toks, err = "", [], 0, 0, f"{type(e).__name__}: {str(e)[:200]}"
+    gold = r.get("Answer", "")
+    score, gn, got, gl, al = pscore(gold, ans)
+    res.write(json.dumps({"ID": r["ID"], "Domain": r.get("Domain"), "family": r.get("family"), "score": score,
+                          "gold_nums": gn, "nums_hit": got, "gold_lead": gl, "lead": al, "answer": ans,
+                          "evidence": ev, "gold": gold, "calls": calls, "tokens": toks, "err": err,
+                          "agent_log": [l.strip()[:300] for l in alog if "agent step" not in l], "secs": round(time.time() - t, 1)}, ensure_ascii=False) + "\n")
+    res.flush()
+    print(f"{r['ID']} {score if score is None else round(score, 2)} {ans[:160]!r}", flush=True)
+    for l in alog:
+        if "not backed" in l or "dropped" in l:
+            print(l, flush=True)                # harness_eval.sh counts these in shard*.log

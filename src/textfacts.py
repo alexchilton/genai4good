@@ -147,7 +147,15 @@ def table_facts(question, sids, limit=6):
 
                         continue
                     where = " ".join(x for x in (caption, f"columns: {header}" if header else "") if x)
-                    line = f"{label} in the printed table ({loc}{'; ' + where if where else ''}): {'; '.join(cells)}."
+                    body = "; ".join(cells)
+                    if re.search(r"\boutside\b|\bnot within\b|\bbeyond\b", question, re.I) and \
+                            re.search(r"\bwithin\b", f"{caption} {header}", re.I) and \
+                            re.search(r"\b(?:share|proportion|percent)\b", " ".join((caption, header, *cells)), re.I):
+                        # 748e2730: answer took the last within share (24.21) as the share outside; 63004a12: the
+                        # Garissa row's first within share (27.95) was given as the scenario-7 outside share, while
+                        # cell_table_facts had already named the outside shares. Say which direction these cells are.
+                        body = f"within-zone shares (the outside share is 100 minus each value): {body}"
+                    line = f"{label} in the printed table ({loc}{'; ' + where if where else ''}): {body}."
                     out.append((line, s, loc, f"{label} {' '.join(cells)}"[:120]))
         except Exception:
             continue
@@ -258,14 +266,8 @@ WHEN_Q = re.compile(r"(?:^|[.?!,;]\s+|\band\s+)when\s+(?:did|was|were|is|are|doe
 # range enters the ranking on its own, a single date counts as a bonus beside the usual word overlap.
 
 
-def sentence_facts(question, sids, limit=4):
-    """Sentences ranked by the rarity of the question's words in them (idf over the cited text), a number the
-    question quotes ('7.4 million', 'section 3.1') counting most."""
-    import math
-    qw = _words(question)
-    qn = {x.replace(",", "") for x in re.findall(r"\d[\d,]*\.\d+|\d{2,}[\d,]*", question)}
-    ids = {x for x in re.findall(r"\b[A-Za-z]+(?:_[A-Za-z0-9]+)+\b|\b[A-Z][A-Za-z]*-\d+\b|\b[A-Z]{2,}\d*[a-z]*[A-Z]\w*\b", question)}
-    # a name the question quotes ('Coord_X', 'SARAH-3', 'ERA5LandPlus') counts like a quoted number (25902f49)
+def report_sentences(sids):
+    """-> [(locator, sentence, sid, word keys)] of the cited reports (PDF, HTML, OCR'd images)."""
     sents = []
     for s in sids:                               # reports only: a guide note (.md/.txt) is the guide check's, and its
         if not tools.name(s).lower().endswith(DOC_EXT):   # quote beside table facts made the 3B drop
@@ -295,6 +297,60 @@ def sentence_facts(question, sids, limit=4):
                 sents.append((carry[0], carry[1], s, _words(carry[1])))
         except Exception:
             continue
+    return sents
+
+
+# A reference-list entry or citation line ('Heal Place 2014;29:95-103. pmid:25024120 View Article PubMed/NCBI Google
+# Scholar', 'Transp Policy. 2006;13(3):177-90.') shares the topic words of its paper's title and topped the word ranking on
+# the Kenya and Burgos rows (rerank probe 2026-11-23: 748e2730, d8a4bdae); it never answers a question.
+CITATION = re.compile(r"\bpmid\b|\bdoi\s*[:.]|View Article|Google Scholar|PubMed|\b(?:19|20)\d\d\s*;\s*\d+\s*(?:\(\d+\))?\s*:\s*\d+"
+                      r"|^\s*\[?\d{1,3}[\].]\s+[A-Z][a-z]+\s+[A-Z]{1,3}[,.]|^\s*Citation\s*:|\bet al\.\s*\((?:19|20)\d\d\)\.?\s*$", re.I)
+
+
+def _fuse(question, sents, cands, pool=12, floor=-3.0):
+    """The word ranking with a cross-encoder's picks (src/rerank.py) interleaved after its first three, so a paraphrase that shares no word with the question ('Which counties join the more-than-two-hour list
+    ...' -> 'the most marginalised counties with an average travel time of more than 2-hours included ...', d05d2011)
+    reaches the facts, and a sentence the word ranker found by a stated period stays (a7e846be). The cross-encoder adds
+    its top `pool` sentences scoring above `floor` (logits; the probe's answering sentences scored above -2). Without the
+    reranker the word ranking stands, citation lines aside."""
+    cands = [c for c in cands if not CITATION.search(c[2])]
+    import rerank
+    uniq = list(dict.fromkeys(s for _, s, _, _ in sents if not CITATION.search(s)))
+    sc = rerank.scores(question, uniq) if len(uniq) <= 4000 else None
+    if not sc:
+        return cands
+    by = dict(zip(uniq, sc))
+    first = {}
+    for loc, sent, s, _ in sents:
+        first.setdefault(sent, (loc, s))
+    pool_ = [(0, first[s][0], s, first[s][1]) for s in sorted(uniq, key=lambda s: -by[s])[:pool] if by[s] > floor]
+    lex_rank = {}
+    for i, c in enumerate(cands):
+        lex_rank.setdefault(c[2], i)
+    # interleaved, not fused: word #1, #2, #3, then cross-encoder #1, word #4, cross-encoder #2, ... Reciprocal-rank fusion
+    # let the cross-encoder's own picks outrank word ranks 3-8 and so pushed out sentences the arithmetic reads ('870,000
+    # transport-related tweets, of which 45,000 were reports of crashes ...', 29606bcf lost 5.17% and 1.50 in run h2),
+    # '270.4 minutes ... 62.8 minutes' (36603af3) and the fieldwork period (a7e846be), all ranked low by the cross-encoder
+    words = list(cands)
+    extra = [c for c in pool_ if c[2] not in lex_rank]
+    out = words[:3]
+    for i in range(max(len(words), len(extra) + 3)):
+        if i < len(extra):
+            out.append(extra[i])
+        if 3 + i < len(words):
+            out.append(words[3 + i])
+    return out
+
+
+def sentence_facts(question, sids, limit=4):
+    """Sentences ranked by the rarity of the question's words in them (idf over the cited text), a number the
+    question quotes ('7.4 million', 'section 3.1') counting most."""
+    import math
+    qw = _words(question)
+    qn = {x.replace(",", "") for x in re.findall(r"\d[\d,]*\.\d+|\d{2,}[\d,]*", question)}
+    ids = {x for x in re.findall(r"\b[A-Za-z]+(?:_[A-Za-z0-9]+)+\b|\b[A-Z][A-Za-z]*-\d+\b|\b[A-Z]{2,}\d*[a-z]*[A-Z]\w*\b", question)}
+    # a name the question quotes ('Coord_X', 'SARAH-3', 'ERA5LandPlus') counts like a quoted number (25902f49)
+    sents = report_sentences(sids)
     df = {}
     for _, _, _, w in sents:
         for x in w & qw:
@@ -306,6 +362,8 @@ def sentence_facts(question, sids, limit=4):
     # the places and bodies the question names: a sentence about Garissa and Wajir must beat one that only shares
     # 'transport', 'asset' and 'scenario' with a question comparing those two counties (076e61fe)
     for loc, sent, s, w in sents:
+        if CITATION.search(sent):                # a reference line is never an anchor either: a7e846be's '(2025)' citation
+            continue                             # took an anchor slot through the year the question quotes
         shared = w & qw
         quoted = len({x.replace(",", "") for x in re.findall(r"\d[\d,.]*\d|\d", sent)} & qn) + sum(1 for x in ids if x in sent)
         period = when and (2 if PERIOD.search(sent) else 1 if DATE.search(sent) else 0)
@@ -323,6 +381,7 @@ def sentence_facts(question, sids, limit=4):
         cands.append((score, loc, sent, s))
     cands.sort(key=lambda c: -c[0])
     anchors.sort(key=lambda c: -c[0])
+    cands = _fuse(question, sents, cands)
     out, seen = [], set()
     for score, loc, sent, s in anchors[:2] + cands:
         if sent in seen:
@@ -363,6 +422,30 @@ def question_arithmetic(question, dec=2):
         a, b = _f(part.group(1)), _f(part.group(2))   # 'calls 125 of its 255 firms half. What percentage is that, and how
         if b and 0 < a <= b:                          # many were outside that group?': the 3B wrote 47.62%, 46%, 29.10% (c68a97aa)
             return [(f"{a:,.0f} of {b:,.0f} is {100 * a / b:.{dec}f}%; {b:,.0f} minus {a:,.0f} leaves {b - a:,.0f}.", None, "the question's own figures", "")]
+    # 'call 79 urban areas "29%" of the 307 total. Is that arithmetic consistent?' (83d428f2): 79/307 = 25.73%, not 29%
+    chk = re.search(r"(?<![\d.,])(\d[\d,]*)\b[^?.]{0,40}[\"'\u201c\u2018](\d+(?:\.\d+)?)%[\"'\u201d\u2019]\s+of\s+(?:the\s+|all\s+)?(\d[\d,]*)", question, re.I)
+    if chk and re.search(r"consistent|arithmetic|imply|actual", question, re.I):
+        a, p, b = _f(chk.group(1)), float(chk.group(2)), _f(chk.group(3))
+        if b and 0 < a <= b:
+            act = 100.0 * a / b
+            return [(f"{a:,.0f} of {b:,.0f} is {act:.{dec}f}%, not {chk.group(2)}% (difference {act - p:+.{dec}f} percentage points; {chk.group(2)}% of {b:,.0f} would be {b * p / 100:.{dec}f}).",
+                     None, "the question's own figures", "")]
+    # 'monthly average is 11.4 TB ... annual figure is 137 TB ... Show the arithmetic' (6dce37d5)
+    ma = re.search(r"monthly average[^0-9]{0,20}(\d[\d,]*(?:\.\d+)?)\s*([A-Za-z/%]{1,8})?[^?]{0,60}annual[^0-9]{0,25}(\d[\d,]*(?:\.\d+)?)", question, re.I)
+    if ma:
+        mv, u, av = _f(ma.group(1)), (" " + ma.group(2) if ma.group(2) else ""), _f(ma.group(3))
+        if mv and av:
+            return [(f"12 x {ma.group(1)}{u} = {12 * mv:.{dec}f}{u} (annual {ma.group(3)}{u}; {ma.group(3)} / 12 = {av / 12:.{dec}f}{u}, which rounds to {ma.group(1)}{u}).",
+                     None, "the question's own figures", "")]
+    # 'back out ... $2-a-day reduction and 46%' (0044bdd2): before = D / (P/100), after = before - D
+    bo = re.search(r"([$\u20ac\u00a3])?(\d[\d,]*(?:\.\d+)?)(?:\s*(?:-a-day|per day|a day))?\s+reduction[^?.]{0,40}?(?<![\d.])(\d+(?:\.\d+)?)\s*(?:%|percent)", question, re.I)
+    if bo and re.search(r"back out|before and after|original", question, re.I):
+        sym, d, p = bo.group(1) or "", _f(bo.group(2)), float(bo.group(3))
+        if d and 0 < p < 100:
+            before = d / (p / 100.0)
+            after = before - d
+            return [(f"If a {bo.group(3)}% reduction equals {sym}{bo.group(2)}, then before = {sym}{bo.group(2)} / {p / 100:g} = {sym}{before:.{dec}f} and after = {sym}{before:.{dec}f} - {sym}{bo.group(2)} = {sym}{after:.{dec}f}.",
+                     None, "the question's own figures", "")]
     two = re.findall(r"(?<![\d.,])(\d+(?:\.\d+)?)\s*(?:%|percent\b)", question)
     if len(two) == 2 and re.search(r"percentage points?|how far apart", question, re.I) and not re.search(r"\bfrom\s+" + NUM, question, re.I):
         a, b = float(two[0]), float(two[1])       # '46% in one place and 45.7% in another: how far apart in percentage points?' (39ebdbbd)
@@ -681,6 +764,11 @@ def cell_table_facts(question, sids, limit=4):
                 continue
             keep = ranked if is_named and len(body) <= limit else \
                 [r for r in ranked[:limit] if named_row(r) or anchored(r) or row_score(r) >= max(2, best // 2)]
+            # a share/percentage question on a printed table needs the table's Total row too (4a234914: API=33 without Total)
+            ask_share = bool(re.search(r"\b(share|percent|percentage|proportion|denominator)\b", question, re.I))
+            tot_row = next((r for r in body if re.match(r"^(?:total|all|sum)\b", str(r[0]).strip(), re.I)), None) if (keep and ask_share) else None
+            if tot_row is not None and tot_row not in keep:
+                keep = list(keep) + [tot_row]
             # a column the question names ('scenario 7'): keep it and the identifying columns (headers without a number)
             ql = re.sub(r"(?<=[a-z])-(?=\d)", " ", question.lower())   # 'scenario-7' names the 'Scenario 7' column
             named_cols = [j for j, h in enumerate(head) if j and h and re.search(r"\d", h) and re.search(r"(?<![\w])" + re.escape(h.lower()) + r"(?![\w])", ql)]
@@ -712,6 +800,17 @@ def cell_table_facts(question, sids, limit=4):
                 cols = "; ".join(f"{h or 'column ' + str(i + 2)}: {v}" for i, (h, v) in enumerate(zip(head[1:], cells)) if v)
                 line = f"{cap or 'Printed table'} ({tools.name(s)}, page {page}), row '{r[0]}': {cols}"
                 out.append(((100 if is_named else 0) + 2 * cap_score + row_score(r), (line[:800] + ".", s, f"{tools.name(s)}, page {page}", f"{r[0]} {' '.join(r[1:])}"[:120])))
+            if tot_row is not None and named_cols:
+                for r in keep:
+                    if r is tot_row:
+                        continue
+                    for j in named_cols:
+                        if j < len(r) and j < len(tot_row):
+                            rv, tv = _f(r[j]), _f(tot_row[j])
+                            if rv is not None and tv and 0 < rv <= tv:
+                                out.append((950, (f"Share in {cap or 'printed table'} ({tools.name(s)}, page {page}), {head[j]}: "
+                                                  f"{r[0]} {rv:g} of {tot_row[0]} {tv:g} = {100 * rv / tv:.2f}%.",
+                                                  s, f"{tools.name(s)}, page {page}", f"{r[0]} {rv:g} / {tot_row[0]} {tv:g}")))
             named_rows = [x for x in ranked_vals if any(has(n, x[0].lower()) for n in tnames)]
             if len(named_rows) >= 2 and re.search(r"prioriti[sz]e|\border\b|\brank|largest|highest|lowest|smallest|which has", ql):
                 # 63004a12: the right three shares came back in the wrong order; Python sorts them
@@ -721,6 +820,27 @@ def cell_table_facts(question, sids, limit=4):
                                   + f" ({cap or 'printed table'}, page {page}).", s, f"{tools.name(s)}, page {page}", " > ".join(a for a, _, _ in srt))))
     out.sort(key=lambda x: -x[0])
     return [x for _, x in out[:limit]]
+
+
+def post_fact_arithmetic(question, lines, dec=2):
+    """Derived arithmetic over already-assembled F1..Fn lines:
+      - 'undo ... <field> division by K' -> find '<field> <val>' in lines and compute val * K (d28c224c).
+    Returns extra fact strings (without 'Fn. ' prefix)."""
+    out = []
+    m = re.search(r"undo\s+(?:the\s+)?(?:documented\s+)?([a-z_][a-z0-9_ -]{1,25}?)\s+division\s+by\s+(\d[\d,]*(?:\.\d+)?)", question, re.I)
+    if m:
+        fld = m.group(1).strip()
+        k = _f(m.group(2))
+        if k:
+            pat = re.compile(r"\b" + re.escape(fld) + r"\s*[:=]?\s*(-?\d[\d,]*(?:\.\d+)?)", re.I)
+            for l in lines:
+                hit = pat.search(l)
+                if hit:
+                    val = _f(hit.group(1))
+                    if val is not None:
+                        out.append(f"Undoing {fld} division by {m.group(2)}: {hit.group(1)} x {m.group(2)} = {val * k:.{dec}f}.")
+                        break
+    return out
 
 
 def text_facts(question, sids, dec=2, context=""):
