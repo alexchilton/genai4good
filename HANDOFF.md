@@ -1,15 +1,15 @@
-# HANDOFF (state on 2026-11-23 01:20 CET)
+# HANDOFF (state on 2026-11-28 05:10 CET; sections below the 2026-11-26 decision are as of 2026-11-23 unless dated)
 
 This file holds the current state, not a log.
 It is replaced after each upload or run.
 
 ## Decision 2026-11-26 (Alex)
 
-No more uploads from us: the team best is Tanmay's 0.6347 (iqaWjcWh). Next deliverable: the report (write-up). Ask Tanmay to push dabf776 so the report can describe the code that scored.
+No more uploads from us: the team best is Tanmay's 0.6347 (iqaWjcWh). Next deliverable: the report (write-up). Commit dabf776 and its board file `subs/t6_mcpm_r_final.md` are on main since PR #2 (`tanmay/mcpm-agent`, merged 2026-11-27 20:48 CET). Rank at 0.63469618: 43 of 178 in the kaggle-board scrape 2026-11-27 05:33 UTC.
 
 ## Board
 
-- **NEW TEAM BEST 2026-11-26 (Tanmay, upload iqaWjcWh, ~3 h before 17:30 CET): 0.63469618**, +0.0481 over 0.5866. Comment: "MiniCPM5-2B ag1 + code agent, refusal gate (dabf776), full 600 deterministic". Commit dabf776 is not in this repo (not on any branch of origin on 2026-11-26 ~17:30 CET); ask Tanmay to push it to tanmay/main-facts so its code and file sit beside ours.
+- **NEW TEAM BEST 2026-11-26 (Tanmay, upload iqaWjcWh, ~3 h before 17:30 CET): 0.63469618**, +0.0481 over 0.5866. Comment: "MiniCPM5-2B ag1 + code agent, refusal gate (dabf776), full 600 deterministic". Commit dabf776 was not in this repo on 2026-11-26 ~17:30 CET; it is on main since PR #2 (merged 2026-11-27 20:48 CET), with the file `subs/t6_mcpm_r_final.md`.
 - Tanmay 2026-11-24: h11 (182157f) + up to 4 distinct-locator evidence lines (493 KiB) = 0.585826581 (commit 182157f also not in this repo).
 - Best public file: `subs/full600_box.md`, board **0.5866** (Alex upload 2026-11-22 ~13:40 CET; code e5be785, box vLLM bf16 batch-invariant; sha256 8518cf9a...1bec). Predicted 0.552 +- 0.018 from the label fit; it landed +0.035 over the prediction (about 2 sd), so the fit under-predicts this run.
 - NULL on the board 2026-11-23 ~01:10 CET: `subs/archive/box_ev1loc_final.md` (answers byte-identical to full600_box; one evidence line whose locator lists every locator the run cited for that source, claim shortened to cap 60 on those 423 rows) = **0.582781** vs 0.5866 (-0.0038). Two things changed (locator detail AND shorter claims), so the loss is not attributed to one of them.

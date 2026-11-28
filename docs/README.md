@@ -2,7 +2,7 @@
 
 The plan and todos up to the next upload (owners: agent, teammate, Alex) are in the root `README.md`, section "Plan to the next upload".
 
-- `HANDOFF.md` (repo root) — current state: the board (best `subs/full600_box.md` 0.5866; ev1loc null 0.582781), labels against the board file, what runs where, next steps.
+- `HANDOFF.md` (repo root) — current state: the board (team best `subs/t6_mcpm_r_final.md` 0.6347, Tanmay 2026-11-26; our best `subs/full600_box.md` 0.5866; ev1loc null 0.582781), labels against the board file, what runs where, next steps.
 - `tools/box_run/` — run 600 Test rows on the box vLLM from the Mac in 8 shards (`run_shards.sh`), then build, finalize and score the file (`build_sub.sh`).
 - `docs/report_retrieval_2026-11-13.md` — branch `alex/report-retrieval`: report-text retrieval fixes and Python figure arithmetic; checked on 36 rows only, not gated.
 - `docs/struct80_2026-11-13.md` — the 80 structured transport rows (STATS19, bikeshare, metropolitan GTFS) read one by one: about 0.68; four groups of loss (figure never computed 15 rows, junk filters from question numbers about 11, wrong or contradicted verdict lead about 11, unused notes 3) and the fixes that look sensible. Nothing implemented.
