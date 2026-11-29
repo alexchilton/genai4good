@@ -11,9 +11,9 @@ Diagram: `docs/proposal/architecture.png` (source `architecture.dot`): grey nati
 | Field | Draft |
 |---|---|
 | Project/Team name | GenAI for Good Challenge: Cities Edition (team alex_zindis) |
-| Primary applicant (Project Lead) | Alex Chilton, alex_chilton@gmx.co.uk, Switzerland |
+| Primary applicant (Project Lead) | Alex Chilton, email entered in the portal, Switzerland |
 | Zindi ID | alexchilt (https://zindi.world/users/alexchilt) |
-| Co-applicant | Tanmay Mohan (Zindi ID OrDant), tanmaymohan12@gmail.com (from his CV), India |
+| Co-applicant | Tanmay Mohan (Zindi ID OrDant) (email entered in the portal), India |
 | Additional team members | none |
 | Countries of all members | Switzerland (Alex), India (Tanmay) |
 
