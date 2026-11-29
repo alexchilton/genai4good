@@ -13,9 +13,9 @@ Diagram: `docs/proposal/architecture.png` (source `architecture.dot`): grey nati
 | Project/Team name | alex_zindis (our Zindi team name; a longer project title such as "Prishtina Route Evidence" is optional [CHECK]) |
 | Primary applicant (Project Lead) | Alex Chilton, alex.chilton.berlin@gmail.com [CHECK: the email to use], country [CHECK] |
 | Zindi ID | alexchilt (https://zindi.world/users/alexchilt) |
-| Co-applicant | Tanmay Mohan (Zindi ID OrDant), email [CHECK] |
+| Co-applicant | Tanmay Mohan (Zindi ID OrDant), tanmaymohan12@gmail.com (from his CV), India |
 | Additional team members | none |
-| Countries of all members | [CHECK] |
+| Countries of all members | Tanmay: India; Alex: [CHECK] |
 
 ## A. Use Case Alignment (20%)
 
