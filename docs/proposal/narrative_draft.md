@@ -107,7 +107,7 @@ Thresholds and source lists are configuration, so city staff can change them wit
 ### About us
 
 <!-- section: about 2000 -->
-Alex Chilton is a Senior AI Consultant at [CHECK: company name].
+Alex Chilton is a Senior AI Consultant at GARAIO AG in Bern.
 Alex builds on-premises LLM assistants in industry: retrieval over internal documents, vLLM serving, tool-calling agents and relevance filters that take the language model out of the hot path [CHECK].
 Alex competes on Kaggle and other platforms in machine learning and optimisation, with medal-level public notebooks [CHECK: rank or medals to cite].
 [CHECK: Alex's MSc or academic work, if relevant].
@@ -128,7 +128,7 @@ https://github.com/alexchilton/genai4good (our Zindi technical assessment soluti
 
 ### CVs
 
-One per member, PDF, at most 5 MB. Tanmay's CV: received 2026-11-24 (1 page, 46 KB; kept outside the repo). [CHECK: Alex's CV PDF to pick]
+One per member, PDF, at most 5 MB. Tanmay's CV: received 2026-11-24 (1 page, 46 KB; kept outside the repo). Alex's CV: the English PDF of 26 Jun 2026 (3 pages, 38 KB; kept outside the repo).
 
 ### Team roles
 
