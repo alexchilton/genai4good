@@ -108,7 +108,7 @@ Thresholds and source lists are configuration, so city staff can change them wit
 
 <!-- section: about 2000 -->
 Alex Chilton is a Senior AI Consultant at GARAIO AG in Bern.
-Alex builds on-premises LLM assistants in industry: retrieval over internal documents, vLLM serving, tool-calling agents and relevance filters that take the language model out of the hot path [CHECK].
+Alex builds on-premises LLM assistants in industry: retrieval over internal documents, vLLM serving, tool-calling agents and relevance filters that take the language model out of the hot path.
 Alex competes on Kaggle and other platforms in machine learning and optimisation, with medal-level public notebooks [CHECK: rank or medals to cite].
 [CHECK: Alex's MSc or academic work, if relevant].
 Tanmay Mohan studies computer science (B.Tech, Plaksha University, 2024-2028).
