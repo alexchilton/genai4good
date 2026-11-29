@@ -11,11 +11,11 @@ Diagram: `docs/proposal/architecture.png` (source `architecture.dot`): grey nati
 | Field | Draft |
 |---|---|
 | Project/Team name | alex_zindis (our Zindi team name; a longer project title such as "Prishtina Route Evidence" is optional [CHECK]) |
-| Primary applicant (Project Lead) | Alex Chilton, alex.chilton.berlin@gmail.com [CHECK: the email to use], country [CHECK] |
+| Primary applicant (Project Lead) | Alex Chilton, alex.chilton.berlin@gmail.com [CHECK: the email to use], Switzerland |
 | Zindi ID | alexchilt (https://zindi.world/users/alexchilt) |
 | Co-applicant | Tanmay Mohan (Zindi ID OrDant), tanmaymohan12@gmail.com (from his CV), India |
 | Additional team members | none |
-| Countries of all members | Tanmay: India; Alex: [CHECK] |
+| Countries of all members | Switzerland (Alex), India (Tanmay) |
 
 ## A. Use Case Alignment (20%)
 
@@ -97,7 +97,7 @@ Plan within the challenge timeline:
 Sprint (Phase 2): agree the source list, access terms and the first 50 planner questions with expected answers with the Mobility Department; deploy GENIE.AI on a test server.
 Prototype (Phase 3): connectors for schedules, GPS and complaints; the fact engine; the three flag types; Albanian and Serbian checks with planners; accuracy measured on the agreed questions.
 Pilot (Phase 4): run beside real route reviews and measure the time spent assembling evidence before and after.
-Main risks and mitigations: data access and quality (start with the GTFS feed and one complaint export, validate every load, show data freshness on each answer); Albanian and Serbian quality (test GENIE.AI's translation on planner questions in the sprint; keep source names untranslated); model errors (checker, abstention, evaluation gate in CI).
+Main risks and mitigations: data access and quality (start with the GTFS feed and one complaint export, validate every load, show data freshness on each answer); Albanian and Serbian quality (check the Qwen translation on planner questions in the sprint; keep source names untranslated); model errors (checker, abstention, evaluation gate in CI).
 Sustainability: open-source code, standard formats (GTFS), one GPU server, no paid API.
 Thresholds and source lists are configuration, so city staff can change them without code, and we will document and hand over the system.
 <!-- end -->
@@ -107,7 +107,7 @@ Thresholds and source lists are configuration, so city staff can change them wit
 ### About us
 
 <!-- section: about 2000 -->
-Alex Chilton [CHECK: one sentence on current role and employer, if employer rules allow naming it].
+Alex Chilton is a Senior AI Consultant at [CHECK: company name].
 Alex builds on-premises LLM assistants in industry: retrieval over internal documents, vLLM serving, tool-calling agents and relevance filters that take the language model out of the hot path [CHECK].
 Alex competes on Kaggle and other platforms in machine learning and optimisation, with medal-level public notebooks [CHECK: rank or medals to cite].
 [CHECK: Alex's MSc or academic work, if relevant].
@@ -165,8 +165,8 @@ Complaint text is chunked, labelled and embedded by GENIE.AI's dataprep so it ca
 
 Models.
 LLM: an Apache-2.0 model served by vLLM. Our assessment model, MiniCPM5-2B fine-tuned with LoRA on agent traces, is Apache-2.0 and can be used in the pilot; in the sprint we compare it with a larger Apache-2.0 model sized to the city's GPU on the agreed planner questions.
-Embedding and reranker: GENIE.AI's defaults (bge-large-en-v1.5 and bge-reranker-v2-m3), on English text after GENIE.AI's translation step.
-Translation: GENIE.AI's translation stage between Albanian or Serbian and English; route, stop and place names are protected from translation [CHECK: GENIE.AI's coverage of Albanian and Serbian, to test in the sprint].
+Embedding and reranker: GENIE.AI's defaults (bge-large-en-v1.5 and bge-reranker-v2-m3), on English text after the translation step.
+Translation: a multilingual Apache-2.0 Qwen model on the same vLLM server translates between Albanian or Serbian and English; route, stop and place names are protected from translation.
 
 Request flow.
 1. The planner signs in through Keycloak; only the planner role can query the transit layer.
