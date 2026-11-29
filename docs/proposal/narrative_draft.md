@@ -10,7 +10,7 @@ Diagram: `docs/proposal/architecture.png` (source `architecture.dot`): grey nati
 
 | Field | Draft |
 |---|---|
-| Project/Team name | alex_zindis (our Zindi team name; a longer project title such as "Prishtina Route Evidence" is optional [CHECK]) |
+| Project/Team name | GenAI for Good Challenge: Cities Edition (team alex_zindis) |
 | Primary applicant (Project Lead) | Alex Chilton, alex_chilton@gmx.co.uk, Switzerland |
 | Zindi ID | alexchilt (https://zindi.world/users/alexchilt) |
 | Co-applicant | Tanmay Mohan (Zindi ID OrDant), tanmaymohan12@gmail.com (from his CV), India |
