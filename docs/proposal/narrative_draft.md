@@ -109,8 +109,8 @@ Thresholds and source lists are configuration, so city staff can change them wit
 <!-- section: about 2000 -->
 Alex Chilton is a Senior AI Consultant at GARAIO AG in Bern.
 Alex builds on-premises LLM assistants in industry: retrieval over internal documents, vLLM serving, tool-calling agents and relevance filters that take the language model out of the hot path.
-Alex competes on Kaggle and other platforms in machine learning and optimisation, with medal-level public notebooks [CHECK: rank or medals to cite].
-[CHECK: Alex's MSc or academic work, if relevant].
+Alex competes on Kaggle and other platforms in machine learning and optimisation, with medal-level public notebooks.
+Alex is finishing an MSc in Artificial Intelligence; only the dissertation, on counterfactuals for fairness audits, remains.
 Tanmay Mohan studies computer science (B.Tech, Plaksha University, 2024-2028).
 As a research intern at IIT Bombay and Tata Memorial Centre, Tanmay built a pipeline that turns a legacy hospital portal's records and PDF reports into structured text for more than 6,500 patients: rules first, an LLM fallback, schema validation and human review.
 Tanmay placed 15th of 3,950 teams in Kaggle's Gemma 4 coding-agent competition, with an evaluation harness on vLLM that separates real gains from leaderboard noise, and has merged fixes in pandas, statsmodels and Valkey.
