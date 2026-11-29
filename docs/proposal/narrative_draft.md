@@ -107,16 +107,16 @@ Thresholds and source lists are configuration, so city staff can change them wit
 ### About us
 
 <!-- section: about 2000 -->
-Alex Chilton is a Senior AI Consultant at GARAIO AG in Bern.
+Alex Chilton is a Senior AI Consultant at GARAIO AG.
 Alex builds on-premises LLM assistants in industry: retrieval over internal documents, vLLM serving, tool-calling agents and relevance filters that take the language model out of the hot path.
 Alex competes on Kaggle and other platforms in machine learning and optimisation, with medal-level public notebooks.
-Alex is finishing an MSc in Artificial Intelligence; only the dissertation, on counterfactuals for fairness audits, remains.
+Alex is finishing an MSc in Artificial Intelligence at the University of Bath; only the dissertation, on counterfactuals for fairness audits, remains.
 Tanmay Mohan studies computer science (B.Tech, Plaksha University, 2024-2028).
 As a research intern at IIT Bombay and Tata Memorial Centre, Tanmay built a pipeline that turns a legacy hospital portal's records and PDF reports into structured text for more than 6,500 patients: rules first, an LLM fallback, schema validation and human review.
 Tanmay placed 15th of 3,950 teams in Kaggle's Gemma 4 coding-agent competition, with an evaluation harness on vLLM that separates real gains from leaderboard noise, and has merged fixes in pandas, statsmodels and Valkey.
 In this challenge Tanmay built the PDF table extraction, the fact modules for tree inventories, utility series and panel data, and a paraphrase test that checks whether our rules still hold when a question is asked differently.
 Together we built the Zindi technical assessment solution: one small local model, more than twenty Python fact modules for file families such as GTFS, spreadsheets, GeoJSON, rasters, point clouds, IFC building models and scanned PDFs, a sandboxed code agent for the questions the modules cannot answer, a writer checked against computed facts, and a test suite that gates every change. It scored 0.635 on the public board.
-We work in the open: every change is committed with its measured effect, and failed ideas are recorded with their numbers.
+We work in the open: every change is committed with its measured effect, and failed ideas keep their numbers.
 We are ready to work with the Mobility Department in the sprint, adapt to their sources and terms, and keep the planners' judgement at the centre of the tool.
 <!-- end -->
 
