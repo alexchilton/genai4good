@@ -3,6 +3,10 @@
 This file holds the current state, not a log.
 It is replaced after each upload or run.
 
+## Proposal SUBMITTED 2026-11-29 (Alex, IEEE Funding Portal)
+
+The narrative proposal (Pristina transit) is handed in. The submitted text is docs/proposal/narrative_draft.md as of commit 7d54184-era content minus the Kaggle line (the portal copy has "medal-level public notebooks", not the later "Datasets Expert" edit). No further proposal edits. Repo made public 2026-11-29 (Alex).
+
 ## Decision 2026-11-26 (Alex)
 
 No more uploads from us: the team best is Tanmay's 0.6347 (iqaWjcWh). Next deliverable: the report (write-up). Commit dabf776 and its board file `subs/t6_mcpm_r_final.md` are on main since PR #2 (`tanmay/mcpm-agent`, merged 2026-11-27 20:48 CET). Rank at 0.63469618: 46 of 185 in the kaggle-board scrape 2026-11-28 05:33 UTC (43 of 178 a day earlier, same score).
