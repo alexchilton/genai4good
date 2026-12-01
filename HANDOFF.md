@@ -1,4 +1,4 @@
-# HANDOFF (state on 2026-12-01 05:02 CET; sections below the 2026-11-26 decision are as of 2026-11-23 unless dated)
+# HANDOFF (state on 2026-12-01 04:34 CET; sections below the 2026-11-26 decision are as of 2026-11-23 unless dated)
 
 This file holds the current state, not a log.
 It is replaced after each upload or run.
