@@ -9,7 +9,7 @@ The narrative proposal (Pristina transit) is handed in. The submitted text is do
 
 ## Decision 2026-11-26 (Alex)
 
-No more uploads from us: the team best is Tanmay's 0.6347 (iqaWjcWh). Next deliverable: the report (write-up). Commit dabf776 and its board file `subs/t6_mcpm_r_final.md` are on main since PR #2 (`tanmay/mcpm-agent`, merged 2026-11-27 20:48 CET). Rank at 0.63469618: 67 of 224 in the kaggle-board scrape 2026-12-02 11:39 UTC (62 of 219 a day earlier, same score).
+No more uploads from us: the team best is Tanmay's 0.6347 (iqaWjcWh). Next deliverable: the report (write-up). Commit dabf776 and its board file `subs/t6_mcpm_r_final.md` are on main since PR #2 (`tanmay/mcpm-agent`, merged 2026-11-27 20:48 CET). Rank at 0.63469618: 70 of 229 in the kaggle-board scrape 2026-12-03 05:32 UTC (67 of 224 a day earlier, same score).
 
 ## Board
 
