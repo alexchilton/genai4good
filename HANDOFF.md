@@ -3,6 +3,10 @@
 This file holds the current state, not a log.
 It is replaced after each upload or run.
 
+## Decision 2026-12-08 (Alex)
+
+No uploads and no organiser question despite the slide (rank 96 of 282 at 0.6347 on 2026-12-08, about 5 places a day; rank 100 = 0.539). Alex: the leaders likely tuned with a bigger model and will fail code review. Only open item: the 2 final selections before 2026-12-14 04:29 UTC.
+
 ## Proposal SUBMITTED 2026-11-29 (Alex, IEEE Funding Portal)
 
 The narrative proposal (Pristina transit) is handed in. The submitted text is docs/proposal/narrative_draft.md as of commit 7d54184-era content minus the Kaggle line (the portal copy has "medal-level public notebooks", not the later "Datasets Expert" edit). No further proposal edits. Repo made public 2026-11-29 (Alex).
