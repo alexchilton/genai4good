@@ -1,4 +1,4 @@
-# HANDOFF (state on 2026-12-08 04:31 CET; sections below the 2026-11-26 decision are as of 2026-11-23 unless dated)
+# HANDOFF (state on 2026-12-09 04:36 CET; sections below the 2026-11-26 decision are as of 2026-11-23 unless dated)
 
 This file holds the current state, not a log.
 It is replaced after each upload or run.
@@ -13,7 +13,7 @@ The narrative proposal (Pristina transit) is handed in. The submitted text is do
 
 ## Decision 2026-11-26 (Alex)
 
-No more uploads from us: the team best is Tanmay's 0.6347 (iqaWjcWh). Next deliverable: the report (write-up). Commit dabf776 and its board file `subs/t6_mcpm_r_final.md` are on main since PR #2 (`tanmay/mcpm-agent`, merged 2026-11-27 20:48 CET). Rank at 0.63469618: 90 of 269 in the kaggle-board scrape 2026-12-07 10:54 UTC (86 of 259 on 2026-12-06, 81 of 252 on 2026-12-05, 75 of 240 on 2026-12-04, 70 of 229 a day earlier, same score).
+No more uploads from us: the team best is Tanmay's 0.6347 (iqaWjcWh). Next deliverable: the report (write-up). Commit dabf776 and its board file `subs/t6_mcpm_r_final.md` are on main since PR #2 (`tanmay/mcpm-agent`, merged 2026-11-27 20:48 CET). Rank at 0.63469618: 96 of 282 (Alex, 2026-12-08); 94 of 276 in the kaggle-board scrape 2026-12-08 05:33 UTC (90 of 269 on 2026-12-07, 86 of 259 on 2026-12-06, 81 of 252 on 2026-12-05, 75 of 240 on 2026-12-04, 70 of 229 a day earlier, same score).
 
 ## Board
 
