@@ -2,7 +2,7 @@
 # usage: run_shards.sh <arm>   runs or resumes 8 shards of tools/box_run/full600_shard.py on the src of scratch/wt_run (a worktree at the commit to run) against the box shim via a tunnel on 11435
 ARM=$1; R=/Users/alexchilton/PycharmProjects/genai4good; L=$R/logs/box_run1
 echo "start $(date)"
-ssh -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -i ~/.ssh/copilot_remote_ed25519 -p 2222 -L 11435:127.0.0.1:11434 alex@192.168.1.128 &
+ssh -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes ${BOX_SSH_OPTS:?set BOX_SSH_OPTS} -L 11435:127.0.0.1:11434 "${BOX:?set BOX=user@host}" &
 TUN=$!
 for i in $(seq 1 20); do curl -s -m3 127.0.0.1:11435/api/tags | grep -q qwen && break; sleep 1; done
 curl -s -m3 127.0.0.1:11435/api/tags || { echo "tunnel not healthy"; kill $TUN; exit 1; }; echo
